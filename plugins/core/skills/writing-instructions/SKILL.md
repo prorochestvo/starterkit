@@ -41,9 +41,10 @@ compressing existing instruction files). Both follow the rules below.
 - **Why only when it prevents a wrong call.** Give the reason when an agent without it
   would "simplify" the rule away; otherwise leave it out. Decision history goes to plans,
   ADRs, or commit bodies.
-- **Language.** English, in the owner's professional register. Data tokens (identifiers,
-  config keys, scraped labels, the owner's trigger phrases in a description) stay
-  byte-for-byte.
+- **Language.** Write in English. Use the controlled language that the owner's global
+  instructions set (for example ASD-STE100). If none is set, use plain professional
+  English. Data tokens (identifiers, config keys, scraped labels, the owner's trigger
+  phrases in a description) stay byte-for-byte.
 - **No secrets** — tokens, passwords, private keys, `.env` values — ever.
 
 ## Per file type
