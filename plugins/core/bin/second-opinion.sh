@@ -316,7 +316,7 @@ for m in "${OR_MODELS[@]}"; do
   printf '{"reviewer":"%s","engine":"openrouter","file":"%s"}\n' "$label" "$f" >> "$RUN/entries"
   printf '%s\t%s\n' "$label" "$f" >> "$RUN/files"
   (
-    printf '%s' "$or_prompt" | "$OPENROUTER" -m "$m" --think high -n 16000 --timeout "$OPENROUTER_TIMEOUT" > "$f" 2> "$f.err" || true
+    printf '%s' "$or_prompt" | "$OPENROUTER" --caller second-opinion -m "$m" --think high -n 16000 --timeout "$OPENROUTER_TIMEOUT" > "$f" 2> "$f.err" || true
   ) &
 done
 
@@ -347,7 +347,7 @@ Respond with a single JSON object and nothing else, matching this schema:
 %s
 
 --- REVIEW TEXT ---
-%s' "$(cat "$NORM_SCHEMA")" "$prose" | "$OPENROUTER" -m "$NORMALIZER" -n 16000 \
+%s' "$(cat "$NORM_SCHEMA")" "$prose" | "$OPENROUTER" --caller second-opinion -m "$NORMALIZER" -n 16000 \
       --timeout "$OPENROUTER_TIMEOUT" \
       > "$f.norm" 2> "$f.norm.err" || true
     # normalize.py stamps the file itself when it rejects a transcription, but it

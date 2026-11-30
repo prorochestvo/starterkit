@@ -269,7 +269,7 @@ print(json.dumps({"worth": bool(d.get("worth")), "priority": p,
                   "reason": str(d.get("reason",""))[:140]}))
 '; }
 
-v1=""; command -v "$OR" >/dev/null 2>&1 && v1="$(material | "$OR" -t cheap 2>/dev/null | parse)" || true
+v1=""; command -v "$OR" >/dev/null 2>&1 && v1="$(material | "$OR" --caller backlog-triage -t cheap 2>/dev/null | parse)" || true
 by="openrouter"; [ -n "$v1" ] || by="none"
 
 # The paid lane runs when the cheap one is absent, calls it H, or on request.

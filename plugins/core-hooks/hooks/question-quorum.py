@@ -136,7 +136,7 @@ def ask_sol(block):
 def ask_openrouter(block):
     if not shutil.which(OPENROUTER, path=_augmented_path()):
         return None
-    return _run([OPENROUTER, "-t", OPENROUTER_TIER, "-s", PROMPT, block],
+    return _run([OPENROUTER, "--caller", "question-quorum", "-t", OPENROUTER_TIER, "-s", PROMPT, block],
                 timeout=ADVISOR_TIMEOUT)
 
 
