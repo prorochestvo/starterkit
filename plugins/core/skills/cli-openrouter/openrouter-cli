@@ -9,7 +9,7 @@ skill's directory. Sends one chat
 completion, prints the answer on stdout and a cost line on stderr.
 
 Usage:
-  or [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think] [PROMPT]
+  or [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think] [--caller NAME] [PROMPT]
   or budget
   or models [SUBSTRING]
 
@@ -35,6 +35,8 @@ ENV_FILES = (
 )
 KEY_VAR = "AI_OPENROUTER_KEY"
 KEY_COMMAND_VAR = "AI_OPENROUTER_KEY_COMMAND"
+# Sent as X-Title: OpenRouter groups spend by it. Scripts set it with --caller.
+caller = "claude-code"
 
 
 def model_id(alias):
@@ -185,7 +187,7 @@ def request(path, payload=None, timeout=180):
         headers={
             "Authorization": "Bearer " + api_key(),
             "Content-Type": "application/json",
-            "X-Title": "claude-code",
+            "X-Title": caller,
         },
     )
     try:
@@ -250,6 +252,8 @@ def read_stdin():
 
 
 def cmd_ask(args):
+    global caller
+    caller = args.caller
     stdin_text = read_stdin()
     if args.prompt and stdin_text:
         user = "%s\n\n<context>\n%s\n</context>" % (args.prompt, stdin_text)
@@ -323,6 +327,8 @@ def main():
     ap.add_argument("--think", nargs="?", const="low",
                     choices=["low", "medium", "high"],
                     help="enable reasoning (off by default)")
+    ap.add_argument("--caller", default=caller,
+                    help="name sent as X-Title, so OpenRouter shows who spends (default: %(default)s)")
     cmd_ask(ap.parse_args(argv))
 
 

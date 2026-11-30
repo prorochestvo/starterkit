@@ -45,8 +45,12 @@ For complex work, keep Claude Code responsible for execution and verification. U
 Canonical invocation:
 
 ```bash
-openrouter-cli [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think [low|medium|high]] 'PROMPT'
+openrouter-cli [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think [low|medium|high]] [--caller NAME] 'PROMPT'
 ```
+
+A script that calls `openrouter-cli` passes `--caller <script name>`. The CLI sends the name in
+the `X-Title` header, and the OpenRouter activity page shows the spend per name. The default
+is `claude-code`.
 
 Inspect current spending and free-request usage:
 
