@@ -5,156 +5,160 @@ description: Go mistakes that a linter cannot decide - slice aliasing, nil-versu
 
 # Go mistakes that need a human
 
-Distilled from *100 Go Mistakes and How to Avoid Them* (Teiva Harsanyi) plus
-field experience, then filtered: **every rule a linter can decide has been
-removed from this file.** What remains needs context, a boundary contract, or
-knowledge of the deployment.
+The sources of this list are *100 Go Mistakes and How to Avoid Them* (Teiva
+Harsanyi) and field experience. The manual checks in this file need context, a
+boundary contract, or knowledge of the deployment.
 
-Before using this list, confirm the linter is green. Reporting a finding that
-`golangci-lint` already printed wastes the reader's attention and teaches them
-to skim.
+Before you use this list, make sure that `golangci-lint` reports no findings.
 
-## Already enforced — do not report these
+## Already enforced: do not report these
 
-These were review items once. They are now decided mechanically by
-`stack-go:lint`; trust the tool and spend the attention elsewhere.
+Do not report or restate a finding that `golangci-lint` with the config of
+`stack-go:lint` reports. Trust the linter result. A duplicate finding wastes
+the attention of the reader, and the reader then reads reports less carefully.
+
+The source files are in `stack-go:lint`:
+
+- `assets/golangci.yml`: the enabled linters and their settings.
+- `assets/rules.go`: the ruleguard rules.
+- `assets/lint-checks.sh`: the text checks.
+
+Examples of mistakes that the linters find:
 
 | Mistake | Enforced by |
 |---|---|
 | variable shadowing | `govet` (shadow) |
-| `init()` doing real work | `gochecknoinits` |
-| `make([]T, n)` then append | `makezero`, `prealloc` |
-| nil check next to `len()` | `staticcheck` S1009 |
-| `[]byte`/`string` round-trips | `unconvert`, `mirror`, `perfsprint` |
-| mixed value and pointer receivers | `recvcheck` |
-| named results, naked return | `nakedret` |
-| nil concrete pointer returned as an interface | `nilnil`, `nilerr`, `nilnesserr` |
-| `%v` where `%w` was meant | `errorlint` |
 | silently dropped errors | `errcheck` |
-| bare `break` inside select in a loop | `staticcheck` SA4011 |
-| `defer` in a loop | `gocritic`, `revive` |
-| `time.After` in a loop | `staticcheck` SA1015 |
-| `WaitGroup.Add` inside the goroutine | `staticcheck` SA2000 |
-| copying a mutex | `govet` (copylocks) |
-| context stored in a struct | `containedctx` |
+| `%v` where `%w` was meant | `errorlint` |
 | HTTP body not closed | `bodyclose` |
-| server without read/header timeouts | `gosec` G112 |
+| `time.Sleep` in tests | `forbidigo` |
+
+The ruleguard rules are not visible in the linter list of
+`assets/golangci.yml`. Ruleguard rules in `assets/rules.go` find these
+mistakes:
+
+| Mistake | Enforced by |
+|---|---|
 | string concatenation in a loop | ruleguard |
 | `http.Client` without a timeout | ruleguard |
 | `http.Error` without a return | ruleguard |
 | `time.Time` compared with `==` | ruleguard |
 | money in `float64` | ruleguard |
-| logging and returning the same error | ruleguard |
-| `time.Sleep` in tests | `forbidigo` |
-| missing `t.Parallel()` / `t.Helper()` / `t.Context()` | `paralleltest`, `thelper`, `usetesting` |
+| the same error logged and returned | ruleguard |
 
-## The pgx blind spot — check this by hand
+## pgx code has no linter check: check it manually
 
-`rowserrcheck` and `sqlclosecheck` understand `database/sql` only. A repository
-layer on `jackc/pgx` has **no** automated coverage:
+`rowserrcheck` and `sqlclosecheck` check only `database/sql` code. No linter
+checks a repository layer that uses `jackc/pgx`. Do these checks manually:
 
-- Every `for rows.Next()` loop needs a `rows.Err()` check after it. Without one
-  a connection dropped mid-iteration returns a short result set and a nil
-  error — the caller sees "fewer rows" and never learns why.
-- Every `Query` result needs a `defer rows.Close()`.
-- A type-erasing wrapper such as `defer func(c interface{ Close() }) { c.Close() }(rows)`
-  closes correctly but hides the fact from tooling. Prefer `defer rows.Close()`
-  so the linter can see it.
+- Make sure that a `rows.Err()` check follows each `for rows.Next()` loop.
+  Without the check, a connection that drops during the iteration gives a short
+  result set and a nil error. The caller gets fewer rows and no reason.
+- Make sure that each `Query` result has a `defer rows.Close()`.
+- Prefer `defer rows.Close()` so that the linter can see the call. A
+  type-erasing wrapper such as
+  `defer func(c interface{ Close() }) { c.Close() }(rows)` closes the rows
+  correctly. But `sqlclosecheck` reports a leak for it, and it does not report
+  a real leak behind such a wrapper.
 
 ## Data and boundaries
 
-- **Slice aliasing.** Sub-slicing shares the backing array: mutations leak
-  between slices, and a small sub-slice of a huge one pins the whole array.
-  Appending to a sub-slice with spare capacity overwrites the parent's
-  elements. Use a full slice expression `s[low:high:max]` or `copy` when
-  independence matters. Whether independence matters is the judgment.
-- **Nil versus empty slice.** `var s []T` is nil, `[]T{}` is not; JSON encodes
-  them as `null` and `[]`. Pick deliberately at every API boundary and keep the
-  choice consistent across endpoints — a client that special-cases `null` on
-  one route and `[]` on another is a bug you shipped.
-- **A map never shrinks.** Bucket memory is not released on delete. A map that
-  grew to millions of entries keeps that footprint for the process lifetime.
-  Recreate it, or store pointers, when the peak is far above the steady state.
-- **Substrings pin the parent.** `s[:n]` of a huge string keeps the whole
-  string alive. `strings.Clone` detaches it. Relevant when the slice outlives
-  the parse.
-- **Range copies the element.** `for _, v := range s` yields a copy; mutating
-  `v` does nothing, and for a large struct the copy itself costs. Index when
-  you mutate.
-- **Bytes versus runes.** `s[i]` is a byte; `for i, r := range s` yields rune
-  starts. Mixing them corrupts anything non-ASCII — which, on Kazakh and
-  Russian input, is everything.
+- **Slice aliasing.** A sub-slice shares the backing array with its parent
+  slice, so a change in one slice shows in the other. A small sub-slice of a
+  very large slice keeps the full array in memory. An `append` to a sub-slice
+  with spare capacity overwrites elements of the parent. If the slices must be
+  independent, use a full slice expression `s[low:high:max]` or `copy`. The
+  reviewer must decide whether the slices must be independent.
+- **Nil versus empty slice.** `var s []T` is nil and `[]T{}` is not nil. JSON
+  encodes them as `null` and `[]`. At each API boundary, explicitly select
+  either a nil slice or an empty slice. Use the same selection on all
+  endpoints. A client that must handle `null` on one route and `[]` on a
+  different route shows a defect in the API.
+- **A map does not shrink.** A delete does not release bucket memory.
+  A map that grew to millions of entries keeps that memory for the life of the
+  process. If the peak size is much larger than the steady-state size, create
+  the map again or store pointers.
+- **A substring keeps the parent string in memory.** `s[:n]` of a very large
+  string keeps the full string in memory. `strings.Clone` makes an independent
+  copy. Apply this when the substring stays in use after the parse is complete.
+- **Range copies the element.** `for _, v := range s` gives a copy of each
+  element. A change to `v` does not change the slice. For a large struct, the
+  copy has a cost. If the loop changes elements, use the index.
+- **Bytes versus runes.** `s[i]` is a byte. `for i, r := range s` gives the
+  start index of each rune. Code that mixes the two corrupts each non-ASCII
+  character. On Cyrillic or other non-ASCII input, this corrupts the full text.
 
 ## Errors
 
-- **Wrapping is an API decision.** `%w` makes the wrapped error part of your
-  contract: callers may now match it with `errors.Is`/`errors.As`, and you
-  cannot change it without breaking them. Use `%v` deliberately to cut the
-  chain at a boundary. The linter enforces that you chose; it cannot tell you
-  which choice was right.
-- **Log or return, once.** The mechanical case is caught. The remaining
-  judgment: logging *and* returning a wrapped error is sometimes correct — an
-  operational breadcrumb at a half-state boundary that the caller also has to
-  handle. Ask whether the log line tells an operator something the propagated
-  error will not.
-- **Errors from deferred calls.** `defer f.Close()` drops the error. On write
-  paths that matters — a failed flush loses data — so capture it:
-  `defer func() { err = errors.Join(err, f.Close()) }()`. On read paths it does
-  not.
-- **Panic policy.** Panic only for programmer errors: impossible states,
-  invalid constants at init. Never for bad input, I/O, or anything a caller
-  could reasonably retry.
-- **Deferred argument evaluation.** Arguments to a deferred call are evaluated
-  at `defer` time, not at execution. When the final value matters, close over
-  the variable instead of passing it.
+- **`%w` is an API decision.** `%w` makes the wrapped error a part of the
+  function contract. Callers can match it with `errors.Is` or `errors.As`. A
+  later change to the wrapped error breaks those callers. To stop the error
+  chain at a boundary, explicitly use `%v`. The linter makes sure that a
+  decision was made. It cannot tell which decision is correct.
+- **Log or return, once.** The linter finds the mechanical case: the code logs
+  an error and returns the same error. One case needs judgment: the code logs
+  an error and returns it wrapped. This is sometimes correct. An example is an
+  operational log record at a point where the operation is partly complete and
+  the caller must also handle the error. Ask this question: does the log line
+  tell an operator something that the returned error does not?
+- **Errors from deferred calls.** `defer f.Close()` discards the error. On a
+  write path, a flush that fails loses data, so capture the error:
+  `defer func() { err = errors.Join(err, f.Close()) }()`. On a read path, the
+  error is not important.
+- **Panic policy.** Use `panic` only for programmer errors: states that cannot
+  occur, and constants that are invalid at init. Do not use `panic` for bad
+  input, for I/O errors, or for a failure that a caller can retry.
+- **Deferred argument evaluation.** Go evaluates the arguments of a deferred
+  call at the `defer` statement, not when the call runs. If the final value is
+  necessary, use a closure that reads the variable. Do not pass the variable as
+  an argument.
 
-## Standard library traps
+## Standard library hazards
 
-- **JSON into `map[string]any`.** Every number becomes `float64`; an `int64` ID
-  past 2^53 is silently corrupted. Use typed structs or `json.Number`.
-- **Embedded `time.Time`.** Embedding promotes `MarshalJSON` and hijacks the
-  whole struct's encoding. Name the field.
-- **Connection pool sizing.** Unlimited `MaxOpenConns` melts the database under
-  load; too few starves the service. The right numbers come from the
-  deployment — pgbouncer pool mode, instance size, expected concurrency — not
-  from a default. Set all three of max-open, max-idle and conn-max-lifetime
-  explicitly, and be able to say why.
-- **Draining before close.** `bodyclose` proves the body was closed. It does
-  not prove it was read: an unread body stops the connection from being reused.
-  `io.Copy(io.Discard, resp.Body)` before close on any path that abandons a
-  response early.
+- **JSON into `map[string]any`.** Each number becomes a `float64`. An `int64`
+  ID larger than 2^53 loses precision, and no error occurs. Use typed structs
+  or `json.Number`.
+- **Embedded `time.Time`.** An embedded `time.Time` promotes `MarshalJSON`,
+  which then controls the JSON output of the full struct. Give the field a
+  name.
+- **Connection pool size.** An unlimited `MaxOpenConns` overloads the database
+  when the load is high. A limit that is too low makes the service wait for
+  connections. Get the correct numbers from the deployment: the pgbouncer pool
+  mode, the instance size and the expected concurrency. Do not use a default.
+  Set max-open, max-idle and conn-max-lifetime explicitly. Be able to give the
+  reason for each value.
+- **Read the body before the close.** `bodyclose` proves that the code closed
+  the body. It does not prove that the code read the body. A body that is not
+  read prevents the reuse of the connection. On each path that stops before it
+  reads the full response, call `io.Copy(io.Discard, resp.Body)` before the
+  close.
+- **Server timeouts.** No linter in the config of `stack-go:lint` reports an
+  HTTP server without read and header timeouts. Make sure that each HTTP server
+  sets them.
 
 ## Structure
 
-- **Interface pollution.** The linters flag oversized and duplicated
-  interfaces. They cannot tell you an interface should not exist yet. Define it
-  where it is consumed, once a second implementation or a real test seam
-  exists — not in anticipation.
-- **Utility packages.** `util`, `common`, `helpers`, `base`: a name that says
-  nothing holds code that belongs nowhere. Name packages by what they provide.
-  A ban list catches the known names; it cannot catch `tools` or `shared`.
-- **Embedding to inherit.** Embedding promotes the embedded type's entire
-  method set into your public API. Do it when that promotion is the intent, not
-  to save typing.
+- **Unnecessary interfaces.** The linters report interfaces that are too large
+  or duplicated. They cannot tell that an interface is not necessary yet.
+  Define an interface in the package that uses it. Define it only when a second
+  implementation or a real test seam exists, not before.
+- **Utility packages.** `util`, `common`, `helpers` and `base` are names that
+  give no information. Such a package collects code that has no clear owner.
+  Name each package for what it provides. A ban list finds the known names. It
+  cannot find `tools` or `shared`.
+- **Embedded types as inheritance.** An embedded type adds its full method set
+  to the public API of the outer type. Embed a type only when that promotion is
+  the intent. Do not embed a type to write less code.
 
 ## Concurrency
 
-See `stack-go:concurrency` for the doctrine. The judgment items:
-
-- Every `go` statement has an owner, a stop condition, and a defined path for
-  its error. Missing any of the three is a leak by construction, and no linter
-  can see it.
-- Fan-out is bounded whenever the input size is not fixed. Unbounded
-  goroutine-per-item on user-controlled input is a denial of service you wrote
-  yourself.
-- Channel buffer sizes come from a stated requirement — burst absorption, a
-  known rate mismatch. A buffer that "fixes" a deadlock is hiding one.
-- `-race` catches only races that actually execute. A clean run is not proof.
+Refer to `stack-go:concurrency`. Its doctrine and its review checklist contain
+the concurrency items that need judgment.
 
 ## Tests
 
-- Fixed cases are explicit named subtests (R47, common-contracts go-layout.md).
-- Assertions target observable behavior, not internal state. A test that breaks
-  on every refactor is measuring the implementation (see
-  `knowledge:testing-doctrine`).
-- One `Test*` function per tested method, scenarios as subtests inside it.
+- Write fixed cases as explicit named subtests (R47, common-contracts go-layout.md).
+- Assert observable behavior, not internal state. A test that fails on each
+  refactor measures the implementation (see `knowledge:testing-doctrine`).
+- For the number of `Test*` functions for each tested method, refer to
+  `stack-go:conventions`, section "Test structure".

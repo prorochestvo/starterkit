@@ -1,6 +1,6 @@
 ---
 name: go-conventions
-description: Go project conventions that need judgment - code placement, deduplication policy, the error-handling contract, test-code boundaries, and build hygiene. Load before writing, placing, or reviewing any Go code. The mechanically enforced conventions live in stack-go:lint.
+description: Go project conventions that need judgment - code placement, deduplication policy, the error-handling contract, test-code boundaries, and build hygiene. Load before writing, placing, or reviewing any Go code. The conventions that a linter enforces are in stack-go:lint.
 paths:
   - "**/*.go"
   - "**/go.mod"
@@ -8,138 +8,180 @@ paths:
 
 # Go conventions
 
-Project `CLAUDE.md` overrides anything here. These are the defaults for every
-Go repo.
-
-**Rules a linter decides are not repeated here.** Style, declaration order,
-godoc, error discipline, and test scaffolding are configured once in
-`stack-go:lint` and enforced by `golangci-lint`. If a convention below is not
-in this file, check whether the linter already owns it before adding it.
+The project `AGENTS.md` or `CLAUDE.md` overrides this skill. These conventions
+are the defaults for each Go repository.
 
 ## Enforced mechanically
 
+`golangci-lint` with the config of `stack-go:lint` enforces style, declaration
+order, godoc, error discipline and test scaffolding. This file does not repeat
+those rules.
+
+- Do not report or restate a finding that `golangci-lint` with the config of
+  `stack-go:lint` reports.
+- Before you add a convention to this file, make sure that a linter does not
+  enforce it.
+
+The source files are in `stack-go:lint`:
+
+- `assets/golangci.yml` holds the enabled linters and their settings.
+- `assets/rules.go` holds the ruleguard rules.
+- `assets/lint-checks.sh` holds the text checks.
+
+Examples of conventions that a linter enforces:
+
 | Convention | Enforced by |
 |---|---|
-| errors wrapped with `%w`, matched with `errors.Is`/`As` | `errorlint`, `err113` |
+| errors wrapped with `%w`, matched with `errors.Is`/`As` | `errorlint` |
 | no discarded errors, with the documented exceptions | `errcheck` |
 | type first, then its constructor, then methods; exported before unexported | `funcorder`, `decorder` |
-| godoc on exported identifiers, sentences ending in a period | `godoclint`, `godot`, `revive` |
 | `t.Parallel()`, `t.Helper()`, `t.Context()` | `paralleltest`, `tparallel`, `thelper`, `usetesting` |
-| correct testify assertions | `testifylint` |
+
+These checks have no linter name in `golangci.yml`:
+
+| Convention | Enforced by |
+|---|---|
 | no section-divider comments | `lint-checks.sh` |
 | compile-time interface assertion on every mock | `lint-checks.sh` |
 
 ## File declaration order
 
-The order follows the standard library rather than a house rule: **the type
-declaration comes first, its `New<Object>` constructor after it, then its
-methods, exported before unexported.** `bytes.Buffer`, `bufio.Reader` and
-`http.ServeMux` all do this, and it is what `funcorder` enforces by default.
+Use this order in a file:
 
-An earlier house rule put the constructor above the struct, on the reasoning
-that the public surface belongs at the top. It was dropped: for an exported
-type the declaration *is* the top of the public surface, and every Go reader
-and generator expects to find it first.
+1. The type declaration.
+2. The `New<Object>` constructor of the type.
+3. The methods of the type, exported before unexported.
 
-Existing files are not migrated in bulk. The rule is enforced on new code
-through the linter baseline; a file moves to the new order when it is opened
-for other reasons.
+This is the order of the standard library. `bytes.Buffer`, `bufio.Reader` and
+`http.ServeMux` use it. `funcorder` enforces it by default.
 
-Two parts of the ordering rule are **not** machine-checked and stay a review
-item: methods ordered alphabetically within their block, and the judgment that
-a file holding two large objects should be split.
+- Do not apply the order to all current files in one change. The linter
+  baseline applies the rule to new code only.
+- If you edit a file for a different reason, apply the order to that file.
+
+The linter does not check two parts of the order. Check them in review:
+
+- Make sure that the methods in each block are in alphabetical order.
+- If a file holds two large objects, decide if you should split the file.
 
 ## Style essentials
 
-- Idiomatic Go: early returns, short functions, meaningful names,
-  `context.Context` as the first parameter where appropriate.
-- Comments explain the non-obvious *why*, never narrate what the code plainly
-  says. The exception is linter-mandated doc comments, which follow the
-  language convention even when they restate the name.
-- `CGO_ENABLED=0` for all build and test commands unless the project genuinely
-  needs CGO.
+- Write idiomatic Go: early returns, short functions, meaningful names.
+- Where it is applicable, make `context.Context` the first parameter.
+- In a comment, explain the reason that the code does not show. Do not
+  describe what the code shows.
+- Exception: a doc comment that a linter requires follows the Go convention,
+  also when it repeats the name.
+- If the project does not need CGO, set `CGO_ENABLED=0` for each build and test
+  command that does not use `-race`.
+- Set `CGO_ENABLED=1` for `go test -race`. The race detector needs CGO, and CGO
+  needs a C compiler on the machine.
 
 ## Code organization principles
 
-**Placement follows consumption, not aspiration.**
+**Put code where its consumers are, not where a possible future consumer could
+be.**
 
-- Code shared by multiple binaries → shared tree (`internal/`).
-- Code with exactly one consumer → next to that consumer (`cmd/<binary>/`), not
-  the shared tree.
-- `internal/` over `pkg/` unless a real out-of-module consumer exists. Never
-  keep something shared because it is "reusable in principle" — check who
-  actually imports it.
+- If more than one binary uses the code, put it in the shared tree
+  (`internal/`).
+- If the code has exactly one consumer, put it next to that consumer
+  (`cmd/<binary>/`). Do not put it in the shared tree.
+- Use `internal/`, not `pkg/`, unless a real consumer outside the module
+  exists.
+- Do not keep code in the shared tree because it is "reusable in principle".
+  Examine which packages import it.
 
 **Deduplication is not a goal.**
 
-- Distinguish coincidental similarity, which must stay free to diverge, from a
-  genuine cross-cutting invariant. Duplicate the trivial lines; centralize the
+- Decide if similar code is similar by coincidence or is a real cross-cutting
   invariant.
-- No shared `bootstrap`/`startup`/`wiring` layer across binaries — inline
-  startup per entry point so each stays free to diverge.
-- Before extracting a helper, check whether the shared thing is already a
-  one-line call. If it is, wrapping it adds a name and removes nothing.
+- Code that is similar by coincidence must stay free to change independently.
+  Duplicate the trivial lines.
+- Put a real cross-cutting invariant in one place.
+- Do not make a shared `bootstrap`/`startup`/`wiring` layer for the binaries.
+- Write the startup code in each entry point, so that each entry point can
+  change independently.
+- Before you extract a helper, make sure that the shared code is not already a
+  one-line call. A wrapper for a one-line call adds a name and removes no code.
 
-**Business logic is organized by concern, not by launcher.** Packages are
-judged by being simple and isolated, regardless of which binary runs them.
-Never reorganize by runtime-versus-operator, by deployment, or by consuming
-binary.
+**Organize business logic by concern, not by the binary that starts it.** A
+package must be simple and isolated. The binary that runs the package is not a
+criterion. Do not reorganize packages by runtime-versus-operator, by
+deployment, or by the binary that uses them.
 
-**Layer boundaries are configuration, not folklore.** Once a project has
-layers, express them as `depguard` rules keyed on file path — services must not
-import `net/http`, domain must not import `database/sql`. A boundary that lives
-only in a document is a boundary that erodes.
+**Layer boundaries are configuration.** If a project has layers, write the
+boundaries as `depguard` rules that select files by path. Examples: services
+must not import `net/http`, and domain must not import `database/sql`. Nothing
+enforces a boundary that is only in a document, and the code breaks it over
+time.
 
-## Test-only code lives in `_test.go`
+## Put test-only code in `_test.go`
 
-A symbol whose only compile-time consumer is a test — fake, stub, mock, test
-helper, an option constructor called solely from tests — belongs in a
-`_test.go` file. Go excludes those from `go build`, so the suffix is the
-boundary that keeps scaffolding out of the shipped binary.
+A test-only symbol is a symbol whose only compile-time consumer is a test.
+Examples are a fake, a stub, a mock, a test helper, and an option constructor
+that only tests call. Put each test-only symbol in a `_test.go` file.
+`go build` excludes `_test.go` files, so the suffix keeps test scaffolding out
+of the production binary.
 
-The criterion is **consumption at compile time, not intent**: a field the
-production path reads stays in the production file even if only tests ever set
-it; the setter only tests call moves to `_test.go`.
+The criterion is **consumption at compile time, not intent**:
 
-White-box helpers live in the `_test.go` beside their tests. `export_test.go`
-exists only to expose unexported symbols to an external `<pkg>_test` package,
-never as a parking lot. Cross-package helpers follow the dedup rule: duplicate
-trivial ones per package, centralize only a genuinely heavy fixture.
+- A field that the production path reads stays in the production file, even if
+  only tests set it.
+- A setter that only tests call goes in a `_test.go` file.
+
+Rules for helpers:
+
+- Put white-box helpers in the `_test.go` file beside their tests.
+- Use `export_test.go` only to expose unexported symbols to an external
+  `<pkg>_test` package. Do not put other code in it.
+- For helpers that more than one package uses, apply the deduplication rule.
+  Duplicate trivial helpers in each package. Centralize only a heavy fixture.
 
 ## Error-handling contract
 
-Separate user-facing errors from internal failures:
+Keep the errors for the user separate from internal failures:
 
-- A dedicated public-error type — `internal.PublicError`, built via
-  `internal.NewPublicError("...")` — is the **only** mechanism for surfacing
-  safe, human-readable messages. Create it where the error arises, usually the
-  service layer.
-- Everything else returns a plain wrapped error; the controller or boundary
-  translates it into one generic fallback constant.
-- Every test exercising an error branch asserts three things: that a response
-  was actually sent, that the text equals the public error's message when it is
-  one, and that it equals the fallback constant otherwise.
+- Use a dedicated public-error type: `internal.PublicError`, built with
+  `internal.NewPublicError("...")`.
+- The public-error type is the **only** mechanism that shows a safe,
+  human-readable message to the user.
+- Create the public error where the error occurs, usually in the service layer.
+- For all other failures, return a plain wrapped error. The controller or
+  boundary translates it into one generic fallback constant.
+- Each test of an error branch must assert three things:
+  1. A response was sent.
+  2. If the error is a public error, the text equals the message of the public
+     error.
+  3. If the error is not a public error, the text equals the fallback constant.
 
-No linter can check this: whether a given message is safe to show a user is a
-security judgment about the content, not the type.
+A linter cannot check this contract. Whether a message is safe to show to a
+user is a security decision about the content, not about the type.
 
 ## Test structure
 
-- `github.com/stretchr/testify` (`assert` + `require`), run with `-race`.
-- **One `Test*` function per tested method, scenarios as `t.Run` subtests
-  inside it.** `TestEncode` with subtests — never `TestEncode_Empty` and
-  `TestEncode_Unicode` as separate top-level functions. Methods on a type use
-  `TestType_Method`.
-- `Benchmark*` for performance-critical paths.
+- Use `github.com/stretchr/testify` (`assert` + `require`).
+- Run the tests with `-race`. See "Style essentials" for the `CGO_ENABLED`
+  value.
+- **Write one `Test*` function for each tested method. Write the scenarios as
+  `t.Run` subtests in that function.**
+- Example: write `TestEncode` with subtests. Do not write `TestEncode_Empty`
+  and `TestEncode_Unicode` as separate top-level functions.
+- Name the test of a method on a type `TestType_Method`.
+- Write a `Benchmark*` function for each performance-critical path.
 
 ## Build hygiene
 
-- Binaries go to `./build/` (`go build -o ./build/<name> ./cmd/<name>`),
-  scratch to `./tmp/`, runtime logs to `./logs/` — never the repo root.
-- Migrations: schema is mutated only by a dedicated migrator binary; service
-  binaries verify schema currency at startup and fail fast if stale. Migration
-  filenames are immutable once applied anywhere shared; new work is
-  additive-only.
-- Reference table and column names through `const` declarations in the
-  repository layer, so a schema rename surfaces at compile time rather than as
-  a runtime "no such column".
+- Write binaries to `./build/` (`go build -o ./build/<name> ./cmd/<name>`).
+- Write scratch files to `./tmp/`. Write runtime logs to `./logs/`.
+- Do not write binaries, scratch files or runtime logs to the repository root.
+- Migrations:
+  - Only a dedicated migrator binary changes the schema.
+  - Each service binary verifies at startup that the schema is current.
+  - If the schema is stale, the service binary must stop with an error at
+    startup.
+  - Do not change the filename of a migration after it is applied in any
+    shared environment.
+  - New migration work must be additive only.
+- Refer to table names and column names through `const` declarations in the
+  repository layer. A schema rename then causes a compile error, not a runtime
+  "no such column" error.
