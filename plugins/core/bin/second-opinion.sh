@@ -1,25 +1,24 @@
 #!/usr/bin/env bash
 # Second-opinion review flow.
 #
-# Sends a change to reviewers outside the Anthropic family — OpenRouter models
-# picked by --tier, or named with --or — and merges their verdicts into one
-# ranked report, marking which findings more than one reviewer arrived at
-# independently.
+# This script sends a change to reviewers outside the Anthropic family. The reviewers
+# are OpenRouter models: --tier selects them, or --or names them. The script merges
+# the verdicts into one ranked report. The report marks each finding that more than
+# one reviewer reported independently.
 #
-# The reviewers come from starterkit-role (roles tie-break, tie-break-3, tie-break-4) and
-# the transcriber from the role normalizer. A seat that resolves to the claude lane is not
-# called here: the note names it, for a claude -p call by the caller. With no reviewer
-# outside the Anthropic family (a Claude-only configuration), the run is skipped with a
-# note and exit 0.
+# starterkit-role supplies the reviewers (roles tie-break, tie-break-3, tie-break-4) and
+# the transcriber (role normalizer). The script calls seats on the openrouter lane only.
+# A note names each seat on the claude lane, and the caller asks it through claude -p.
+# If no reviewer outside the Anthropic family is available, the script skips the
+# review, prints a note and exits with 0.
 #
-# The reviewers get exactly the material assembled here and nothing else: no
-# workspace, no shell, no file access. That is deliberate: context is cheaper to
-# assemble than a reviewer with a shell in your repository is to trust; use
-# --full when the diff alone is too thin to judge.
+# The reviewers get only the material that this script collects. They have no
+# workspace, no shell and no file access. This is intended: a reviewer with a shell
+# in your repository needs more trust. If the diff alone is not sufficient, use --full.
 set -euo pipefail
 
-# This file's real directory, so a link on PATH still finds the sibling helpers
-# (stock macOS has no realpath).
+# Find the real directory of this file. Then a link on PATH also finds the helpers
+# next to this file. The loop is necessary because realpath is not on every system.
 src="${BASH_SOURCE[0]}"
 while [ -L "$src" ]; do
   dir="$(cd -P "$(dirname "$src")" && pwd)"
@@ -32,9 +31,9 @@ SCHEMA="$BIN/second-opinion-schema.json"
 NORM_SCHEMA="$BIN/second-opinion-normalize-schema.json"
 MERGE="$BIN/second-opinion-merge.py"
 ROLE="$BIN/starterkit-role"
-# openrouter-cli: it can ask for reasoning, which Gemini requires (it answers 400 without).
-# The name is looked up on PATH, as starterkit-role does when it checks the lane; this
-# directory comes last, so the copy next to this file is the fallback.
+# openrouter-cli can request reasoning. Gemini models answer 400 without reasoning.
+# The script finds the name on PATH, as starterkit-role does for the lane check. This
+# directory is last on PATH, thus the copy next to this file is the fallback.
 export PATH="$PATH:$BIN"
 OPENROUTER="openrouter-cli"
 
@@ -53,8 +52,9 @@ OR_MODELS=()
 die() { printf 'second-opinion: %s\n' "$*" >&2; exit 1; }
 note() { printf '%s\n' "$*" >&2; }
 
-# role NAME: the seats of a starterkit-role role, one "MODEL<tab>LANE<tab>ALIAS" or
-# "none<tab>REASON" line each. Exit 2 from the resolver (bad config) stops the run.
+# role NAME: print the seats of a starterkit-role role. Each seat is one line:
+# "MODEL<tab>LANE<tab>ALIAS" or "none<tab>REASON". If starterkit-role exits with a
+# status above 1 (for example, an invalid configuration), the run stops.
 role() {
   local out rc=0
   out="$("$ROLE" "$1")" || rc=$?
@@ -115,8 +115,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# The escalation ladder comes from the tie-break roles, applied only when --or was not
-# given, so --or alone still means "these reviewers and nothing else".
+# --tier selects one of the tie-break roles. The role applies only if --or is not
+# given. Thus --or selects the given reviewers and no others.
 case "$TIER" in 2) tie_role=tie-break ;; 3|4) tie_role="tie-break-$TIER" ;; *) die "--tier must be 2, 3 or 4" ;; esac
 if [ ${#OR_MODELS[@]} -eq 0 ]; then
   skipped=""
@@ -139,11 +139,10 @@ if [ ${#OR_MODELS[@]} -eq 0 ]; then
   fi
 fi
 
-# Schema compliance is a per-model courtesy, not a guarantee: some models answer
-# in a markdown table whatever the prompt asks. Rather than restrict the roster
-# to well-behaved models, prose answers get a second cheap pass that transcribes
-# them into the schema without judging them. The transcriber is the role normalizer,
-# on the openrouter lane only.
+# Not all models obey the schema: some models answer with a markdown table for any
+# prompt. A second low-cost pass transcribes a prose answer into the schema and does
+# not judge it. Thus the reviewer list is not limited to models that obey the schema.
+# The transcriber is the role normalizer, on the openrouter lane only.
 NORMALIZER=""
 seats="$(role normalizer)"
 IFS=$'\t' read -r model lane alias <<< "$seats"
@@ -171,20 +170,19 @@ if [ "$TARGET" != "-" ]; then
   [ -n "$REPO" ] || die "not inside a git repository; pass -C DIR or use -t -"
 fi
 
-# mktemp rather than a name built from $$: on a host where TMPDIR is unset the
-# run directory lands in a world-writable /tmp, where a predictable name lets
-# anyone pre-create it full of symlinks and have the first `: >` truncate
-# whatever they point at.
+# Use mktemp, not a name made from $$. If TMPDIR is not set, the run directory is in
+# /tmp, where all users can write. With a predictable name, a different user can
+# create the directory with symlinks first. Then the first `: >` truncates the targets.
 RUN="$(mktemp -d "${TMPDIR:-/tmp}/second-opinion.XXXXXXXX")"
 if [ "$KEEP" = 0 ]; then
-  # find rather than a glob: `*` skips dotfiles, so a dotfile in the run
-  # directory would defeat the rmdir and strand the whole tree.
+  # Use find, not a glob: `*` does not match dotfiles. With a dotfile in the run
+  # directory, rmdir fails and the full tree stays.
   trap 'find "$RUN" -mindepth 1 -delete 2>/dev/null; rmdir "$RUN" 2>/dev/null || true' EXIT
 fi
 
-# Paths are collected NUL-delimited: git C-quotes any name holding a tab, a
-# newline or a non-ASCII byte, and a quoted name fails every later -r test, so a
-# line-based list drops exactly the files whose contents are hardest to guess at.
+# The paths are NUL-delimited. In a line-based list, git C-quotes each name that
+# contains a tab, a newline or a non-ASCII byte. A quoted name fails each subsequent
+# -r test, thus the list loses those files. Their contents are the hardest to guess.
 TOUCHED="$RUN/touched"
 : > "$TOUCHED"
 
@@ -218,8 +216,8 @@ case "$TARGET" in
     git -C "$REPO" show -z --name-only --format= "$ref" > "$TOUCHED"
     ;;
   files:*)
-    # tr leaves the last element unterminated, and `read -d ''` needs the
-    # delimiter to hand the value to the loop body at all.
+    # tr does not put a delimiter after the last element. `read -d ''` gives a
+    # value to the loop body only if the delimiter follows it.
     { printf '%s' "${TARGET#files:}" | tr ',' '\0'; printf '\0'; } > "$TOUCHED"
     while IFS= read -r -d '' f; do
       [ -n "$f" ] || continue
@@ -316,8 +314,8 @@ $material
 
 manifest="$RUN/manifest.json"
 
-# A stalled OpenRouter connection would otherwise hang `wait` for as long as the
-# API cares to keep the socket open, holding the whole panel hostage.
+# Without a timeout, a stalled OpenRouter connection blocks `wait`, and thus all
+# the reviewers, while the API keeps the socket open.
 case "$TIMEOUT" in
   *m) OPENROUTER_TIMEOUT=$(( ${TIMEOUT%m} * 60 )) ;;
   *s) OPENROUTER_TIMEOUT="${TIMEOUT%s}" ;;
@@ -331,15 +329,14 @@ slug() { printf '%s' "$1" | tr '/:' '__'; }
 
 note "second-opinion: ${size} bytes to ${#OR_MODELS[@]} OpenRouter reviewer(s)..."
 
-# The index keeps the path unique when the same model is listed twice, which is
-# a legitimate way to ask one model for two independent passes; without it both
-# subshells would write the same file concurrently and corrupt each other.
+# The index keeps the path unique if a model is in the list two times. That is a
+# permitted method to get two independent passes from one model. Without the index,
+# the two subshells write the same file at the same time and corrupt it.
 idx=0
 
-# Repeated models get a distinct label as well as a distinct file. The merger
-# refuses to cluster two findings from one reviewer, so without this a second
-# pass of the same model could never corroborate the first — and corroboration
-# is the only thing a repeated pass is for.
+# A repeated model gets a different label and a different file. The merger does not
+# cluster two findings from one reviewer. Without the label, a second pass of the
+# same model cannot confirm the first pass. That is the only purpose of a second pass.
 label_for() {
   if grep -Fq "\"reviewer\":\"$1\"" "$RUN/entries" 2>/dev/null; then
     printf '%s#%s' "$1" "$2"
@@ -366,9 +363,9 @@ done
 
 wait
 
-# Transcribe any reviewer that answered in prose. This judges nothing: the
-# normalizer is told to carry findings across verbatim, so a reviewer's opinion
-# survives its refusal to fill in a schema.
+# Transcribe each answer that is prose. This step does not judge: the prompt tells
+# the normalizer to copy the findings exactly. Thus the opinion of a reviewer is
+# kept when the reviewer does not obey the schema.
 NORMALIZE="$BIN/second-opinion-normalize.py"
 while IFS=$'\t' read -r reviewer f; do
   [ -n "$f" ] || continue
@@ -400,9 +397,9 @@ Respond with a single JSON object and nothing else, matching this schema:
 %s' "$(cat "$NORM_SCHEMA")" "$prose" | "$OPENROUTER" --caller second-opinion -m "$NORMALIZER" -n 16000 \
       --timeout "$OPENROUTER_TIMEOUT" \
       > "$f.norm" 2> "$f.norm.err" || true
-    # normalize.py stamps the file itself when it rejects a transcription, but it
-    # cannot do so if it never runs or dies on a signal. Stamping again here costs
-    # nothing and closes the one gap that would leave mineable prose on disk.
+    # normalize.py writes an ERROR record to the file when it rejects a transcription.
+    # It cannot do that if it does not run or if a signal stops it. Thus write the
+    # record here also: no prose stays on disk for a subsequent step to read.
     if ! python3 "$NORMALIZE" apply "$f" "$engine" "$f.norm"; then
       note "second-opinion: transcription failed for $reviewer; its findings are lost"
       python3 -c 'import json,sys; print(json.dumps({"status": "ERROR",

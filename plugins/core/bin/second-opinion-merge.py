@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Merge independent reviewer verdicts into one ranked report.
 
-Reads a manifest written by second-opinion.sh, pulls each reviewer's structured
-findings out of its output, clusters findings that land on the same place in
-the same file, and ranks the result. Agreement between reviewers is the signal
-worth surfacing: a defect two unrelated models flag independently is far
-likelier to be real than either one alone.
+This script reads a manifest that second-opinion.sh writes. It gets the structured
+findings from the output of each reviewer. It clusters the findings that describe
+one defect, and it ranks the result. The report shows agreement between reviewers:
+a defect that two independent models report is much more probably real than a defect
+that one model reports.
 
 Usage: second-opinion-merge.py MANIFEST.json OUT.json
 """
@@ -16,12 +16,12 @@ import sys
 import textwrap
 
 SEVERITY_ORDER = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
-LINE_WINDOW = 8  # how far apart two reports of one defect may land
+LINE_WINDOW = 8  # the maximum line distance between two reports of one defect
 
-# Word overlap below which two findings stay separate defects. Set deliberately
-# high: a false merge hides a real defect inside another one's "also" line, while
-# a missed merge only costs a duplicate entry in the report. Lower it toward 0.25
-# if genuinely paired findings keep landing in the single-reviewer section.
+# Below this word overlap, two findings stay separate defects. The value is high on
+# purpose. An incorrect merge hides a real defect in the "also" line of a different
+# defect. A missed merge only adds a duplicate entry. If findings for one defect
+# stay in the single-reviewer section, decrease the value toward 0.25.
 SIMILARITY_FLOOR = 0.32
 WRAP = 96
 
@@ -54,8 +54,8 @@ def extract(entry):
     if isinstance(payload, dict) and payload.get("status") == "ERROR":
         return None, None, [], payload.get("error") or "engine failure"
 
-    # A reviewer whose output could not be parsed must never be reported as a
-    # reviewer that found nothing: silence and approval are opposite answers.
+    # Do not report a reviewer with unparsed output as a reviewer with no findings:
+    # no answer is not an approval.
     if not isinstance(payload, dict):
         return None, None, [], "output was prose, not structured findings"
     if not isinstance(payload.get("findings"), list):
@@ -66,13 +66,12 @@ def extract(entry):
 
 
 def coerce_json(text):
-    """Parse an answer that is entirely JSON, optionally inside a fence.
+    """Parse an answer that is fully JSON, with or without a fence.
 
-    Deliberately no scan for JSON embedded in prose. Mining an object out of
-    surrounding text cannot tell a report from an example the reviewer quoted
-    while refusing, and picking wrong turns a refusal into a clean review. Prose
-    belongs to the transcriber, which reads it in context and is allowed to say
-    it was not a review at all.
+    On purpose, this function does not search for JSON in prose. Such a search cannot
+    identify if the JSON is a report or an example that a reviewer quotes in a refusal.
+    An incorrect selection changes a refusal into a review with no findings. The transcriber
+    handles prose: it reads the full text and can say that the text is not a review.
     """
     if not text:
         return None
@@ -89,14 +88,14 @@ def coerce_json(text):
 
 
 def describe(f):
-    """Distinctive words of a finding, for judging whether two describe one defect."""
+    """Return the distinctive words of a finding, to compare two findings."""
     text = ((f.get("title") or "") + " " + (f.get("failure") or "")).lower()
     words = re.findall(r"[a-z_][a-z0-9_]{2,}", text)
     return set(w for w in words if w not in STOPWORDS)
 
 
 def overlap(a, b):
-    """Overlap coefficient: forgiving when one reviewer is far wordier than the other."""
+    """Return the overlap coefficient. It tolerates one reviewer that uses many more words."""
     ta, tb = describe(a), describe(b)
     if not ta or not tb:
         return 0.0
@@ -106,11 +105,10 @@ def overlap(a, b):
 def cluster(findings):
     """Group findings that describe one defect.
 
-    Proximity alone over-merges: a dense function draws several unrelated
-    findings within a few lines of each other. A group therefore needs the same
-    file, nearby lines, and wording that actually overlaps — and holds at most
-    one finding per reviewer, since a reviewer listing two findings is reporting
-    two defects, not one twice.
+    A check of the line distance alone merges too much: one function can have
+    unrelated findings that are a few lines apart. Thus a group needs the same file,
+    a small line distance and overlapping words. A group has a maximum of one finding
+    for each reviewer: two findings from one reviewer are two defects.
     """
     groups = []
     for f in findings:
@@ -143,7 +141,7 @@ def cluster(findings):
 
 
 def sev(value):
-    """Severity rank, case-tolerant: a reviewer answering "p0" must not file as a nit."""
+    """Return the severity rank. Case is ignored: the answer "p0" must not rank as P3."""
     return SEVERITY_ORDER.get(str(value or "").strip().upper(), 3)
 
 
@@ -217,8 +215,8 @@ def main():
             ("%.1f" % r["duration"]) if r["duration"] else "-",
             r["tokens"] if r["tokens"] else "-",
             "  transcribed" if r.get("normalized") else ""))
-    # A reviewer that approves while reporting a P0 or P1 contradicts itself; its
-    # verdict carries no weight, though the findings themselves may still be real.
+    # A reviewer that approves and also reports a P0 or P1 contradicts itself.
+    # Its verdict gets no weight, but its findings can be real.
     for r in reviewer_rows:
         if r["verdict"] == "approve" and r["worst"] is not None and r["worst"] <= 1:
             print("  ! %s approved while reporting a %s — treat its verdict as unreliable."
@@ -260,8 +258,8 @@ def main():
         if live:
             print("  No findings. Every reviewer that answered came back clean.")
         else:
-            # An empty report from an empty panel is not an approval, and must
-            # never be able to read as one.
+            # An empty report with no reviewer answer is not an approval. The text
+            # must make that clear.
             print("  NOTHING WAS REVIEWED. Every reviewer failed — see the errors above.")
             print("  This is not an approval; the change is exactly as unreviewed as before.")
 
@@ -270,8 +268,8 @@ def main():
     print("")
     print("  merged JSON: %s" % sys.argv[2])
 
-    # A panel where nobody answered must fail loudly: a caller that only checks
-    # the exit code would otherwise bank an unreviewed change as reviewed.
+    # If no reviewer answered, exit with a non-zero status. A caller that reads only
+    # the exit code then does not accept an unreviewed change as reviewed.
     if not live:
         raise SystemExit(3)
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Print the live Codex rate limits.
 
-Asks `codex app-server` over stdio JSON-RPC (account/rateLimits/read). That is a
-live request: the session rollouts under ~/.codex/sessions only hold the value
-from the last non-ephemeral Codex turn, which can be days old.
+The script asks `codex app-server` through stdio JSON-RPC (account/rateLimits/read). The
+request is live. The session rollouts under ~/.codex/sessions hold only the value of the
+last non-ephemeral Codex turn, and that value can be days old.
 
-Without the codex CLI it prints one line that says so and exits 0: there are no Codex
-limits to read, and a caller that looks for "LIMIT REACHED" goes on.
+Without the codex CLI, it prints one line that says so and exits 0. There are no Codex
+limits to read, and a caller that looks for "LIMIT REACHED" continues.
 """
 import datetime, json, shutil, subprocess, sys, time
 
