@@ -6,24 +6,25 @@
     starterkit-role --branches [KEY]       the branch names (default, protected, integration)
     starterkit-role --hook-disabled NAME   exit 0 when hooks.disabled names the hook
 
-The user configuration is ${CLAUDE_CONFIG_DIR:-~/.claude}/starterkit.json. Keys in the
-file replace the shipped defaults below: one tier, one role, or one branch key at a time.
+The user configuration is ${CLAUDE_CONFIG_DIR:-~/.claude}/starterkit.json. A key in the
+file replaces the shipped default for one tier, one role or one branch key.
 A project file <repository>/.claude/starterkit.json can set "branches" only.
 
-Output, one line per seat, fields separated by a tab:
-    MODEL  LANE  ALIAS    a seat that resolved; MODEL is the value for the lane's CLI
-                          (claude: the alias; codex and openrouter: the model-id id when
-                          model-id knows the alias, else the alias unchanged)
+Output: one line for each seat, with a tab between fields:
+    MODEL  LANE  ALIAS    a seat that resolved. MODEL is the value for the CLI of the lane.
+                          claude: the alias. codex and openrouter: the model-id id. If
+                          model-id does not know the alias, MODEL is the alias.
     none   REASON         a seat with no available entry
---list puts the role name before each line. --branches prints "KEY<tab>NAMES" lines
-(names separated by spaces); --branches KEY prints the names one per line.
+--list puts the role name before each line. --branches prints "KEY<tab>NAMES" lines, with
+a space between names. --branches KEY prints one name on each line.
 
-Exit status: 0 every seat resolved (or the branch key resolved); 1 at least one seat is
-"none" (or the branch key is "none", or the hook is not disabled); 2 usage error, unknown
-role, or an invalid configuration file.
+Exit status:
+    0  every seat or the branch key resolved
+    1  a seat or the branch key is "none", or the hook is not disabled
+    2  usage error, unknown role or invalid configuration file
 
-Availability: an entry is available when its lane's CLI is found on PATH and the lane has
-a credential. The check never runs a key command and never keeps or prints a key:
+Availability: an entry is available when its lane has the items that follow. The CLI must
+be on PATH. The check does not run a key command and does not keep or print a key.
     claude      the claude CLI
     codex       the codex CLI, and ${CODEX_HOME:-~/.codex}/auth.json or CODEX_API_KEY
     openrouter  the openrouter-cli CLI, and AI_OPENROUTER_KEY or AI_OPENROUTER_KEY_COMMAND
@@ -59,17 +60,17 @@ def seat(tier, kind, lane=None):
     return out
 
 
-# Shipped default: Claude lanes only. high is opus, because not every Claude Code
-# account can use fable.
+# Shipped default: the claude lane only. high is opus, because not every Claude Code
+# account can use a model above opus.
 DEFAULT_TIERS = {
     "high": [entry("opus", "claude", "advisor", "implementer")],
     "medium": [entry("opus", "claude", "advisor", "implementer")],
     "low": [entry("haiku", "claude", "advisor", "implementer")],
 }
 
-# A role is one seat or a list of seats. Each seat takes the first available entry of its
-# tier with its kind (and lane, and model, when the seat sets them) that an earlier seat
-# of the same role did not take.
+# A role is one seat or a list of seats. A seat takes the first available entry of its tier
+# that has its kind, and its lane and model if the seat sets them. Two seats of one role do
+# not take the same entry.
 DEFAULT_ROLES = {
     "plan-review": seat("high", "advisor"),
     "plan-review-external": seat("medium", "advisor", EXTERNAL),
@@ -211,13 +212,13 @@ def load_config():
 
 
 def openrouter_env_files():
-    """The .env files openrouter-cli reads, in its order."""
+    """The .env files that openrouter-cli reads, in its order."""
     xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return [Path(xdg) / "cli-openrouter" / ".env", BIN.parent / "skills" / "cli-openrouter" / ".env"]
 
 
 def env_file_names(path):
-    """Names that the .env file sets to a non-empty value. Values are not kept."""
+    """The names that the .env file sets to a non-empty value. The values are not kept."""
     names = set()
     try:
         with path.open(encoding="utf-8") as handle:
@@ -234,7 +235,7 @@ def env_file_names(path):
 
 
 def lane_problem(lane, cache):
-    """None when the lane is available, else the reason."""
+    """Return None if the lane is available. If the lane is not available, return the reason."""
     if lane in cache:
         return cache[lane]
     problem = None
@@ -258,7 +259,7 @@ def lane_problem(lane, cache):
 
 
 def model_ids():
-    """model-id's alias table: alias -> (id, OpenRouter vendor prefix)."""
+    """The alias table of model-id: alias -> (id, OpenRouter vendor prefix)."""
     path = BIN / "model-id"
     try:
         loader = importlib.machinery.SourceFileLoader("model_id", str(path))
@@ -290,7 +291,7 @@ def seat_label(item):
 
 
 def resolve(role, tiers, roles, cache, ids):
-    """One result per seat: ("ok", model, lane, alias) or ("none", reason)."""
+    """One result for each seat: ("ok", model, lane, alias) or ("none", reason)."""
     value = roles[role]
     seats = value if isinstance(value, list) else [value]
     taken = set()

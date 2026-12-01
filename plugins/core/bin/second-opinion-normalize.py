@@ -24,9 +24,8 @@ def load(path):
 
 
 def strip_fence(text):
-    """Unwrap a ```json fence. Duplicated in second-opinion-merge.py: two sibling
-    scripts with no package between them, and a model that fences its answer must
-    not be sent through a transcription pass it does not need."""
+    """Remove a ```json fence. second-opinion-merge.py has the same logic, because
+    the two scripts share no package. A fenced JSON answer needs no transcription pass."""
     text = text.strip()
     if text.startswith("```"):
         parts = text.split("```")
@@ -39,7 +38,7 @@ def strip_fence(text):
 
 
 def structured_of(raw, engine):
-    """Return the findings object already present in a reviewer's output, or None."""
+    """Return the findings object that the output of a reviewer contains, or None."""
     if not raw.strip():
         return None
     try:
@@ -68,7 +67,7 @@ def main():
             raise SystemExit(1)
         prose = prose_of(raw, engine).strip()
         if not prose:
-            raise SystemExit(1)  # nothing was produced; not a transcription problem
+            raise SystemExit(1)  # no output; this is not a transcription problem
         sys.stdout.write(prose)
         raise SystemExit(0)
 
@@ -76,12 +75,11 @@ def main():
         raise SystemExit(2)
 
     def reject(reason):
-        """Stamp the reviewer as failed and leave nothing behind to misread.
+        """Write an ERROR record for the reviewer, so that no prose stays in the file.
 
-        Exiting alone is not enough: the untouched prose stays on disk, and a
-        refusal that quotes an example schema would be mined out of it downstream
-        and reported as an approval with no findings. Every way this function can
-        fail ends here.
+        An exit alone is not sufficient: the prose stays on disk. A subsequent step
+        can then read an example schema from a refusal and report an approval with
+        no findings. Each rejection in apply mode calls this function.
         """
         with open(path, "w") as fh:
             json.dump({"status": "ERROR", "error": "transcription rejected: %s" % reason}, fh)
@@ -92,13 +90,12 @@ def main():
     if payload is None:
         reject("the transcriber produced no usable output")
 
-    # A refusal, an apology or a truncation notice transcribes into a perfectly
-    # well-formed object with no findings, which the report would then present as
-    # a clean review. The transcriber is asked to say when the text was not a
-    # review at all, and that answer is a failure, not an approval.
-    # Fail closed. Schema enforcement is a per-model courtesy, so is_review may
-    # come back absent, or as the string "false" — and every one of those cases
-    # must be a failure rather than a review with nothing in it.
+    # A refusal, an apology or a truncation notice can become a valid object with no
+    # findings. The report would show that object as a review with no findings. Thus
+    # the prompt tells the transcriber to say when the text is not a review, and that
+    # answer is a failure, not an approval.
+    # Fail closed. Not all models obey the schema, thus is_review can be absent or
+    # the string "false". Each such case must be a failure, not a review with no findings.
     claim = payload.get("is_review")
     if not (claim is True or str(claim).strip().lower() == "true"):
         reject(payload.get("reason") or "is_review not asserted")

@@ -1,9 +1,9 @@
-"""Tests for the scripts that take their models from starterkit-role: second-opinion.sh,
+"""Tests for the scripts that get their models from starterkit-role: second-opinion.sh,
 backlog-triage.sh and codex-limits.py. Run: python3 -B role_scripts_test.py
 
 Each test runs in a temporary HOME and CLAUDE_CONFIG_DIR. The model CLIs (claude, codex,
-openrouter-cli) are stubs that record their arguments and print a fixed answer. Nothing is
-sent over the network.
+openrouter-cli) are stubs that record their arguments and print a fixed answer. No test
+uses the network.
 """
 import json
 import os
@@ -19,8 +19,8 @@ BACKLOG = HERE / "backlog-triage.sh"
 CODEX_LIMITS = HERE / "codex-limits.py"
 CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME")
 
-# The owner's configuration from plan 261130.0017: the scripts must pick the models of the
-# "before" table with it.
+# A configuration with external lanes in every tier. The tests check the models that the
+# scripts select.
 OWNER = {
     "tiers": {
         "high": [
@@ -51,7 +51,7 @@ OWNER = {
     "branches": {"protected": ["main", "stage", "prod"], "integration": ["dev", "main", "alpha"]},
 }
 
-# A stub records "NAME ARGS..." in $STUB_LOG and prints $STUB_ANSWER (codex writes it to -o).
+# A stub records "NAME ARGS..." in $STUB_LOG. It prints $STUB_ANSWER or writes it to the -o file (codex).
 STUB = """#!/bin/sh
 # One write per call, so parallel stubs do not interleave their lines.
 line="$(basename "$0")"
@@ -206,7 +206,7 @@ class RoleScriptsTest(unittest.TestCase):
     def test_backlog_gate_split_asks_the_owner_decider(self):
         self.owner()
         entry = self.draft()
-        # codex votes create=false, claude create=true: the decider (fable) settles it.
+        # codex votes create=false and claude votes create=true: the decider seat decides.
         (self.stubs / "codex").write_text(STUB.replace('"$STUB_ANSWER"', "'{\"create\":false,\"reason\":\"no\"}'"))
         self.env["STUB_ANSWER"] = '{"create":true,"duplicate_of":null,"reason":"yes"}'
         out = self.run_script(BACKLOG, "--gate", "-f", entry, "-d", entry.parent)

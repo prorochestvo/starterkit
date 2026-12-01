@@ -1,7 +1,7 @@
 """Tests for starterkit-role. Run: python3 -B starterkit_role_test.py
 
-Each test runs the script in a temporary HOME and CLAUDE_CONFIG_DIR, with a PATH that holds
-only stub executables. Nothing is sent over the network.
+Each test runs the script in a temporary HOME and CLAUDE_CONFIG_DIR. The PATH holds only
+the stub directory. No test uses the network.
 """
 import json
 import os
@@ -17,7 +17,7 @@ SCRIPT = HERE / "starterkit-role"
 
 
 def real_git():
-    """The git binary itself: on macOS /usr/bin/git is a shim that is slow with a new HOME."""
+    """The real git binary. On some systems, the git on PATH is a shim that is slow with a new HOME."""
     found = shutil.which("git")
     if found is None:
         return None
