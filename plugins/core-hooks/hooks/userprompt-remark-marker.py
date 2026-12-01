@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""UserPromptSubmit: make a ~wtf / ~ok prompt load skill-tuner instead of hoping it matches.
+"""UserPromptSubmit: if a prompt starts with ~wtf or ~ok, tell the agent to load skill-tuner.
 
-Fails open: any error prints nothing and exits 0, so a broken hook never blocks a prompt.
+Without this hook, skill-tuner loads only if the agent matches the prompt to the skill.
+On any error the hook prints nothing and exits 0, so it does not block a prompt.
 """
 import json
 import re

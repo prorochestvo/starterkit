@@ -1,8 +1,8 @@
 """Tests for hooks/question-quorum.py with starterkit-role. Run: python3 -B test-question-quorum.py
 
-The panel is built from a temporary starterkit.json; claude, codex and openrouter-cli are
-stubs that record their arguments and print a fixed answer. Nothing is sent over the
-network.
+The tests build the panel from a temporary starterkit.json. claude, codex and
+openrouter-cli are stubs that record their arguments and print a fixed answer. The
+tests send nothing over the network.
 """
 import importlib.machinery
 import importlib.util
@@ -109,13 +109,13 @@ class QuestionQuorumTest(unittest.TestCase):
     # Stand-in choice -------------------------------------------------------------------
 
     def test_stand_in_is_never_low_or_a_non_advisor(self):
-        # The only medium openrouter entry is an implementer; low has an advisor. Codex is
-        # absent, so voter 2 needs a stand-in: none qualifies.
+        # The only medium openrouter entry is an implementer; low has an advisor. codex is
+        # absent, so voter 2 needs a stand-in, and no entry qualifies.
         self.write_config({
             "tiers": {"high": [entry("fable", "claude", "advisor")],
                       "medium": [entry("sol", "codex", "advisor"), entry("worker", "openrouter", "implementer")],
                       "low": [entry("cheap", "openrouter", "advisor"), entry("luna", "openrouter", "implementer")]},
-            # A stand-in role that asks for a low implementer is overruled.
+            # The hook ignores the tier and the kind of this stand-in role.
             "roles": {"quorum-stand-in": {"tier": "low", "kind": "implementer", "lane": "openrouter"}}})
         self.stub("openrouter-cli")
         voters, stand_ins, escalation, notes = self.panel()
@@ -171,7 +171,7 @@ class QuestionQuorumTest(unittest.TestCase):
         self.stub("codex", "openrouter-cli")
         self.env["STUB_FAIL"] = "codex"
         out, calls = self.run_hook()
-        # fable and the sol stand-in on OpenRouter agree; terra was asked too and failed.
+        # Voter 1 and the openrouter stand-in of voter 2 agree; the escalation failed.
         self.assertEqual(out.returncode, 2, out.stderr)
         sol_or = subprocess.run([str(CORE_BIN / "model-id"), "--openrouter", "sol"], capture_output=True,
                                 text=True).stdout.strip()

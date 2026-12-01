@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Tests for with-core.sh: dedupe against settings.json, the core lookup through the plugin
-# registry, neither present, a missing hook file, a hook in hooks.disabled, an invalid
-# starterkit.json, and a PATH without python3.
+# Tests for with-core.sh: dedupe against settings.json, the registry lookup, an absent
+# core, a missing hook file, a disabled hook, an invalid starterkit.json and no python3.
 #
 # Usage: plugins/core-hooks/scripts/test-with-core.sh
-# Runs in a temporary directory with its own CLAUDE_CONFIG_DIR and CLAUDE_PLUGIN_ROOT; it
-# reads nothing from the real configuration. Exit status 0 when every case passes.
+# It uses a temporary directory with its own CLAUDE_CONFIG_DIR and CLAUDE_PLUGIN_ROOT, and
+# reads nothing from the real configuration. The exit status is 0 if every case passes.
 set -euo pipefail
 
 here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,8 +21,8 @@ plugin="$tmp/plugin"
 core="$tmp/core-install"
 mkdir -p "$plugin/hooks" "$core/bin"
 
-# The hook records that it ran, what it read on stdin and which model-id it resolves,
-# then exits 3 so the test sees the hook's own status come back.
+# The hook records that it ran, its stdin and the model-id that it finds. Then it exits 3,
+# so that the test can see this status.
 cat >"$plugin/hooks/$hook" <<EOF
 #!/usr/bin/env bash
 { echo ran; cat; echo; command -v model-id || echo no-model-id; } >"$tmp/hook.out"
@@ -49,8 +48,8 @@ settings_json() { # <command>
 EOF
 }
 
-# run <case name> <hook name>: runs the launcher with a fresh config directory prepared by
-# the caller in $tmp/config; sets status, out (stdout) and err (stderr).
+# run <case name> <hook name>: run the launcher with the config directory that the caller
+# prepared in $tmp/config. Set status, out (stdout) and err (stderr).
 run() {
   rm -f "$tmp/hook.out"
   set +e
@@ -66,8 +65,8 @@ reset_config() {
   mkdir -p "$tmp/config/plugins"
 }
 
-# 1. Dedupe: settings.json registers the same hook file, so the launcher stays silent even
-#    though core is installed.
+# 1. Dedupe: settings.json registers the same hook file, so the launcher prints nothing,
+#    although core is installed.
 reset_config
 registry_json >"$tmp/config/plugins/installed_plugins.json"
 settings_json "\${CLAUDE_CONFIG_DIR}/hooks/$hook" >"$tmp/config/settings.json"
@@ -89,8 +88,8 @@ else
   fail dedupe-substring "status=$status err='$err'"
 fi
 
-# 2. Registry: core is found through installed_plugins.json, its bin/ is on PATH, stdin
-#    reaches the hook and the hook's exit status comes back.
+# 2. Registry: the launcher finds core in installed_plugins.json and puts its bin/ on PATH.
+#    The hook gets stdin, and its exit status is returned.
 reset_config
 registry_json >"$tmp/config/plugins/installed_plugins.json"
 run registry "$hook"
@@ -112,7 +111,7 @@ else
   fail neither "status=$status lines=$lines err='$err'"
 fi
 
-# 4. Missing hook file: exit 0 without output, whatever the registry holds.
+# 4. Missing hook file: exit 0 without output, with any registry content.
 reset_config
 registry_json >"$tmp/config/plugins/installed_plugins.json"
 run missing no-such-hook.sh
@@ -122,8 +121,8 @@ else
   fail missing "status=$status out='$out' err='$err'"
 fi
 
-# 5. Disabled hook: core's starterkit-role reads hooks.disabled from starterkit.json; the
-#    hook does not run and the launcher exits 0 without output. Another hook still runs.
+# 5. Disabled hook: core's starterkit-role reads hooks.disabled from starterkit.json. The
+#    hook does not run and the launcher exits 0 without output. A different hook runs.
 ln -s "$here/../../core/bin/starterkit-role" "$core/bin/starterkit-role"
 reset_config
 registry_json >"$tmp/config/plugins/installed_plugins.json"
@@ -142,7 +141,7 @@ else
   fail not-disabled "status=$status err='$err'"
 fi
 
-# 6. Invalid starterkit.json: the hook is skipped with a note to the user.
+# 6. Invalid starterkit.json: the launcher skips the hook and shows a note.
 printf '{"hooks": {"disabled": "fake-hook"}}' >"$tmp/config/starterkit.json"
 run invalid-config "$hook"
 if [ "$status" -eq 0 ] && [ ! -e "$tmp/hook.out" ] &&

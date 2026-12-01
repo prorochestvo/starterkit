@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Tests for hooks/review-commit-msg.sh with starterkit-role: the branch rules of a
-# master-only repository, the engines of a Claude-only and of the owner's configuration,
-# the notes for skipped engines, and the AI-trailer rule that follows the Claude Code
-# attribution setting.
+# Tests for hooks/review-commit-msg.sh with starterkit-role: the branch rules, the
+# engines, the notes for skipped engines and the AI-trailer rule.
 #
 # Usage: plugins/core-hooks/scripts/test-review-commit-msg.sh
-# Runs in a temporary HOME and CLAUDE_CONFIG_DIR. claude, codex and openrouter-cli are stubs
-# that record their arguments; nothing is sent over the network. Exit 0 when every case
-# passes.
+# The test runs in a temporary HOME and CLAUDE_CONFIG_DIR. claude and codex are stubs
+# that record their arguments; nothing goes to the network. Exit 0 if every case passes.
 set -euo pipefail
 
 here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -66,8 +63,8 @@ message() { printf '%s' "$out" | python3 -c 'import json,sys; t=sys.stdin.read()
 
 good="docs(readme): explain the install step"
 
-# 1. master-only repository, no config, no origin/HEAD: no branch rules, so the commit is
-#    reviewed and the note says how to set them.
+# 1. A master-only repository with no config and no origin/HEAD has no branch rules. The
+#    commit is reviewed and the note tells how to set the rules.
 run "$good"
 if [ "$status" -eq 0 ] && printf '%s' "$calls" | grep -q '^claude ' && message | grep -q 'no branch rules'; then
   pass "no branch rules: the commit is reviewed with a note"
@@ -75,7 +72,7 @@ else
   fail no-rules "status=$status calls='$calls' out='$out' err='$err'"
 fi
 
-# 2. master-only repository with origin/HEAD -> master: master is reviewed, a feature
+# 2. A master-only repository with origin/HEAD -> master: master is reviewed, a feature
 #    branch is not.
 git -C "$repo" update-ref refs/remotes/origin/master HEAD
 git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
@@ -95,7 +92,7 @@ fi
 git -C "$repo" checkout -q master
 git -C "$repo" symbolic-ref --delete refs/remotes/origin/HEAD
 
-# 3. master-only repository with branches.default in a project file.
+# 3. A master-only repository with branches.default in a project file.
 mkdir -p "$repo/.claude"
 printf '{"branches": {"default": "master"}}' >"$repo/.claude/starterkit.json"
 run "$good"
@@ -105,7 +102,8 @@ else
   fail master-project "status=$status calls='$calls' out='$out'"
 fi
 
-# 4. Claude-only: the external engine is skipped with a note, claude (opus, medium) reviews.
+# 4. Claude-only: a note reports the skipped external engine; the claude lane reviews
+#    with the shipped default model at medium effort.
 if printf '%s' "$calls" | grep -q '^claude -p --model opus --effort medium' &&
   [ "$(printf '%s\n' "$calls" | grep -c .)" -eq 1 ] && message | grep -q 'an engine was skipped'; then
   pass "Claude-only: opus reviews, the skipped external engine is noted"
@@ -113,7 +111,7 @@ else
   fail claude-only "calls='$calls' out='$out'"
 fi
 
-# 5. The owner's configuration: codex sol at low effort reviews first; no note.
+# 5. A configuration with a codex entry first: the codex lane reviews at low effort; no note.
 printf '%s' "$owner_config" >"$tmp/config/starterkit.json"
 stub codex
 mkdir -p "$tmp/home/.codex"; printf '{}' >"$tmp/home/.codex/auth.json"
@@ -126,7 +124,7 @@ else
   fail owner "status=$status calls='$calls' out='$out'"
 fi
 
-# 6. A main-only rule set does not review master; the owner's lists hold no master.
+# 6. The branch lists of this configuration do not contain master: master is not reviewed.
 rm "$repo/.claude/starterkit.json"
 run "$good"
 if [ "$status" -eq 0 ] && [ -z "$calls" ]; then
@@ -136,8 +134,8 @@ else
 fi
 printf '{"branches": {"default": "master"}}' >"$repo/.claude/starterkit.json"
 
-# 7. AI trailer: allowed by default (Claude Code adds it), rejected when the settings turn
-#    commit attribution off.
+# 7. AI trailer: allowed by default (Claude Code adds it), rejected if the settings
+#    disable commit attribution.
 trailer="$good
 
 Co-Authored-By: Claude <noreply@anthropic.com>"

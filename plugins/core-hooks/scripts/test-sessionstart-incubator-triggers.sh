@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the SessionStart skill-incubator trigger hook through the real core launcher.
+# Tests the SessionStart incubator trigger hook through with-core.sh and the real core.
 set -euo pipefail
 
 here="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -78,7 +78,7 @@ else
   fail "malformed registry" "status=$status out='$out' err='$err'"
 fi
 
-# This case is isolated only if no incubator executable exists elsewhere on the developer's PATH.
+# This case is valid only if no other incubator executable is on PATH.
 state="$tmp/state-no-bin"
 approved_registry
 mkdir -p "$tmp/core-nobin/bin"

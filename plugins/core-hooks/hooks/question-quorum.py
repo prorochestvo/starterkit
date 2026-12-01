@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
-"""PreToolUse (matcher: AskUserQuestion): advisory quorum before interrupting
-the owner.
+"""PreToolUse (matcher: AskUserQuestion): advisory quorum before a question goes to
+the user.
 
-When the main session wants to ask the user a multiple-choice question, the
-voters of the role quorum-voter (starterkit-role) answer it first: by default a
-Claude high advisor and a Codex medium advisor, two model families. A stand-in
-counts only for a voter that did not answer, and the role quorum-escalation only
-when the votes are still short; see the ADVISORS block for why.
-Every question in the batch resolved unanimously: the call is blocked (exit 2)
-and the agreed options are fed back so the session proceeds without
-interrupting the owner. Any disagreement, any ESCALATE, or a question shape the
-advisors cannot answer: the whole batch passes through (fail open - this hook
-must never eat a question it could not confidently answer).
+When the main session asks the user a multiple-choice question, the voters of the
+role quorum-voter (starterkit-role) answer it first. The default voters are a high
+advisor on the claude lane and a medium advisor on the codex lane: two model families.
+A stand-in counts only for a voter that did not answer. Thus a slow or not
+authenticated voter does not stop the quorum. The role quorum-escalation counts only
+if the counted voices are then still fewer than two. The comment above build_panel
+gives the reason.
 
-Batches are the normal case, not the exception: the global instructions require
-questions to be asked together rather than one per turn, so the hook answers
-every question of a batch.
+If the counted voices agree on every question of the call, the hook blocks the call
+(exit 2). The hook gives the agreed options to the session, which continues and does
+not ask the user. If the voices disagree or a voice answers ESCALATE, the full call
+goes to the user. The same applies if a question has a shape that the advisors cannot
+answer. The hook fails open: it must not block a question that it could not answer
+with agreement.
 
-Consensus is taken among the voices that count, minimum two. A slow or
-unauthenticated voter is replaced by its stand-in instead of disabling the
-quorum. When fewer than two voices are available at all (for example a
-Claude-only configuration), no model is called: the question goes to the user
-with a note (systemMessage). Each skipped seat is named in a note.
+AskUserQuestion takes several questions in one call, so the hook answers every
+question of the call.
+
+Consensus needs a minimum of two counted voices. If fewer than two voices are
+available (for example only the claude lane), the hook calls no model. The question
+goes to the user with a note (systemMessage). A note names each skipped seat.
 """
 import concurrent.futures, importlib.machinery, importlib.util, json, os, re, shutil, subprocess, sys, time
 
-# Hooks inherit a non-interactive PATH, which on Linux omits ~/.local/bin. These usual
-# install directories go after the inherited PATH, so its order (core's bin/ first) holds.
+# A hook gets a non-interactive PATH, which can omit the usual install directories.
+# They go after the inherited PATH, so its order (core's bin/ first) stays.
 EXTRA_PATH = ["/opt/homebrew/bin", "/usr/local/bin", os.path.join(os.path.expanduser("~"), ".local", "bin")]
 
-# The panel and the stand-ins of known-missing voters run in one parallel round;
-# the escalation and the stand-ins of voters that failed may then run a second,
-# and both must fit inside the hook timeout in hooks.json (180s).
+# ADVISOR_TIMEOUT applies to round 1 and FALLBACK_TIMEOUT to round 2 (see main). The
+# calls of a round run in parallel. The two rounds together must fit in the hook
+# timeout in hooks.json (180s).
 ADVISOR_TIMEOUT = 90
 FALLBACK_TIMEOUT = 50
 MIN_ANSWERS = 2
 
-# Without a log, "the quorum does not seem to work" cannot be confirmed or
-# refuted - which is exactly how the single-question bug survived unnoticed.
+# Without the log, a report that the quorum does not work cannot be confirmed or excluded.
 # Runtime state: ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/runtime-state/question-quorum/
 LOG_DIR = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "runtime-state",
                        "question-quorum")
@@ -68,7 +68,7 @@ def log(msg):
         with open(LOG_PATH, "a", encoding="utf-8") as fh:
             fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {msg}\n")
     except OSError:
-        pass  # logging must never be the reason a question is eaten
+        pass  # a log failure must not block a question
 
 
 def _augmented_path():
@@ -105,7 +105,7 @@ class Voice:
         if self.lane == "claude":
             return _run(["claude", "-p", "--model", self.model, prompt], timeout)
         if self.lane == "codex":
-            # codex prints a chatty transcript; the answer is at the tail
+            # codex prints a full transcript; the answer is at the end
             effort = ["-c", 'model_reasoning_effort="%s"' % self.effort] if self.effort else []
             return _run(["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
                          "-m", self.model] + effort + [prompt], timeout)
@@ -117,7 +117,7 @@ class Voice:
 
 
 def load_resolver():
-    """The starterkit-role module from PATH (core's bin/), or raise LookupError."""
+    """Return the starterkit-role module from PATH (core's bin/), or raise LookupError."""
     path = shutil.which("starterkit-role", path=_augmented_path())
     if path is None:
         raise LookupError("starterkit-role not found on PATH; install core@starterkit")
@@ -127,16 +127,15 @@ def load_resolver():
     return module
 
 
-# The standing panel is the role quorum-voter: by default two model families of
-# real judgement. A split goes straight to the owner. Every counted voice must
-# agree, so a third vote can never turn a split into consensus, and paying for one
-# is waste. The stand-ins and the escalation exist only to fill a seat that went
-# unanswered.
+# The panel is the role quorum-voter. If the voters disagree, the question goes to the
+# user. Every counted voice must agree, so a third vote cannot change a disagreement
+# into a consensus, and its cost has no benefit. Thus the stand-ins and the escalation
+# only fill a seat that gave no answer.
 #
-# Stand-in: the role quorum-stand-in gives the lane (and the model, when it names
-# one). Its tier is the tier of the missing voter and its kind is always advisor,
-# so a cheap or implementer model never decides for a voter; a low-tier voter gets
-# no stand-in.
+# Stand-in: the role quorum-stand-in gives the lane (and the model, if it names one).
+# The tier is the tier of the missing voter and the kind is always advisor. Thus a
+# low-tier model or an implementer model does not decide for a voter, and a low-tier
+# voter gets no stand-in.
 def build_panel(module):
     """(voters, stand_ins, escalation, notes).
 
@@ -162,8 +161,8 @@ def build_panel(module):
                 item[key] = stand_in[key]
         stand_seats.append(item)
     escalation_seat = seats("quorum-escalation")[0]
-    # One resolution, so no two seats take the same entry: a stand-in or the
-    # escalation is never a copy of a voter.
+    # One resolve call for all seats, so no two seats get the same entry: a
+    # stand-in or the escalation is not a copy of a voter.
     combined = voter_seats + [s for s in stand_seats if s] + [escalation_seat]
     results = module.resolve("quorum", tiers, {"quorum": combined}, {}, module.model_ids())
     notes = []
@@ -202,10 +201,10 @@ def parse(reply):
     return None
 
 
-# The asking session marks its own pick "(Recommended)", as the tool asks it to.
-# Shown to the advisors, that label anchors them on the asker's answer and the
-# quorum becomes a rubber stamp, so they see the bare label and the verdict is
-# mapped back onto the original.
+# The session that asks marks its own choice "(Recommended)", as the tool tells it to.
+# If the advisors see that mark, they tend to copy the choice and the quorum has no
+# value. Thus the advisors see the label without the mark, and resolve() maps the
+# verdict to the original label.
 RECOMMENDED = re.compile(r"\s*\(recommended\)\s*$", re.IGNORECASE)
 
 
@@ -221,7 +220,7 @@ def render(q):
 
 
 def resolve(choice, options):
-    """Map an advisor's CHOICE string onto exactly one original option label."""
+    """Map the CHOICE string of an advisor to exactly one original option label."""
     ch = bare(choice).lower().strip()
     hits = [o.get("label", "") for o in options
             if ch == bare(o.get("label")).lower()
@@ -231,18 +230,18 @@ def resolve(choice, options):
 
 
 def answerable(q):
-    """A shape the advisors can be asked about at all."""
+    """True if the advisors can answer a question of this shape."""
     return not q.get("multiSelect") and len(q.get("options") or []) >= 2
 
 
 def note(text):
-    """Show text to the user; the hook exits 0, so the question still reaches them."""
+    """Show text to the user. The hook exits 0, so the user still gets the question."""
     print(json.dumps({"systemMessage": "question-quorum: " + text}))
 
 
 def main():
     if os.environ.get("QUESTION_QUORUM_ACTIVE") == "1":
-        return  # never recurse
+        return  # an advisor call must not start a quorum
     try:
         payload = json.load(sys.stdin)
     except Exception:
@@ -263,9 +262,8 @@ def main():
         note(f"skipped, no advisor panel: {exc}")
         return
 
-    # Voices that can count at all: the voters that resolved, the stand-ins of the
-    # voters that did not, and the escalation. Fewer than two: no call can reach a
-    # quorum, so none is made.
+    # The voices that can count: each resolved voter, the stand-in of each voter that
+    # did not resolve, and the escalation. With fewer than two, a quorum is not possible.
     seats = range(len(voters))
     possible = ([v for v in voters if v] + [stand_ins[k] for k in seats if not voters[k] and stand_ins[k]]
                 + ([escalation] if escalation else []))
@@ -291,13 +289,13 @@ def main():
                 except Exception:
                     verdicts[(i, v.name)] = None
 
-    # Round 1: the voters that resolved, and the stand-ins of the voters that did not.
+    # Round 1: the voices that can count, without the escalation.
     first = [v for v in voters if v] + [stand_ins[k] for k in seats if not voters[k] and stand_ins[k]]
     ask_round([(i, v) for i in range(len(questions)) for v in first], ADVISOR_TIMEOUT)
 
     def counted(i):
-        """The voices that count for question i: the voters, then the stand-ins and
-        the escalation only to fill seats the voters left empty."""
+        """The voices that count for question i: the voters that answered, then the
+        stand-ins and the escalation only while the count is below MIN_ANSWERS."""
         pool = {v.name: verdicts[(i, v.name)] for v in voters if v and verdicts.get((i, v.name))}
         for v in [s for s in stand_ins if s] + ([escalation] if escalation else []):
             if len(pool) >= MIN_ANSWERS:
@@ -306,8 +304,8 @@ def main():
                 pool[v.name] = verdicts[(i, v.name)]
         return pool
 
-    # Round 2, only for short questions: the stand-ins of the voters that did not
-    # answer, and the escalation.
+    # Round 2, only for a question with fewer than MIN_ANSWERS counted voices: the
+    # stand-in of each voter that did not answer, and the escalation.
     second = []
     for i in range(len(questions)):
         if len(counted(i)) >= MIN_ANSWERS:
@@ -369,7 +367,7 @@ if __name__ == "__main__":
         main()
     except SystemExit:
         raise
-    except Exception as exc:  # never eat a question on a crash
+    except Exception as exc:  # a crash must not block a question
         log(f"pass: crashed - {exc}")
         print(f"question quorum failed open: {exc}", file=sys.stderr)
     sys.exit(0)

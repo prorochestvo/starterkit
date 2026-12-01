@@ -4,30 +4,28 @@
 #
 # Usage (from hooks/hooks.json): with-core.sh <hook file name under hooks/>
 #
-# Claude Code adds a plugin's bin/ to the Bash tool's PATH but not to the PATH of hook
-# subprocesses, so a hook cannot reach model-id, second-opinion.sh or the other core
-# helpers by command name. This launcher finds the installed core plugin through
-# ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json and prepends its
-# bin/ to PATH before it executes the hook with the original stdin.
+# Claude Code puts the bin/ of a plugin on the PATH of the Bash tool, but not on the PATH
+# of a hook. Thus a hook cannot find a core helper (for example model-id) by command name.
+# The launcher finds the installed core plugin in
+# ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json, puts its bin/ first
+# on PATH, and executes the hook with the original stdin.
 #
-# Dedupe: when the user settings.json in the same configuration directory registers a hook
-# command that names a file with the same base name as this hook (for example a copy of
-# review-commit-msg.sh under that directory's hooks/), the hook already runs from the
-# settings and this launcher exits 0 without output, so the hook never runs twice.
+# Dedupe: the user settings.json in the same configuration directory can register a hook
+# command that names a file with the base name of this hook. The hook then runs from the
+# settings, so the launcher exits 0 without output and the hook does not run twice.
 #
-# Entry choice, in order: core@starterkit before core@<other marketplace>; within one
-# key, an entry whose projectPath is $CLAUDE_PROJECT_DIR (local or project scope) before
-# a user-scope entry. An entry counts only when its installPath/bin is a directory.
+# Entry order: core@starterkit comes before core@<other marketplace>. In one key, an entry
+# whose projectPath is $CLAUDE_PROJECT_DIR (local or project scope) comes before a
+# user-scope entry. An entry is valid only if its installPath/bin is a directory.
 #
-# Disabled hooks: when core's starterkit-role says the hook is in hooks.disabled of
-# starterkit.json (starterkit-role --hook-disabled), the launcher exits 0 without output.
-# The user turned the hook off, so the skip needs no note. An invalid starterkit.json skips
-# the hook with a note.
+# Disabled hooks: if starterkit-role --hook-disabled finds the hook in hooks.disabled of
+# starterkit.json, the launcher exits 0. It shows no note, because the user disabled the
+# hook. If starterkit.json is invalid, the launcher skips the hook and shows a note.
 #
-# Fails open: when core is not installed, it prints one line to stderr and exits 0;
-# when the hook file is not present, it exits 0 without output. When python3 is missing,
-# no hook can run: it exits 0 and shows a note to the user (systemMessage), so the hooks
-# are not turned off silently. A hook that is found runs with its own exit status.
+# If core is not installed, the launcher prints one line to stderr and exits 0. If the hook
+# file is absent or not executable, it exits 0 without output. If python3 is absent, no
+# hook can run: the launcher exits 0 and shows a note (systemMessage), so the hooks do not
+# stop without a signal. A hook that the launcher finds runs with its own exit status.
 set -u
 
 hook="${1:-}"

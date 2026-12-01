@@ -1,34 +1,33 @@
 #!/usr/bin/env bash
-# PreToolUse hook (matcher: Bash). Intercepts `git commit` commands, sends the
-# commit message to a reviewer for a check against commit conventions.
+# PreToolUse hook (matcher: Bash). It finds `git commit` commands and sends the
+# commit message to a reviewer, which examines it against the commit conventions.
 #
-# Only messages that land on a shared branch are reviewed: commits on the
-# default, protected or integration branches that `starterkit-role --branches`
-# names for the repository (the squash that closes a feature branch), and
-# `gh pr merge --squash`. Work-in-progress commits on any other branch are
-# squashed away later, so they pass unreviewed and cost no model call. When the
-# resolver names no branch (no branches key in starterkit.json and no
-# origin/HEAD), every commit is reviewed and a note says why.
+# The hook reviews only a message that goes to a shared branch.
+# `starterkit-role --branches` gives these branches for the repository: default,
+# protected and integration. A `gh pr merge --squash` message is also reviewed.
+# Commits on other branches are squashed later, so the hook does not review them
+# and calls no model. If the resolver gives no branch name (no branches key in
+# starterkit.json and no origin/HEAD), the hook reviews every commit. A note
+# gives the reason.
 #
 # The engines are the seats of the role commit-msg-review, in order (see
-# "Engines" below); the next one runs only when the previous returned nothing
-# usable, so a quota lapse, an outage, or a missing binary downgrades the review
-# instead of skipping it.
-# Exit 2 blocks the commit and feeds the reasons back to the agent so it rewrites
-# the message; reviewer failures fail open so an API outage never bricks commits.
-# A skipped engine, and a review that no engine gave, show a note to the user
-# (systemMessage).
+# "Engines" below).
+# Exit 2 blocks the commit and gives the reasons to the agent, which then writes
+# the message again. If no engine gives a verdict, the hook permits the commit,
+# so that an API outage does not block commits.
+# The user sees a note (systemMessage) for each skipped engine and for a review
+# that no engine gave.
 set -u
 
-# Recursion guard: never re-enter if a review is active.
+# Recursion guard: if a review is active, exit.
 [ "${COMMIT_MSG_REVIEW_ACTIVE:-}" = "1" ] && exit 0
 
-# Hooks inherit a non-interactive PATH; on Linux that omits ~/.local/bin. The usual
-# install directories go last, so the PATH the hook got (core's bin/ first) keeps its order.
+# A hook gets a non-interactive PATH, which can omit the usual install directories.
+# They go after the inherited PATH, so its order (core's bin/ first) stays.
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
 
 payload=$(cat)
-# Read a dotted field of the hook payload; python3 is required by with-core.sh anyway.
+# Read a dotted field of the hook payload. with-core.sh already requires python3.
 field() { printf '%s' "$payload" | python3 -c 'import json,sys
 d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
@@ -39,7 +38,7 @@ cwd=$(field cwd)
 [ -n "$cwd" ] || cwd=$PWD
 repo=$cwd
 
-# Notes for the user, shown as one systemMessage when the hook exits 0.
+# Notes for the user. finish prints them as one systemMessage and exits 0.
 notes=""
 add_note() { notes="$notes${notes:+ }$1"; }
 finish() {
@@ -49,8 +48,8 @@ finish() {
 }
 
 # gh pr merge --squash: its subject and body become the commit on the base
-# branch, so they get the full review. Without --subject GitHub would record
-# the PR title unreviewed, so that form is refused.
+# branch, so the hook reviews them fully. Without --subject, GitHub records
+# the PR title without a review, so the hook refuses that form.
 read -r -d '' GH_MERGE <<'PY' || true
 import os, re, shlex, sys
 cmd = sys.stdin.read()
@@ -114,28 +113,28 @@ if [ "$gh_msg" = "UNRESOLVED" ]; then
   exit 2
 fi
 
-# A real `git commit` invocation: at the start of the command or after a
-# separator (incl. newline) - never the words "git commit" inside an
-# argument (e.g. echo). Allows env-var prefixes (VAR=1 git ...) and any
-# global options between `git` and `commit`; the trailing boundary
-# (space, separator, or end) keeps `git commit-tree` out while accepting
-# `git commit&&...`. False positives are safe: a command with no message
-# that can be read off it exits below without a model call.
-# Anchoring to line start only would miss `git add && git commit`.
+# A real `git commit` call: at the start of the command or after a separator
+# (a newline is a separator). The words "git commit" in an argument (for
+# example an argument of echo) do not match. The regex permits env-var prefixes
+# (VAR=1 git ...) and global options between `git` and `commit`. The end
+# boundary (space, separator, or end) rejects `git commit-tree` and accepts
+# `git commit&&...`. A false match is safe: if the command has no readable
+# message, the hook exits below and calls no model.
+# An anchor to the line start only does not match `git add && git commit`.
 sep=';&|('$'\n'
 re_commit='(^|['"$sep"'])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*git([[:space:]]+[^'"$sep"'[:space:]]+)*[[:space:]]+commit([[:space:]'"$sep"')]|$)'
 if [ -z "$gh_msg" ]; then
   [[ "$cmd" =~ $re_commit ]] || exit 0
 
-  # The repository the commit runs in: a `cd DIR` before the commit and a
-  # `git -C DIR` move it away from the session cwd. A detached HEAD or an
-  # unreadable branch is reviewed, as before this gate existed.
+  # The repository where the commit runs: a `cd DIR` before the commit and a
+  # `git -C DIR` change it from the session cwd. A commit on a detached HEAD,
+  # or on a branch that git cannot read, is reviewed.
   read -r -d '' TARGET <<'PY' || true
 import os, re, shlex, sys
 cmd, d = sys.stdin.read(), sys.argv[1]
 head = re.split(r"\bgit\b[^;&|\n]*\bcommit\b", cmd, maxsplit=1)[0]
-# Variables assigned earlier in the same command (`W=/path; cd "$W"`) are expanded too, so a
-# shell variable does not hide a feature branch and trigger a review it does not need.
+# The hook also expands variables that the same command assigns earlier (`W=/path; cd "$W"`).
+# Thus a shell variable does not hide a feature branch and cause an unnecessary review.
 assigned = {}
 for a in re.finditer(r"(?:^|[;&|(\n])\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=([^\s;&|]+)", head):
     try:
@@ -161,8 +160,8 @@ PY
   repo=$(printf '%s' "$cmd" | python3 -c "$TARGET" "$cwd" 2>/dev/null) || repo=$cwd
   branch=$(git -C "$repo" symbolic-ref --short -q HEAD 2>/dev/null) || branch=""
   if [ -n "$branch" ]; then
-    # The default, protected and integration names. A "none REASON" value, or an error
-    # line of the resolver, gives the reason when no name is found.
+    # The default, protected and integration names. If no name is found, a
+    # "none REASON" value or an error line of the resolver gives the reason.
     names=" "; reason=""
     while IFS=$'\t' read -r key value; do
       case "$key" in
@@ -179,19 +178,17 @@ PY
   fi
 fi
 
-# No message-flag prefilter: the message is parsed out of the command below
-# by a shell lexer, which handles tabs, line continuations and quoting that
-# a regex prefilter kept missing.
+# There is no regex prefilter for the message flags. A shell lexer parses the
+# message from the command below, because a regex does not handle tabs, line
+# continuations and quotes correctly.
 
-# The format rules are measured here, not asked of a model. A free-tier model
-# cannot count characters: it reported a 52-character header as 73 and 82, and
-# the same message drew REJECT, APPROVE, REJECT on three runs. When the message
-# can be read straight off the command, the header shape, its length, the "!"
-# marker, the trailing period, the blank line and the 72-column wrap are
-# decided here and only the judgement rules go to the model. When it cannot
-# (no -m/-F message, command substitution, --cleanup, --trailer, an
-# unreadable -F file), the hook exits 0 without a model call: the whole
-# shell command is never sent to a reviewer.
+# Code measures the format rules; a model does not. A model cannot count
+# characters reliably, and it can give different verdicts for the same message.
+# If the message is readable from the command, the FORMAT script decides the
+# format. Only the judgement rules go to the model. If the message is not
+# readable (no -m/-F message, command substitution, --cleanup, --trailer, an
+# unreadable -F file), the hook exits 0 and calls no model. The hook does not
+# send the whole shell command to a reviewer.
 read -r -d '' EXTRACT <<'PY' || true
 import os, re, shlex, sys
 cmd = sys.stdin.read()
@@ -265,10 +262,10 @@ if sys.argv[1] == "1" and re.search(r"(?im)^(co-authored-by:.*\b(claude|anthropi
 print("\n".join("- " + p for p in problems))
 PY
 
-# AI attribution: forbidden when the user's Claude Code settings turn commit attribution
-# off (attribution.commit "" or includeCoAuthoredBy false), as the owner's do; allowed
-# when Claude Code adds it, which is its default. Local, then project, then user settings:
-# the first file that sets either key decides.
+# AI attribution: forbidden if the Claude Code settings of the user disable commit
+# attribution (attribution.commit "" or includeCoAuthoredBy false). It is allowed if
+# Claude Code adds it, which is the default. The order is local, project, then user
+# settings: the first file that sets one of the two keys decides.
 read -r -d '' ATTRIBUTION <<'PY' || true
 import json, os, sys
 project, home = sys.argv[1], sys.argv[2]
@@ -320,9 +317,9 @@ if [ -n "$msg" ]; then
     } >&2
     exit 2
   fi
-  # A lowercase first letter settles the casing rule by measurement: luna
-  # flagged "chore: snapshot consolidated skills" as uppercase on 1 of 3 runs.
-  # An uppercase one stays with the model, which can tell a brand or acronym.
+  # A lowercase first letter settles the casing rule here, because a reviewer
+  # model sometimes reports a lowercase subject as uppercase. An uppercase
+  # letter stays with the model, which can identify a brand or an acronym.
   rules="$judgement_rules"
   subject=$(printf '%s\n' "$msg" | head -n 1 | sed 's/^[^:]*: //')
   case "$subject" in
@@ -336,20 +333,20 @@ $msg
 
 Do not use any tools. Approve unless there is a clear violation. $answer_format"
 else
-  # The message cannot be read off the command: pass unreviewed, no model call.
+  # The message is not readable: no review and no model call.
   exit 0
 fi
 
 # Engines: the seats of the role commit-msg-review, in order (by default an
-# external medium advisor, then a Claude medium advisor). The first usable
-# verdict wins; the next seat runs only when the previous one returned nothing
-# usable (quota, capacity, outage, missing binary). No verdict fails open.
+# external medium advisor, then a medium advisor on the claude lane). The first
+# usable verdict is the result. The next seat runs only if the previous seat
+# gave no usable verdict (quota, capacity, outage, absent binary).
 # Budget: 45s for an external engine and 60s for claude, under the 150s hook
 # timeout in hooks.json.
 seats=$(starterkit-role commit-msg-review 2>&1)
 
-# bounded SECS CMD...: perl's alarm survives exec; macOS ships no timeout(1). Without
-# perl the hook timeout in hooks.json is the only bound.
+# bounded SECS CMD...: the alarm of perl stays active after exec, and timeout(1) is not
+# on every system. If perl is absent, the hook timeout in hooks.json is the only limit.
 bounded() {
   local secs=$1; shift
   if command -v perl >/dev/null 2>&1; then perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; else "$@"; fi
@@ -362,14 +359,14 @@ run_engine() {
     codex)
       command -v codex >/dev/null 2>&1 || return 1
       out=$(mktemp) || return 1
-      # stdin with no prompt argument is the whole prompt; -o keeps only the answer.
+      # With no prompt argument, stdin is the whole prompt; -o keeps only the answer.
       printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 45 \
         codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
         -m "$model" -c model_reasoning_effort="low" -o "$out" >/dev/null 2>&1
       cat "$out"; rm -f "$out" ;;
     claude)
       command -v claude >/dev/null 2>&1 || return 1
-      # --setting-sources "" loads no user hooks, so the review cannot re-enter itself.
+      # --setting-sources "" loads no user hooks, so the review cannot start this hook again.
       printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 60 \
         claude -p --model "$model" --effort medium --setting-sources "" --tools "" 2>/dev/null ;;
     openrouter)
@@ -382,14 +379,15 @@ run_engine() {
   esac
 }
 
-# What makes an engine "failed" is an unusable verdict, not a matched error
-# string: CLI error wording changes between versions, an answer that is neither
-# APPROVE nor REJECT does not. A genuine REJECT from any engine is final and
-# never falls through.
+# An engine fails when its verdict is not usable, not when its text matches an
+# error string. CLI error text changes between versions, but a failed engine
+# does not answer APPROVE or REJECT. A REJECT from an engine is final: the next
+# seat does not run.
 #
-# Models sometimes prepend blank lines or markdown emphasis; judge by the exact
-# first word, cleaned - "REJECTED: service unavailable" is a reviewer error,
-# not a rejection, and "cannot APPROVE" must not approve.
+# A model sometimes puts blank lines or markdown emphasis first, so the hook
+# cleans the answer and examines the exact first word. "REJECTED: service
+# unavailable" is a reviewer error, not a rejection, and "cannot APPROVE" must
+# not approve.
 verdict=""
 word=""
 used=""
@@ -417,7 +415,7 @@ while IFS=$'\t' read -r model lane alias; do
   add_note "$alias ($lane) gave no usable verdict."
 done <<< "$seats"
 
-# No engine produced a verdict: fail open, an API outage must never brick commits.
+# No engine gave a verdict: permit the commit.
 if [ -z "$word" ]; then
   add_note "no engine gave a verdict; the message was not reviewed."
   finish
@@ -428,21 +426,20 @@ case "$word" in
   REJECT)
     violations=$(printf '%s\n' "$verdict" | awk 'NR>1 && /^\**FIXED\**:?/{exit} NR>1{print}')
     fixed=$(printf '%s\n' "$verdict" | awk 'f{print} /^\**FIXED\**:?/{sub(/^\**FIXED\**:?\**[[:space:]]*/, ""); if ($0!="") print; f=1}')
-    # Block only on a substantive rejection: at least one "- " bullet or a
-    # non-blank correction. Bare REJECT, whitespace, or stray prose after a
-    # REJECT-ish first line is a malformed reply, not a verdict: fail open.
-    # A violation must name the rule it breaks; luna's false rejects named none.
+    # Block only if the rejection has at least one "- R<n>" bullet: a violation
+    # must name the rule that it breaks. A REJECT with no such bullet is a
+    # malformed reply, not a verdict, so the hook permits the commit.
     has_bullets=$(printf '%s\n' "$violations" | grep -cE '^[[:space:]]*- \**R[0-9]+' || true)
     [ "$has_bullets" -eq 0 ] && finish
-    # A REJECT whose own reasoning ends in APPROVE talked itself out of the
-    # rejection (luna, 2026-10-10: "... no other violations. APPROVE.").
-    # APPROVE must open the line or follow a sentence end, so "cannot APPROVE"
-    # and "DISAPPROVE" still reject; only the text before FIXED: counts.
+    # A reviewer model sometimes starts with REJECT and ends its reasoning with
+    # APPROVE; that reply is not a rejection. APPROVE must start the last line
+    # or follow the end of a sentence, so "cannot APPROVE" and "DISAPPROVE"
+    # still reject. Only the text before FIXED: counts.
     if printf '%s\n' "$violations" | awk 'NF{last=$0} END{exit !(last ~ /(^|[.!?][[:space:]]+)[*]*APPROVE[.!]?[*]*[[:space:]]*$/)}'; then
       finish
     fi
-    # A "correction" identical to the message is a REJECT that found nothing:
-    # luna has answered "No clear violations found" under a REJECT header.
+    # A reviewer model sometimes gives REJECT and finds no violation. A
+    # correction that is the same as the message is not a rejection.
     if [ -n "${msg:-}" ] && [ "$(printf '%s' "$fixed" | tr -d '[:space:]')" = "$(printf '%s' "$msg" | tr -d '[:space:]')" ]; then
       finish
     fi
