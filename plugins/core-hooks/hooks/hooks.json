@@ -1,5 +1,5 @@
 {
-  "description": "Commit-message review on integration branches, advisory question quorum, the skill-tuner remark marker, and the skill-incubator trial list at session start. Each hook runs through scripts/with-core.sh, which puts the core plugin's bin/ on PATH.",
+  "description": "Hooks: a commit-message review on shared branches, an advisory question quorum, the skill-tuner remark marker, and the skill-incubator trial list at session start. scripts/with-core.sh runs each hook with the bin/ of the core plugin on PATH.",
   "hooks": {
     "SessionStart": [
       {
