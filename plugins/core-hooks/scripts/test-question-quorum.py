@@ -22,9 +22,10 @@ CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "C
            "QUESTION_QUORUM_ACTIVE", "CLAUDE_PROJECT_DIR")
 
 STUB = """#!/bin/sh
-printf '%s' "$(basename "$0")" >> "$STUB_LOG"
-for a in "$@"; do printf ' %s' "$(printf '%s' "$a" | head -n 1)" >> "$STUB_LOG"; done
-echo >> "$STUB_LOG"
+# One write per call, so parallel stubs do not interleave their lines.
+line="$(basename "$0")"
+for a in "$@"; do line="$line $(printf '%s' "$a" | head -n 1)"; done
+printf '%s\\n' "$line" >> "$STUB_LOG"
 [ -n "$STUB_FAIL" ] && [ "$(basename "$0")" = "$STUB_FAIL" ] && exit 1
 printf 'CHOICE: A\\nREASON: r\\n'
 """

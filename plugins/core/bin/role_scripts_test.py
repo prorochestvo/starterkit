@@ -53,9 +53,10 @@ OWNER = {
 
 # A stub records "NAME ARGS..." in $STUB_LOG and prints $STUB_ANSWER (codex writes it to -o).
 STUB = """#!/bin/sh
-printf '%s' "$(basename "$0")" >> "$STUB_LOG"
-for a in "$@"; do printf ' %s' "$a" >> "$STUB_LOG"; done
-echo >> "$STUB_LOG"
+# One write per call, so parallel stubs do not interleave their lines.
+line="$(basename "$0")"
+for a in "$@"; do line="$line $a"; done
+printf '%s\\n' "$line" >> "$STUB_LOG"
 cat > /dev/null
 out=""
 while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
