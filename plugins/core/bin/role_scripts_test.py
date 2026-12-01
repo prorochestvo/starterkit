@@ -27,7 +27,6 @@ OWNER = {
             {"model": "fable", "lane": "claude", "kinds": ["advisor", "implementer"]},
             {"model": "astra", "lane": "codex", "kinds": ["advisor", "implementer"]},
             {"model": "g-pro", "lane": "openrouter", "kinds": ["advisor"]},
-            {"model": "grok", "lane": "openrouter", "kinds": ["advisor"]},
             {"model": "muse", "lane": "openrouter", "kinds": ["advisor"]},
             {"model": "astra", "lane": "openrouter", "kinds": ["advisor"]},
         ],
@@ -143,7 +142,7 @@ class RoleScriptsTest(unittest.TestCase):
     def test_second_opinion_owner_ladder_matches_before(self):
         self.owner()
         self.env["STUB_ANSWER"] = json.dumps({"verdict": "approve", "summary": "ok", "findings": []})
-        expected = {2: ["g-pro", "grok"], 3: ["g-pro", "grok", "muse"], 4: ["g-pro", "grok", "muse", "astra"]}
+        expected = {2: ["g-pro", "muse"], 3: ["g-pro", "muse", "astra"], 4: ["g-pro", "muse", "astra"]}
         for tier, aliases in expected.items():
             self.log.unlink(missing_ok=True)
             out = subprocess.run([str(SECOND_OPINION), "--tier", str(tier), "-t", "-"], input="diff --git a b\n+x\n",

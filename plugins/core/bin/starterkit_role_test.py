@@ -148,10 +148,10 @@ class StarterkitRoleTest(unittest.TestCase):
         self.stub("openrouter-cli")
         self.env["AI_OPENROUTER_KEY"] = "x"
         self.write_config({"tiers": {"high": [{"model": "g-pro", "lane": "openrouter", "kinds": ["advisor"]},
-                                              {"model": "grok", "lane": "openrouter", "kinds": ["advisor"]}]}})
+                                              {"model": "muse", "lane": "openrouter", "kinds": ["advisor"]}]}})
         code, rows = self.fields("tie-break")
         self.assertEqual(code, 0)
-        self.assertEqual([row[2] for row in rows], ["g-pro", "grok"])
+        self.assertEqual([row[2] for row in rows], ["g-pro", "muse"])
         code, rows = self.fields("tie-break-3")
         self.assertEqual(code, 1)
         self.assertEqual(rows[2][0], "none")

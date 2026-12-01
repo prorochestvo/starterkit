@@ -35,10 +35,10 @@ A `review` (see the glossary) runs in three steps, in this order:
   `--question` (`--help` carries the rest); it merges verdicts from reviewers outside the
   Anthropic family into one ranked report. Escalate one step at a time:
   1. `sol` and `opus` agree — no external call;
-  2. they disagree — `--tier 2` (`g-pro`, `grok`);
+  2. they disagree — `--tier 2` (`g-pro`, `muse`);
   3. the cost of a wrong call is high (security, architecture, `R#` rules) — `--tier 3`
-     (adds `muse`);
-  4. still ambiguous after step 3 — `--tier 4` (adds `astra`) plus `fable` through
+     (adds `astra`);
+  4. still ambiguous after step 3 — `--tier 4` plus `fable` through
      `claude -p --model fable`. Reviewers get assembled material only, never a
   shell in the repository. Consensus "blocking" → fix, re-check. Failed consensus →
   reaches me with each position stated.
