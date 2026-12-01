@@ -1,9 +1,9 @@
 //go:build ruleguard
 
 // Package gorules holds the review rules that no upstream linter implements.
-// The ruleguard check of gocritic interprets these rules. Thus the Go
-// toolchain does not compile this file into a binary, and the file needs no
-// entry in go.mod.
+// The ruleguard check of gocritic interprets these rules, and the build tag
+// keeps the file out of every binary. The DSL package must still be in
+// go.mod, because the type check of the rules needs it.
 //
 // A rule belongs here only if a local AST pattern can express it. This DSL
 // cannot express a rule that needs flow analysis across statements. An example
