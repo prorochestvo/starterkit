@@ -120,7 +120,7 @@ fi
 # boundary (space, separator, or end) rejects `git commit-tree` and accepts
 # `git commit&&...`. A false match is safe: if the command has no readable
 # message, the hook exits below and calls no model.
-# An anchor at the start of the line only does not match `git add && git commit`.
+# An anchor to the line start only does not match `git add && git commit`.
 sep=';&|('$'\n'
 re_commit='(^|['"$sep"'])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*git([[:space:]]+[^'"$sep"'[:space:]]+)*[[:space:]]+commit([[:space:]'"$sep"')]|$)'
 if [ -z "$gh_msg" ]; then
@@ -341,8 +341,8 @@ fi
 # external medium advisor, then a medium advisor on the claude lane). The first
 # usable verdict is the result. The next seat runs only if the previous seat
 # gave no usable verdict (quota, capacity, outage, absent binary).
-# Budget: 45s for an external engine and 60s for claude. With the default two
-# seats, this fits in the 150s hook timeout in hooks.json.
+# Budget: 45s for an external engine and 60s for claude, under the 150s hook
+# timeout in hooks.json.
 seats=$(starterkit-role commit-msg-review 2>&1)
 
 # bounded SECS CMD...: the alarm of perl stays active after exec, and timeout(1) is not
@@ -438,8 +438,8 @@ case "$word" in
     if printf '%s\n' "$violations" | awk 'NF{last=$0} END{exit !(last ~ /(^|[.!?][[:space:]]+)[*]*APPROVE[.!]?[*]*[[:space:]]*$/)}'; then
       finish
     fi
-    # A reviewer model sometimes gives REJECT and finds no violation. A correction that
-    # is the same as the message, after all whitespace is removed, is not a rejection.
+    # A reviewer model sometimes gives REJECT and finds no violation. A
+    # correction that is the same as the message is not a rejection.
     if [ -n "${msg:-}" ] && [ "$(printf '%s' "$fixed" | tr -d '[:space:]')" = "$(printf '%s' "$msg" | tr -d '[:space:]')" ]; then
       finish
     fi

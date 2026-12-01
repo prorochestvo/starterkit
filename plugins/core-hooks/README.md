@@ -14,14 +14,14 @@ model calls with `perl`; without `perl`, only the hook timeout bounds them.
 | Hook | Event | Function |
 |------|-------|----------|
 | `sessionstart-incubator-triggers.sh` | `SessionStart` (timeout 5 s) | Prints the approved skill-incubator trials, one line per trial, and nothing if there are none. Sends nothing outside the session. |
-| `review-commit-msg.sh` | `PreToolUse` `Bash`, on `git commit` (timeout 150 s) | Reviews the commit message, or the `gh pr merge --squash` message, against the commit conventions. The hook reviews a commit to a branch that `starterkit-role --branches` names (default, protected or integration), and does not review a commit to another branch. If `starterkit-role --branches` gives no branch name, the hook reviews every commit. A rejected message blocks the commit, and the agent gets the reasons. If the reviewers fail, the commit continues. The reviewers are the role `commit-msg-review`. |
+| `review-commit-msg.sh` | `PreToolUse` `Bash`, on `git commit` (timeout 150 s) | Reviews the commit message against the commit conventions if the commit goes to a branch that `starterkit-role --branches` names (default, protected or integration). A rejected message blocks the commit, and the agent gets the reasons. If the reviewers fail, the commit continues. Commits on other branches are not reviewed. The reviewers are the role `commit-msg-review`. |
 | `question-quorum.py` | `PreToolUse` `AskUserQuestion` (timeout 180 s) | Before you see a multiple-choice question, a panel of models answers it (the roles `quorum-voter`, `quorum-stand-in` and `quorum-escalation`). If fewer than two models are available, the hook calls no model and shows a note. If the panel agrees on every question of the call, the hook does not show the questions. It applies the agreed answers and does not ask you. If the panel disagrees or cannot answer a question, you see all questions of the call unchanged. |
 | `userprompt-remark-marker.py` | `UserPromptSubmit` (timeout 5 s) | If a prompt starts with `~wtf` or `~ok`, adds an instruction to load the `skill-tuner` skill. Sends nothing outside the session. |
 
 ## Data sent to external services
 
 - The two model hooks send the reviewed commit messages, and the multiple-choice questions
-  with their options, to the models of their roles. `starterkit-role --list` shows them.
+  with their options, to the models that their roles resolve to (`starterkit-role --list`).
 - The `claude` lane sends to Anthropic, `codex` to OpenAI and `openrouter` to OpenRouter.
 - The quorum hook applies the agreed answers and does not ask you.
 

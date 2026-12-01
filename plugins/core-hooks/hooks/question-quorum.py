@@ -134,8 +134,8 @@ def load_resolver():
 #
 # Stand-in: the role quorum-stand-in gives the lane (and the model, if it names one).
 # The tier is the tier of the missing voter and the kind is always advisor. Thus a
-# low-tier model or an implementer model does not decide for a voter. A low-tier voter
-# gets no stand-in.
+# low-tier model or an implementer model does not decide for a voter, and a low-tier
+# voter gets no stand-in.
 def build_panel(module):
     """(voters, stand_ins, escalation, notes).
 
@@ -161,8 +161,8 @@ def build_panel(module):
                 item[key] = stand_in[key]
         stand_seats.append(item)
     escalation_seat = seats("quorum-escalation")[0]
-    # One resolve call covers all seats, so no two seats get the same entry.
-    # A stand-in or the escalation is not a copy of a voter.
+    # One resolve call for all seats, so no two seats get the same entry: a
+    # stand-in or the escalation is not a copy of a voter.
     combined = voter_seats + [s for s in stand_seats if s] + [escalation_seat]
     results = module.resolve("quorum", tiers, {"quorum": combined}, {}, module.model_ids())
     notes = []
@@ -202,9 +202,9 @@ def parse(reply):
 
 
 # The session that asks marks its own choice "(Recommended)", as the tool tells it to.
-# If the advisors see that mark, they copy the choice of the session. Then the quorum
-# has no value. Thus the advisors see the label without the mark, and resolve() maps
-# the verdict to the original label.
+# If the advisors see that mark, they tend to copy the choice and the quorum has no
+# value. Thus the advisors see the label without the mark, and resolve() maps the
+# verdict to the original label.
 RECOMMENDED = re.compile(r"\s*\(recommended\)\s*$", re.IGNORECASE)
 
 

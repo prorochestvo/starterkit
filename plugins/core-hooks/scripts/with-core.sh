@@ -14,9 +14,9 @@
 # command that names a file with the base name of this hook. The hook then runs from the
 # settings, so the launcher exits 0 without output and the hook does not run twice.
 #
-# Entry order: core@starterkit has priority over core@<other marketplace>. In one key, an
-# entry whose projectPath is $CLAUDE_PROJECT_DIR (local or project scope) has priority
-# over a user-scope entry. An entry is valid only if its installPath/bin is a directory.
+# Entry order: core@starterkit comes before core@<other marketplace>. In one key, an entry
+# whose projectPath is $CLAUDE_PROJECT_DIR (local or project scope) comes before a
+# user-scope entry. An entry is valid only if its installPath/bin is a directory.
 #
 # Disabled hooks: if starterkit-role --hook-disabled finds the hook in hooks.disabled of
 # starterkit.json, the launcher exits 0. It shows no note, because the user disabled the
