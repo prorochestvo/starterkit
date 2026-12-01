@@ -48,8 +48,8 @@ people to read the full report with less care.
    the project values in the two blocks marked `PROJECT`.
 2. Copy `assets/rules.go` to `gorules/rules.go`. Then run
    `go get github.com/quasilyte/go-ruleguard/dsl`.
-   - The file has a `//go:build ruleguard` tag, so the build does not include
-     the file in a binary.
+   - The file has a `//go:build ruleguard` tag, so the file does not go into a
+     binary.
    - The dependency must be in `go.mod`. If it is not there, the type check of
      the rules fails.
    - `go mod tidy` keeps the dependency, because import resolution also reads

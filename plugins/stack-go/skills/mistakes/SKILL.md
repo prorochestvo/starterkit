@@ -70,10 +70,10 @@ checks a repository layer that uses `jackc/pgx`. Do these checks manually:
   independent, use a full slice expression `s[low:high:max]` or `copy`. The
   reviewer must decide whether the slices must be independent.
 - **Nil versus empty slice.** `var s []T` is nil and `[]T{}` is not nil. JSON
-  encodes them as `null` and `[]`. At each API boundary, explicitly select
-  either a nil slice or an empty slice. Use the same selection on all
-  endpoints. A client that must handle `null` on one route and `[]` on a
-  different route shows a defect in the API.
+  encodes them as `null` and `[]`. At each API boundary, select one of the two
+  on purpose. Use the same selection on all endpoints. A client that must
+  handle `null` on one route and `[]` on a different route shows a defect in
+  the API.
 - **A map does not shrink.** A delete does not release bucket memory.
   A map that grew to millions of entries keeps that memory for the life of the
   process. If the peak size is much larger than the steady-state size, create
@@ -93,7 +93,7 @@ checks a repository layer that uses `jackc/pgx`. Do these checks manually:
 - **`%w` is an API decision.** `%w` makes the wrapped error a part of the
   function contract. Callers can match it with `errors.Is` or `errors.As`. A
   later change to the wrapped error breaks those callers. To stop the error
-  chain at a boundary, explicitly use `%v`. The linter makes sure that a
+  chain at a boundary, use `%v` on purpose. The linter makes sure that a
   decision was made. It cannot tell which decision is correct.
 - **Log or return, once.** The linter finds the mechanical case: the code logs
   an error and returns the same error. One case needs judgment: the code logs
