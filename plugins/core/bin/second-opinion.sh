@@ -6,6 +6,12 @@
 # ranked report, marking which findings more than one reviewer arrived at
 # independently.
 #
+# The reviewers come from starterkit-role (roles tie-break, tie-break-3, tie-break-4) and
+# the transcriber from the role normalizer. A seat that resolves to the claude lane is not
+# called here: the note names it, for a claude -p call by the caller. With no reviewer
+# outside the Anthropic family (a Claude-only configuration), the run is skipped with a
+# note and exit 0.
+#
 # The reviewers get exactly the material assembled here and nothing else: no
 # workspace, no shell, no file access. That is deliberate: context is cheaper to
 # assemble than a reviewer with a shell in your repository is to trust; use
@@ -25,9 +31,12 @@ unset src dir
 SCHEMA="$BIN/second-opinion-schema.json"
 NORM_SCHEMA="$BIN/second-opinion-normalize-schema.json"
 MERGE="$BIN/second-opinion-merge.py"
-# openrouter-cli, not bin/openrouter.sh: it is the client whose key is configured, and it
-# can ask for reasoning, which Gemini (g-pro, g-flash) requires: it answers 400 without.
-OPENROUTER="$BIN/openrouter-cli"
+ROLE="$BIN/starterkit-role"
+# openrouter-cli: it can ask for reasoning, which Gemini requires (it answers 400 without).
+# The name is looked up on PATH, as starterkit-role does when it checks the lane; this
+# directory comes last, so the copy next to this file is the fallback.
+export PATH="$PATH:$BIN"
+OPENROUTER="openrouter-cli"
 
 TARGET="working"
 QUESTION=""
@@ -41,14 +50,17 @@ ALLOW_SECRETS=0
 MAX_BYTES=$((512 * 1024))
 OR_MODELS=()
 
-# Schema compliance is a per-model courtesy, not a guarantee: some models answer
-# in a markdown table whatever the prompt asks. Rather than restrict the roster
-# to well-behaved models, prose answers get a second cheap pass that transcribes
-# them into the schema without judging them.
-NORMALIZER="${SECOND_OPINION_NORMALIZER:-$("$BIN/model-id" --openrouter luna)}"
-
 die() { printf 'second-opinion: %s\n' "$*" >&2; exit 1; }
 note() { printf '%s\n' "$*" >&2; }
+
+# role NAME: the seats of a starterkit-role role, one "MODEL<tab>LANE<tab>ALIAS" or
+# "none<tab>REASON" line each. Exit 2 from the resolver (bad config) stops the run.
+role() {
+  local out rc=0
+  out="$("$ROLE" "$1")" || rc=$?
+  [ "$rc" -le 1 ] || die "starterkit-role $1 failed (exit $rc); run starterkit-role --list"
+  printf '%s\n' "$out"
+}
 
 usage() {
   cat <<'USAGE'
@@ -57,18 +69,20 @@ second-opinion.sh — have non-Anthropic reviewers critique a change
   -t, --target SPEC   what to review (default: working)
         working         uncommitted changes to tracked files (git diff HEAD)
         staged          git diff --cached
-        branch[:BASE]   git diff BASE...HEAD, BASE defaults to main
+        branch[:BASE]   git diff BASE...HEAD, BASE defaults to the default branch
+                        (starterkit-role --branches default)
         commit:REF      git show REF
         files:A,B,C     full contents of the listed files
         -               read the material from stdin
 
       --or MODEL      OpenRouter reviewer, repeatable, through openrouter-cli at high reasoning
       --tier N        the escalation step of a contested call, used when --or is not given
-                      (default 2):
-                        2  sol and opus disagree: g-pro and grok
-                        3  high cost of error (security, architecture, R# rules): adds muse
-                        4  still ambiguous after 3: adds astra; ask fable through
-                           claude -p yourself, it is in the Anthropic family this flow excludes
+                      (default 2); the reviewers come from starterkit-role:
+                        2  the two reviewers disagree: role tie-break
+                        3  high cost of error (security, architecture, R# rules): role tie-break-3
+                        4  still ambiguous after 3: role tie-break-4; a claude seat of the role
+                           is named in a note: ask it through claude -p yourself, it is in the
+                           Anthropic family this flow excludes
 
   -q, --question T    what to focus on, or the claim to check; @file to read it from a file
       --full          append the current full contents of every file the diff touches
@@ -101,23 +115,49 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# The owner's escalation ladder (2026-10-21), applied only when --or was not given, so --or alone
-# still means "these reviewers and nothing else". Models are chosen from a 13-model
-# OpenRouter test: grok and muse found the real defects, the cheaper approvers found none.
-case "$TIER" in 2|3|4) ;; *) die "--tier must be 2, 3 or 4" ;; esac
+# The escalation ladder comes from the tie-break roles, applied only when --or was not
+# given, so --or alone still means "these reviewers and nothing else".
+case "$TIER" in 2) tie_role=tie-break ;; 3|4) tie_role="tie-break-$TIER" ;; *) die "--tier must be 2, 3 or 4" ;; esac
 if [ ${#OR_MODELS[@]} -eq 0 ]; then
-  ladder=(g-pro grok)
-  [ "$TIER" -ge 3 ] && ladder+=(muse)
-  [ "$TIER" -ge 4 ] && ladder+=(astra)
-  for alias in "${ladder[@]}"; do
-    OR_MODELS+=("$("$BIN/model-id" --openrouter "$alias")")
-  done
+  skipped=""
+  seats="$(role "$tie_role")"
+  while IFS=$'\t' read -r model lane alias; do
+    [ -n "$model" ] || continue
+    case "$model:$lane" in
+      none:*) skipped="$skipped
+  - $lane" ;;
+      *:openrouter) OR_MODELS+=("$model") ;;
+      *:claude) note "second-opinion: $tie_role also names $alias (claude lane); this flow excludes the Anthropic family, so ask it through claude -p yourself" ;;
+      *) skipped="$skipped
+  - $alias on the $lane lane: second-opinion.sh calls OpenRouter only" ;;
+    esac
+  done <<< "$seats"
+  [ -z "$skipped" ] || note "second-opinion: seats of $tie_role skipped:$skipped"
+  if [ ${#OR_MODELS[@]} -eq 0 ]; then
+    note "second-opinion: skipped - no reviewer outside the Anthropic family is available for $tie_role. NOTHING WAS REVIEWED. Configure an openrouter tier in starterkit.json, or pass --or MODEL."
+    exit 0
+  fi
+fi
+
+# Schema compliance is a per-model courtesy, not a guarantee: some models answer
+# in a markdown table whatever the prompt asks. Rather than restrict the roster
+# to well-behaved models, prose answers get a second cheap pass that transcribes
+# them into the schema without judging them. The transcriber is the role normalizer,
+# on the openrouter lane only.
+NORMALIZER=""
+seats="$(role normalizer)"
+IFS=$'\t' read -r model lane alias <<< "$seats"
+if [ "$lane" = openrouter ]; then
+  NORMALIZER="$model"
+else
+  normalizer_problem="${lane:-no seat}"
+  [ "$model" = none ] || normalizer_problem="$alias is on the $lane lane, not openrouter"
 fi
 case "$QUESTION" in
   @*) QUESTION="$(cat "${QUESTION#@}")" ;;
 esac
 
-[ -x "$OPENROUTER" ] || die "missing OpenRouter client: $OPENROUTER"
+command -v "$OPENROUTER" >/dev/null 2>&1 || die "missing OpenRouter client: $OPENROUTER"
 [ -r "$SCHEMA" ] || die "missing schema: $SCHEMA"
 [ -r "$NORM_SCHEMA" ] || die "missing transcription schema: $NORM_SCHEMA"
 [ -r "$MERGE" ] || die "missing merger: $MERGE"
@@ -162,7 +202,11 @@ case "$TARGET" in
     git -C "$REPO" diff --cached -z --name-only > "$TOUCHED"
     ;;
   branch|branch:*)
-    base="${TARGET#branch}"; base="${base#:}"; base="${base:-main}"
+    base="${TARGET#branch}"; base="${base#:}"
+    if [ -z "$base" ]; then
+      base="$("$ROLE" --branches default --repo "$REPO" | head -n 1 || true)"
+      case "$base" in none*|"") die "no default branch (${base#none?}); pass -t branch:BASE" ;; esac
+    fi
     git -C "$REPO" rev-parse --verify "$base" >/dev/null 2>&1 || die "no such base ref: $base"
     material="$(git -C "$REPO" diff "$base...HEAD")"
     git -C "$REPO" diff "$base...HEAD" -z --name-only > "$TOUCHED"
@@ -330,6 +374,12 @@ while IFS=$'\t' read -r reviewer f; do
   [ -n "$f" ] || continue
   engine="openrouter"
   if prose="$(python3 "$NORMALIZE" check "$f" "$engine")"; then
+    if [ -z "$NORMALIZER" ]; then
+      note "second-opinion: $reviewer answered in prose and no transcriber is available ($normalizer_problem); its findings are lost"
+      python3 -c 'import json,sys; print(json.dumps({"status": "ERROR",
+        "error": "no transcriber for the prose answer of %s" % sys.argv[1]}))' "$reviewer" > "$f"
+      continue
+    fi
     note "second-opinion: $reviewer answered in prose, transcribing with $NORMALIZER"
     printf 'Transcribe the code review below into the required schema. Carry every
 finding across exactly as written: do not add findings, do not drop findings, do
