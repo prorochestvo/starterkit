@@ -2,9 +2,10 @@
 """PreToolUse (matcher: AskUserQuestion): advisory quorum before interrupting
 the owner.
 
-When the main session wants to ask the user a multiple-choice question, a
-two-family panel - headless Claude and Codex sol - answers it first. OpenRouter
-counts only as a stand-in for a panel member that did not answer, and Codex only
+When the main session wants to ask the user a multiple-choice question, the
+voters of the role quorum-voter (starterkit-role) answer it first: by default a
+Claude high advisor and a Codex medium advisor, two model families. A stand-in
+counts only for a voter that did not answer, and the role quorum-escalation only
 when the votes are still short; see the ADVISORS block for why.
 Every question in the batch resolved unanimously: the call is blocked (exit 2)
 and the agreed options are fed back so the session proceeds without
@@ -13,46 +14,27 @@ advisors cannot answer: the whole batch passes through (fail open - this hook
 must never eat a question it could not confidently answer).
 
 Batches are the normal case, not the exception: the global instructions require
-questions to be asked together rather than one per turn. An earlier version
-accepted only a single-question call and silently returned on the rest, which
-measured 12 of 18 calls dropped before an advisor was ever asked.
+questions to be asked together rather than one per turn, so the hook answers
+every question of a batch.
 
 Consensus is taken among the voices that count, minimum two. A slow or
-unauthenticated panel member is replaced by the stand-in instead of disabling
-the quorum - relevant because a Codex model can be at capacity.
+unauthenticated voter is replaced by its stand-in instead of disabling the
+quorum. When fewer than two voices are available at all (for example a
+Claude-only configuration), no model is called: the question goes to the user
+with a note (systemMessage). Each skipped seat is named in a note.
 """
-import concurrent.futures, json, os, re, shutil, subprocess, sys, time
+import concurrent.futures, importlib.machinery, importlib.util, json, os, re, shutil, subprocess, sys, time
 
-# Hooks inherit a non-interactive PATH, which on Linux omits ~/.local/bin; the helpers
-# (model-id, openrouter-cli) and claude/codex live in one of these on both hosts.
+# Hooks inherit a non-interactive PATH, which on Linux omits ~/.local/bin. These usual
+# install directories go after the inherited PATH, so its order (core's bin/ first) holds.
 EXTRA_PATH = ["/opt/homebrew/bin", "/usr/local/bin", os.path.join(os.path.expanduser("~"), ".local", "bin")]
 
-
-def model_id(alias):
-    """Exact id for a model alias (terra, g-pro) from model-id on PATH; "" when it does not resolve."""
-    try:
-        return subprocess.run(["model-id", alias], capture_output=True, text=True, timeout=5,
-                              env=dict(os.environ, PATH=":".join(EXTRA_PATH + [os.environ.get("PATH", "")]))
-                              ).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return ""
-
-
-CODEX_MODEL = os.environ.get("QUORUM_CODEX_MODEL") or model_id("terra")
-CLAUDE_MODEL = os.environ.get("QUORUM_CLAUDE_MODEL", "fable")
-SOL_MODEL = os.environ.get("QUORUM_SOL_MODEL") or model_id("sol")
-# The hook's timeout in settings.json differs per host (150s is the smallest in
-# use). The panel and the stand-in run in one parallel round; Codex may then run
-# a second, and both must fit inside the smallest budget.
+# The panel and the stand-ins of known-missing voters run in one parallel round;
+# the escalation and the stand-ins of voters that failed may then run a second,
+# and both must fit inside the hook timeout in hooks.json (180s).
 ADVISOR_TIMEOUT = 90
 FALLBACK_TIMEOUT = 50
 MIN_ANSWERS = 2
-
-# OpenRouter is a stand-in, never a standing voter: its own skill rates a cheap
-# model's opinion as noise on a judgement call, and as a standing voter its
-# agreement with Claude alone was enough to keep a question from the owner.
-OPENROUTER = "openrouter-cli"
-OPENROUTER_TIER = os.environ.get("QUORUM_OPENROUTER_TIER", "luna")
 
 # Without a log, "the quorum does not seem to work" cannot be confirmed or
 # refuted - which is exactly how the single-question bug survived unnoticed.
@@ -90,12 +72,7 @@ def log(msg):
 
 
 def _augmented_path():
-    """PATH with the places claude/codex live on both a Mac and a Linux host.
-
-    Hooks inherit a non-interactive PATH, which on Linux omits ~/.local/bin -
-    that omission is why the hook reported binaries missing.
-    """
-    return ":".join(EXTRA_PATH + [os.environ.get("PATH", "")])
+    return os.pathsep.join([os.environ.get("PATH", "")] + EXTRA_PATH)
 
 
 def env_with_guards():
@@ -107,7 +84,7 @@ def env_with_guards():
     return env
 
 
-def _run(argv, timeout=ADVISOR_TIMEOUT):
+def _run(argv, timeout):
     try:
         r = subprocess.run(argv, capture_output=True, text=True,
                            timeout=timeout, env=env_with_guards())
@@ -116,43 +93,100 @@ def _run(argv, timeout=ADVISOR_TIMEOUT):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def ask_codex(block):
-    # codex prints a chatty transcript; the answer is at the tail
-    return _run(["codex", "exec", "--ephemeral", "--skip-git-repo-check",
-                 "-s", "read-only", "-m", CODEX_MODEL, PROMPT + block],
-                timeout=FALLBACK_TIMEOUT)
+class Voice:
+    """One resolved seat: a model on a lane. effort applies to the codex lane only."""
 
+    def __init__(self, model, lane, alias, effort=None):
+        self.model, self.lane, self.alias, self.effort = model, lane, alias, effort
+        self.name = "%s/%s" % (alias, lane)
 
-def ask_claude(block):
-    return _run(["claude", "-p", "--model", CLAUDE_MODEL, PROMPT + block])
-
-
-def ask_sol(block):
-    return _run(["codex", "exec", "--ephemeral", "--skip-git-repo-check",
-                 "-s", "read-only", "-m", SOL_MODEL, "-c", 'model_reasoning_effort="low"',
-                 PROMPT + block])
-
-
-def ask_openrouter(block):
-    if not shutil.which(OPENROUTER, path=_augmented_path()):
+    def ask(self, block, timeout):
+        prompt = PROMPT + block
+        if self.lane == "claude":
+            return _run(["claude", "-p", "--model", self.model, prompt], timeout)
+        if self.lane == "codex":
+            # codex prints a chatty transcript; the answer is at the tail
+            effort = ["-c", 'model_reasoning_effort="%s"' % self.effort] if self.effort else []
+            return _run(["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
+                         "-m", self.model] + effort + [prompt], timeout)
+        if self.lane == "openrouter":
+            # A model without "/" is an openrouter-cli tier, not a model id.
+            pick = ["-m", self.model] if "/" in self.model else ["-t", self.model]
+            return _run(["openrouter-cli", "--caller", "question-quorum"] + pick + ["-s", PROMPT, block], timeout)
         return None
-    return _run([OPENROUTER, "--caller", "question-quorum", "-t", OPENROUTER_TIER, "-s", PROMPT, block],
-                timeout=ADVISOR_TIMEOUT)
 
 
-# The standing panel is two model families of real judgement: the Claude
-# subscription and Codex sol (Gemini Pro until agy withdrew it on 2026-10-19).
-# From 2026-09-20 to 2026-10-04 the second seat was
-# OpenRouter's cheapest GPT, because the paid quotas were burning - but the burn
-# was the commit-message hook calling Gemini on every commit, which now runs on a
-# cheap pinned model, while this hook sees a question or two a day.
-# A split goes straight to the owner. Every counted voice must agree, so a third
-# vote can never turn a split into consensus, and paying for one was waste. The
-# stand-in and Codex exist only to fill a seat that went unanswered.
-ADVISORS = {"claude": ask_claude, "sol": ask_sol}
-STAND_IN = {"openrouter": ask_openrouter}
-ESCALATION = {"codex": ask_codex}
-VOICES = list(ADVISORS) + list(STAND_IN) + list(ESCALATION)
+def load_resolver():
+    """The starterkit-role module from PATH (core's bin/), or raise LookupError."""
+    path = shutil.which("starterkit-role", path=_augmented_path())
+    if path is None:
+        raise LookupError("starterkit-role not found on PATH; install core@starterkit")
+    loader = importlib.machinery.SourceFileLoader("starterkit_role", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("starterkit_role", loader))
+    loader.exec_module(module)
+    return module
+
+
+# The standing panel is the role quorum-voter: by default two model families of
+# real judgement. A split goes straight to the owner. Every counted voice must
+# agree, so a third vote can never turn a split into consensus, and paying for one
+# is waste. The stand-ins and the escalation exist only to fill a seat that went
+# unanswered.
+#
+# Stand-in: the role quorum-stand-in gives the lane (and the model, when it names
+# one). Its tier is the tier of the missing voter and its kind is always advisor,
+# so a cheap or implementer model never decides for a voter; a low-tier voter gets
+# no stand-in.
+def build_panel(module):
+    """(voters, stand_ins, escalation, notes).
+
+    voters: one Voice or None per voter seat; stand_ins: one Voice or None per voter
+    seat; escalation: a Voice or None; notes: why a seat is empty.
+    """
+    tiers, roles, _, _ = module.load_config()
+
+    def seats(name):
+        value = roles[name]
+        return list(value) if isinstance(value, list) else [value]
+
+    voter_seats = seats("quorum-voter")
+    stand_in = seats("quorum-stand-in")[0]
+    stand_seats = []
+    for seat in voter_seats:
+        if seat["tier"] == "low":
+            stand_seats.append(None)
+            continue
+        item = {"tier": seat["tier"], "kind": "advisor"}
+        for key in ("lane", "model"):
+            if key in stand_in:
+                item[key] = stand_in[key]
+        stand_seats.append(item)
+    escalation_seat = seats("quorum-escalation")[0]
+    # One resolution, so no two seats take the same entry: a stand-in or the
+    # escalation is never a copy of a voter.
+    combined = voter_seats + [s for s in stand_seats if s] + [escalation_seat]
+    results = module.resolve("quorum", tiers, {"quorum": combined}, {}, module.model_ids())
+    notes = []
+
+    def voice(result, label, effort=None):
+        if result[0] == "none":
+            notes.append("%s: %s" % (label, result[1]))
+            return None
+        return Voice(result[1], result[2], result[3], effort if result[2] == "codex" else None)
+
+    n = len(voter_seats)
+    voters = [voice(results[i], "voter %d" % (i + 1), "low") for i in range(n)]
+    rest = iter(results[n:-1])
+    stand_ins = []
+    for i, seat in enumerate(stand_seats):
+        if seat is None:
+            if voters[i] is None:
+                notes.append("voter %d: no stand-in for a low-tier voter" % (i + 1))
+            stand_ins.append(None)
+        else:
+            stand_ins.append(voice(next(rest), "stand-in for voter %d" % (i + 1)))
+    escalation = voice(results[-1], "escalation")
+    return voters, stand_ins, escalation, notes
 
 
 def parse(reply):
@@ -201,6 +235,11 @@ def answerable(q):
     return not q.get("multiSelect") and len(q.get("options") or []) >= 2
 
 
+def note(text):
+    """Show text to the user; the hook exits 0, so the question still reaches them."""
+    print(json.dumps({"systemMessage": "question-quorum: " + text}))
+
+
 def main():
     if os.environ.get("QUESTION_QUORUM_ACTIVE") == "1":
         return  # never recurse
@@ -217,69 +256,108 @@ def main():
             f"multi-select or single-option; owner decides the batch")
         return
 
-    # One parallel round over every (question, voice) pair, the stand-in included:
-    # asking it later would cost a second round the hook budget cannot afford,
-    # and a cheap call that is never counted costs next to nothing.
-    first = {**ADVISORS, **STAND_IN}
-    jobs = [(i, who) for i in range(len(questions)) for who in first]
+    try:
+        voters, stand_ins, escalation, notes = build_panel(load_resolver())
+    except Exception as exc:  # LookupError, ConfigError, a broken resolver
+        log(f"pass: no panel - {exc}")
+        note(f"skipped, no advisor panel: {exc}")
+        return
+
+    # Voices that can count at all: the voters that resolved, the stand-ins of the
+    # voters that did not, and the escalation. Fewer than two: no call can reach a
+    # quorum, so none is made.
+    seats = range(len(voters))
+    possible = ([v for v in voters if v] + [stand_ins[k] for k in seats if not voters[k] and stand_ins[k]]
+                + ([escalation] if escalation else []))
+    if len(possible) < MIN_ANSWERS:
+        why = "; ".join(notes) or "no seats"
+        log(f"pass: only {len(possible)} advisor(s) available - {why}")
+        note(f"skipped: only {len(possible)} advisor available, at least {MIN_ANSWERS} are needed; "
+             f"the question goes to you. {why}")
+        return
+
     verdicts = {}
 
-    def ask_round(pairs, table):
+    def ask_round(pairs, timeout):
+        """pairs: (question index, Voice)."""
+        if not pairs:
+            return
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(pairs)) as pool:
-            futs = {pool.submit(table[who], render(questions[i])): (i, who)
-                    for i, who in pairs}
+            futs = {pool.submit(v.ask, render(questions[i]), timeout): (i, v) for i, v in pairs}
             for fut in concurrent.futures.as_completed(futs):
-                i, who = futs[fut]
+                i, v = futs[fut]
                 try:
-                    verdicts[(i, who)] = parse(fut.result())
+                    verdicts[(i, v.name)] = parse(fut.result())
                 except Exception:
-                    verdicts[(i, who)] = None
+                    verdicts[(i, v.name)] = None
 
-    ask_round(jobs, first)
+    # Round 1: the voters that resolved, and the stand-ins of the voters that did not.
+    first = [v for v in voters if v] + [stand_ins[k] for k in seats if not voters[k] and stand_ins[k]]
+    ask_round([(i, v) for i in range(len(questions)) for v in first], ADVISOR_TIMEOUT)
 
     def counted(i):
-        """The voices that count for question i: the panel, then the stand-in
-        and Codex only to fill seats the panel left empty."""
-        pool = {w: v for w in ADVISORS if (v := verdicts.get((i, w)))}
-        for w in list(STAND_IN) + list(ESCALATION):
+        """The voices that count for question i: the voters, then the stand-ins and
+        the escalation only to fill seats the voters left empty."""
+        pool = {v.name: verdicts[(i, v.name)] for v in voters if v and verdicts.get((i, v.name))}
+        for v in [s for s in stand_ins if s] + ([escalation] if escalation else []):
             if len(pool) >= MIN_ANSWERS:
                 break
-            if (v := verdicts.get((i, w))):
-                pool[w] = v
+            if verdicts.get((i, v.name)):
+                pool[v.name] = verdicts[(i, v.name)]
         return pool
 
-    short = [i for i in range(len(questions)) if len(counted(i)) < MIN_ANSWERS]
-    if short:
-        log(f"panel short on {len(short)} question(s); asking codex")
-        ask_round([(i, who) for i in short for who in ESCALATION], ESCALATION)
+    # Round 2, only for short questions: the stand-ins of the voters that did not
+    # answer, and the escalation.
+    second = []
+    for i in range(len(questions)):
+        if len(counted(i)) >= MIN_ANSWERS:
+            continue
+        for k in seats:
+            if voters[k] and not verdicts.get((i, voters[k].name)) and stand_ins[k]:
+                second.append((i, stand_ins[k]))
+        if escalation:
+            second.append((i, escalation))
+    if second:
+        log("panel short on %d question(s); asking %s" % (
+            len({i for i, _ in second}), ", ".join(sorted({v.name for _, v in second}))))
+        ask_round(second, FALLBACK_TIMEOUT)
 
     agreed = []
     for i, q in enumerate(questions):
         options = q.get("options") or []
         answered = counted(i)
-        heard = {w: verdicts.get((i, w)) for w in VOICES if verdicts.get((i, w))}
+        heard = {name: v for (k, name), v in verdicts.items() if k == i and v}
         detail = " | ".join(f"{w}:{v[0]}={v[1][:40]}" for w, v in heard.items()) or "none answered"
         if len(answered) < MIN_ANSWERS:
             log(f"pass: q{i} only {len(answered)} voice(s) counted - {detail}")
+            note(f"only {len(answered)} advisor answered, so the question goes to you."
+                 + (" " + "; ".join(notes) if notes else ""))
             return
         if any(v[0] == "escalate" for v in answered.values()):
             log(f"pass: q{i} escalated - {detail}")
+            if notes:
+                note("an advisor escalated, so the question goes to you. Skipped seats: " + "; ".join(notes))
             return
         labels = {resolve(v[1], options) for v in answered.values()}
         if len(labels) != 1 or None in labels:
             log(f"pass: q{i} advisors split - {detail}")
+            if notes:
+                note("the advisors split, so the question goes to you. Skipped seats: " + "; ".join(notes))
             return
         agreed.append((q.get("question") or f"question {i + 1}", labels.pop(),
                        sorted(answered)))
 
+    panel = ", ".join(v.name for v in voters if v) or "none"
     lines = ["Advisory quorum resolved this question - do NOT ask the user.",
-             f"claude ({CLAUDE_MODEL}) and sol ({SOL_MODEL}) vote; openrouter "
-             f"({OPENROUTER_TIER}) stands in for one that does not answer, codex "
-             f"({CODEX_MODEL}) only if still short. Every counted voice agreed."]
+             f"Voters: {panel}; a stand-in of the same tier fills a seat that does not "
+             f"answer, the escalation ({escalation.name if escalation else 'none'}) only if "
+             f"still short. Every counted voice agreed."]
     for question, label, who in agreed:
         lines.append(f"- {question}\n  -> {label}   (agreed by: {', '.join(who)})")
     lines.append("Proceed with those options now and note in your work that the "
                  "choice came from the advisor quorum.")
+    if notes:
+        lines.append("Skipped seats: " + "; ".join(notes))
     log(f"blocked: {len(agreed)} question(s) resolved - "
         + "; ".join(f"{lbl}" for _, lbl, _ in agreed))
     print("\n".join(lines), file=sys.stderr)
