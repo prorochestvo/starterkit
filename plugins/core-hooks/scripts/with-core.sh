@@ -19,9 +19,15 @@
 # key, an entry whose projectPath is $CLAUDE_PROJECT_DIR (local or project scope) before
 # a user-scope entry. An entry counts only when its installPath/bin is a directory.
 #
+# Disabled hooks: when core's starterkit-role says the hook is in hooks.disabled of
+# starterkit.json (starterkit-role --hook-disabled), the launcher exits 0 without output.
+# The user turned the hook off, so the skip needs no note. An invalid starterkit.json skips
+# the hook with a note.
+#
 # Fails open: when core is not installed, it prints one line to stderr and exits 0;
-# when the hook file is not present, or python3 is missing, it exits 0 without output.
-# A hook that is found runs with its own exit status.
+# when the hook file is not present, it exits 0 without output. When python3 is missing,
+# no hook can run: it exits 0 and shows a note to the user (systemMessage), so the hooks
+# are not turned off silently. A hook that is found runs with its own exit status.
 set -u
 
 hook="${1:-}"
@@ -31,7 +37,17 @@ if [ -z "$hook" ] || [ ! -f "$target" ] || [ ! -x "$target" ]; then
   exit 0
 fi
 
-command -v python3 >/dev/null 2>&1 || exit 0
+# note TEXT: show TEXT to the user. JSON output with systemMessage works for every hook event.
+note() {
+  local text="${1//\\/\\\\}"
+  text="${text//\"/\\\"}"
+  printf '{"systemMessage": "%s"}\n' "${text//$'\n'/ }"
+}
+
+if ! command -v python3 >/dev/null 2>&1; then
+  note "core-hooks: python3 is not on PATH, so the hook $hook did not run. Install Python 3 as python3, or disable the core-hooks plugin."
+  exit 0
+fi
 
 registry="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"
 settings="$(dirname "$(dirname "$registry")")/settings.json"
@@ -99,6 +115,14 @@ PY
 if [ -z "$core_bin" ]; then
   echo "core-hooks: the core plugin is not installed; install core@starterkit (hook $hook skipped)" >&2
   exit 0
+fi
+
+if [ -x "$core_bin/starterkit-role" ]; then
+  problem="$("$core_bin/starterkit-role" --hook-disabled "$hook" 2>&1)"
+  case $? in
+    0) exit 0 ;;
+    2) note "core-hooks: hook $hook skipped: $problem"; exit 0 ;;
+  esac
 fi
 
 export PATH="$core_bin:$PATH"
