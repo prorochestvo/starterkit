@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for with-core.sh: dedupe against settings.json, the core lookup through the plugin
-# registry, neither present, and a missing hook file.
+# registry, neither present, a missing hook file, a hook in hooks.disabled, an invalid
+# starterkit.json, and a PATH without python3.
 #
 # Usage: plugins/core-hooks/scripts/test-with-core.sh
 # Runs in a temporary directory with its own CLAUDE_CONFIG_DIR and CLAUDE_PLUGIN_ROOT; it
@@ -119,6 +120,55 @@ if [ "$status" -eq 0 ] && [ -z "$out$err" ]; then
   pass "missing hook file: exit 0 without output"
 else
   fail missing "status=$status out='$out' err='$err'"
+fi
+
+# 5. Disabled hook: core's starterkit-role reads hooks.disabled from starterkit.json; the
+#    hook does not run and the launcher exits 0 without output. Another hook still runs.
+ln -s "$here/../../core/bin/starterkit-role" "$core/bin/starterkit-role"
+reset_config
+registry_json >"$tmp/config/plugins/installed_plugins.json"
+printf '{"hooks": {"disabled": ["fake-hook"]}}' >"$tmp/config/starterkit.json"
+run disabled "$hook"
+if [ "$status" -eq 0 ] && [ -z "$out$err" ] && [ ! -e "$tmp/hook.out" ]; then
+  pass "disabled: a hook in hooks.disabled does not run, exit 0, no output"
+else
+  fail disabled "status=$status out='$out' err='$err'"
+fi
+printf '{"hooks": {"disabled": ["other-hook"]}}' >"$tmp/config/starterkit.json"
+run not-disabled "$hook"
+if [ "$status" -eq 3 ] && [ -e "$tmp/hook.out" ]; then
+  pass "disabled: a hook that is not in hooks.disabled runs"
+else
+  fail not-disabled "status=$status err='$err'"
+fi
+
+# 6. Invalid starterkit.json: the hook is skipped with a note to the user.
+printf '{"hooks": {"disabled": "fake-hook"}}' >"$tmp/config/starterkit.json"
+run invalid-config "$hook"
+if [ "$status" -eq 0 ] && [ ! -e "$tmp/hook.out" ] &&
+  printf '%s' "$out" | python3 -c 'import json,sys; m=json.load(sys.stdin)["systemMessage"]; sys.exit(not ("fake-hook.sh skipped" in m and "hooks.disabled" in m))'; then
+  pass "invalid starterkit.json: the hook is skipped with a systemMessage note"
+else
+  fail invalid-config "status=$status out='$out' err='$err'"
+fi
+
+# 7. No python3 on PATH: the hook does not run and the user sees a note.
+mkdir -p "$tmp/nopython"
+for tool in bash dirname; do ln -s "$(command -v "$tool")" "$tmp/nopython/$tool"; done
+reset_config
+registry_json >"$tmp/config/plugins/installed_plugins.json"
+rm -f "$tmp/hook.out"
+set +e
+out="$(printf 'payload' | PATH="$tmp/nopython" CLAUDE_CONFIG_DIR="$tmp/config" CLAUDE_PLUGIN_ROOT="$plugin" \
+  "$tmp/nopython/bash" "$launcher" "$hook" 2>"$tmp/err")"
+status=$?
+set -e
+err="$(cat "$tmp/err")"
+if [ "$status" -eq 0 ] && [ ! -e "$tmp/hook.out" ] &&
+  printf '%s' "$out" | python3 -c 'import json,sys; m=json.load(sys.stdin)["systemMessage"]; sys.exit("python3" not in m)'; then
+  pass "no python3: the hook does not run and a systemMessage note names python3"
+else
+  fail no-python "status=$status out='$out' err='$err'"
 fi
 
 if [ "$failures" -ne 0 ]; then
