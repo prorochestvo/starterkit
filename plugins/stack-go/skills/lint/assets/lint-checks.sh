@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Text-level review rules that no AST linter can express.
+# Text checks for review rules that an AST linter cannot express.
 #
-# Comments are invisible to go/analysis-based linters, and "a mock type without
-# a compile-time interface assertion" is an absence, which ruleguard cannot
-# match. Both are cheap and exact as text scans, so they live here rather than
-# being forced into the wrong tool.
+# Linters based on go/analysis do not see comments. ruleguard cannot match a
+# mock type that has no compile-time interface assertion, because it cannot
+# match code that is absent. A text scan finds each case exactly and at low
+# cost, so the checks are in this script.
 #
-# Exit code 1 on any violation. Wire into `make lint` after golangci-lint.
+# The script exits with code 1 if it finds a violation. In `make lint`, run it
+# after golangci-lint. The script needs bash. On Windows, Git Bash or WSL
+# supplies it.
 set -uo pipefail
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
@@ -19,18 +21,18 @@ report() {
 	status=1
 }
 
-# Section-divider comments. They restate structure the file already has.
+# Section-divider comments. They repeat the structure that the file already has.
 if hits=$(grep -rnE '^\s*//\s*[-=*#]{3,}' --include='*.go' . 2>/dev/null); then
 	report "section-divider comments (structure is not documentation):"
 	printf '%s\n' "$hits" >&2
 fi
 
-# Plan and task references outside the .agents/plans/ tree. The reason belongs in the
-# code; the plan number is meaningless to whoever reads the file later.
+# Plan and task references outside the .agents/plans/ tree. Write the reason in
+# the code. A plan number tells a later reader of the file nothing.
 #
-# .claude/agent-memory is exempt: it is written by agents to record where a piece
-# of context came from, so a plan reference there is the point rather than a
-# leak. The rest of .claude/ is hand-authored and stays under the rule.
+# .claude/agent-memory is exempt. Agents write it to record the source of a
+# piece of context, so a plan reference is correct there. People write the
+# other files in .claude/ by hand, and the rule applies to those files.
 if hits=$(grep -rnE '(plans/[0-9]{3}-|PLAN-[0-9]+|task #[0-9]+)' \
 	--include='*.go' --include='*.sql' --include='*.md' \
 	--exclude-dir=plans --exclude-dir=.agents --exclude-dir=.git --exclude-dir=agent-memory \
@@ -40,8 +42,9 @@ if hits=$(grep -rnE '(plans/[0-9]{3}-|PLAN-[0-9]+|task #[0-9]+)' \
 	printf '%s\n' "$hits" >&2
 fi
 
-# Mock and stub types in tests must carry a compile-time interface assertion,
-# so an interface change breaks the build instead of the test's meaning.
+# Mock, stub and fake types in tests must have a compile-time interface
+# assertion. With the assertion, an interface change causes a build failure.
+# Without it, the change can silently alter what the test checks.
 while IFS= read -r file; do
 	[ -n "$file" ] || continue
 	types=$(grep -oE '^type (mock|stub|fake)[A-Za-z0-9_]* ' "$file" 2>/dev/null | awk '{print $2}')

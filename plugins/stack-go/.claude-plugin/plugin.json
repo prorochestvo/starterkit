@@ -1,7 +1,7 @@
 {
   "name": "stack-go",
-  "description": "Go stack: project conventions (style, declaration order, test structure, error contract, code organization) and distilled Go knowledge (common mistakes, concurrency, performance).",
-  "version": "1.1.2",
+  "description": "Go stack: project conventions (style, declaration order, test structure, error contract, code organization) and Go knowledge (common mistakes, concurrency, performance).",
+  "version": "2026.001",
   "author": {
     "name": "Seilbek"
   }

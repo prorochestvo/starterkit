@@ -5,56 +5,75 @@ description: Go performance doctrine - measurement-first optimization, benchmark
 
 # Go performance
 
-Distilled from *Efficient Go* (Bartłomiej Płotka). Efficiency is a requirement like any other: stated, measured, and tested — not vibes.
+The source of this skill is *Efficient Go* (Bartłomiej Płotka). Efficiency is a requirement like all other requirements. State the efficiency requirement. Measure the result. Test the result.
 
-Missed preallocation (`prealloc`, `makezero`), gratuitous conversions
-(`unconvert`, `mirror`), and `fmt.Sprintf` where a cheaper call exists
-(`perfsprint`) are enforced by `stack-go:lint`. A linter can point at an
-allocation; it cannot tell you whether that allocation is on a hot path. That
-judgment — and the measurement behind it — is this file's subject.
+`stack-go:lint` enforces these items:
+
+- missed preallocation (`prealloc`, `makezero`)
+- conversions that are not necessary (`unconvert`, `mirror`)
+- `fmt.Sprintf` where a cheaper call exists (`perfsprint`)
+
+A linter can find an allocation. A linter cannot tell if that allocation is on a hot path. This skill gives the rules for that decision and for the measurement that supports it.
 
 ## Doctrine
 
-- **Never optimize without a measurement and a goal.** The loop is: define the requirement (latency/throughput/memory budget) → measure → find the bottleneck → change one thing → measure again. An optimization without a before/after benchmark is a style change with risk.
-- **Optimize at the right level, in order:** algorithm & data structure → code (allocations, copies) → runtime/GC tuning → hardware. An O(n²) fixed at the code level is effort wasted.
-- **Readable first.** Optimize the 3% that profiling identifies as hot; everywhere else, clarity wins. Leave a comment with the benchmark delta on any code made uglier for speed.
-- **Allocations are the usual suspect.** In Go services, GC pressure from allocation rate dominates most "CPU" problems. Reducing allocs/op frequently beats micro-optimizing instructions.
+- **Do not optimize without a measurement and a goal.** Use this sequence:
+  1. Define the requirement (a latency, throughput or memory budget).
+  2. Measure.
+  3. Find the bottleneck.
+  4. Change one thing.
+  5. Measure again.
+
+  An optimization without a before/after benchmark is a style change that adds risk.
+- **Optimize at the correct level, in this order:**
+  1. algorithm and data structure
+  2. code (allocations, copies)
+  3. runtime and GC tuning
+  4. hardware
+
+  If the algorithm is O(n²), a fix at the code level is wasted effort.
+- **Readable first.** Optimize the 3% of the code that a profile identifies as hot. In all other code, clarity has priority. If an optimization makes the code less clear, add a comment that gives the benchmark delta.
+- **Allocations are the most frequent cause.** In Go services, GC pressure from the allocation rate causes most "CPU" problems. A decrease in allocs/op frequently improves performance more than micro-optimization of instructions.
 
 ## Benchmarks
 
-- `go test -bench=. -benchmem -run=^$ -count=10 ./pkg/` and compare with `benchstat` — single runs lie; report median ± variance.
-- `b.ReportAllocs()`, `b.ResetTimer()` after setup, `b.Loop()` (Go 1.24+) or `for range b.N` as the loop.
-- Prevent the compiler from optimizing the work away: assign results to a package-level `sink` variable.
-- Benchmark realistic inputs and sizes (sub-benchmarks per size: `b.Run("n=1000", ...)`); micro-benchmarks on toy data mislead.
-- Macro level: load-test the actual service (k6/vegeta) and watch RED metrics; micro-benchmarks don't capture GC interaction, connection pools, or contention.
+- Run `go test -bench=. -benchmem -run=^$ -count=10 ./pkg/`. Compare the results with `benchstat`. One run is not reliable. Report the median ± variance.
+- Call `b.ReportAllocs()`. Call `b.ResetTimer()` after the setup. Use `b.Loop()` (Go 1.24+) or `for range b.N` as the loop.
+- Do not let the compiler remove the work. Assign the results to a package-level `sink` variable.
+- Use realistic inputs and sizes, with one sub-benchmark for each size (`b.Run("n=1000", ...)`). Micro-benchmarks on small, artificial data give wrong conclusions.
+- At the macro level, load-test the real service (k6/vegeta). Monitor the RED metrics. Micro-benchmarks do not show GC interaction, connection pools or contention.
 
 ## Profiling (pprof)
 
-- CPU: `go test -cpuprofile` or `net/http/pprof` in services (`/debug/pprof/profile`); read with `go tool pprof -http=:8080`.
-- Heap: `-memprofile` / `/debug/pprof/heap`; look at `alloc_space` for allocation-rate problems (GC pressure) and `inuse_space` for footprint/leaks.
-- Goroutine profile for leaks (`/debug/pprof/goroutine?debug=1` — a monotonically growing count is a leak); mutex/block profiles for contention (enable with `runtime.SetMutexProfileFraction`/`SetBlockProfileRate`).
-- Continuous profiling in production (Pyroscope/Parca/Cloud Profiler) beats artisanal reproduction: the hot path in prod is rarely the one you guessed.
-- Execution tracer (`go tool trace`) when the question is "where does latency go" rather than "what burns CPU": scheduler stalls, GC pauses, blocked goroutines.
+- CPU: use `go test -cpuprofile`, or `net/http/pprof` in services (`/debug/pprof/profile`). Read the profile with `go tool pprof -http=:8080`.
+- Heap: use `-memprofile` or `/debug/pprof/heap`. Read `alloc_space` for problems with the allocation rate (GC pressure). Read `inuse_space` for footprint and leaks.
+- Goroutine leaks: use the goroutine profile (`/debug/pprof/goroutine?debug=1`). A count that only increases is a leak.
+- Contention: use the mutex and block profiles. Enable them with `runtime.SetMutexProfileFraction`/`SetBlockProfileRate`.
+- Production: prefer continuous profiling (Pyroscope/Parca/Cloud Profiler) to manual reproduction. The hot path in production is rarely the path that you guessed.
+- Latency: to find the causes of latency, use the execution tracer (`go tool trace`). It shows scheduler stalls, GC pauses and blocked goroutines.
 
-## Common wins (verify each with a benchmark)
+## Common improvements (verify each with a benchmark)
 
-- Preallocate: `make([]T, 0, n)` / `make(map[K]V, n)` when size is known; `strings.Builder` with `Grow`.
-- Reuse: `sync.Pool` for large, frequently allocated, short-lived objects (buffers); reset-and-reuse slices (`s = s[:0]`) in loops.
-- Avoid gratuitous copies: `[]byte`↔`string` round-trips, passing large structs by value on hot paths, `io.ReadAll` where streaming works.
-- Interface boxing on hot paths: calls through `any`/small interfaces allocate and defeat inlining; keep hot paths concrete (generics can help).
-- Escape analysis: `go build -gcflags='-m'` shows what escapes to heap; returning pointers to locals, closures, and interface conversions are the usual escapes.
-- I/O: buffer (`bufio`) and batch (DB round-trips, syscalls); latency problems are more often round-trip counts than CPU.
+- Preallocate: if the size is known, use `make([]T, 0, n)` or `make(map[K]V, n)`. Use `strings.Builder` with `Grow`.
+- Reuse: use `sync.Pool` for large, short-lived objects that the code allocates frequently (buffers). In loops, reset slices (`s = s[:0]`). Then reuse the slices.
+- Remove copies that are not necessary:
+  - `[]byte`↔`string` round-trips
+  - large structs passed by value on hot paths
+  - `io.ReadAll` where streaming works
+- Interface boxing on hot paths: calls through `any` or small interfaces allocate and prevent inlining. Keep hot paths concrete. Generics can help.
+- Escape analysis: `go build -gcflags='-m'` shows what escapes to the heap. The usual escapes are returned pointers to locals, closures and interface conversions.
+- I/O: buffer with `bufio`. Batch DB round-trips and syscalls. The number of round-trips causes latency problems more frequently than the CPU does.
 
 ## Runtime & GC
 
-- `GOMEMLIMIT` (soft memory limit) + `GOGC` are the two knobs: containers should set `GOMEMLIMIT` to ~90% of the cgroup limit to avoid OOM kills while letting GC relax when there's headroom.
-- `GOMAXPROCS` must respect container CPU quota (`automaxprocs` or explicit) — the default reads host cores and causes throttling in Kubernetes.
-- Long GC pauses are almost always allocation rate, not GC tuning: fix allocs/op first, tune second.
+- `GOMEMLIMIT` (the soft memory limit) and `GOGC` are the two controls. In containers, set `GOMEMLIMIT` to about 90% of the cgroup limit. This value prevents OOM kills and lets the GC do less work when memory is available.
+- `GOMAXPROCS` must agree with the container CPU quota (use `automaxprocs` or an explicit value). The default reads the host cores and causes throttling in Kubernetes.
+- Long GC pauses almost always come from the allocation rate, not from GC tuning. First, decrease allocs/op. Then tune the GC.
 
 ## Review checklist
 
-- [ ] Any claimed optimization ships with a before/after benchmark (`benchstat` output in the PR/plan).
-- [ ] Hot paths identified by a profile, not intuition.
-- [ ] No `sync.Pool`/unsafe/clever tricks on cold paths — clarity there.
-- [ ] Service exposes `net/http/pprof` on an internal/admin port.
-- [ ] Container deployments set `GOMEMLIMIT` and correct `GOMAXPROCS`.
+- [ ] Each claimed optimization has a before/after benchmark (`benchstat` output in the pull request or the plan).
+- [ ] The hot paths come from a profile, not from intuition.
+- [ ] Cold paths have no `sync.Pool`, no unsafe and no complex optimizations. Clarity has priority there.
+- [ ] The service exposes `net/http/pprof` on an internal or admin port.
+- [ ] Container deployments set `GOMEMLIMIT` and a correct `GOMAXPROCS`.
