@@ -137,13 +137,13 @@ openrouter-cli models SUBSTRING
 
 Do not duplicate the tier's model lists in this skill. They change over time and are maintained by the CLI.
 
-The curated catalog lives in `models.toml`; the aliases other skills resolve with `model-id --openrouter` (`grok`, `muse`) stay in `models.json`. Review routing remains in `workflow/references/review.md`.
+The curated catalog lives in `models.toml`; the aliases other skills resolve with `model-id --openrouter` (`muse`) stay in `models.json`. Review routing remains in `workflow/references/review.md`.
 
 ## Curated model selection
 
 `models.toml` holds the owner's curated list of models, grouped by developer country and vendor, each with destination tags and an approximate cost tier. It is the first place to look whenever an OpenRouter model has to be chosen and the request does not name one: a review, a comparison, a fallback, or a task the `free` tier cannot handle. It is **not** the live provider catalog or a verified benchmark, and listing a Claude model there does not change the routing above: Claude models still run through Claude Code.
 
-Use `openrouter-cli -m ALIAS` (the entry's table name, for example `grok`) for entries with verified IDs, or `-m provider/model` for any valid live OpenRouter ID. Entries with empty `id` are documentation only until verified and filled; do not guess IDs. Catalog aliases need Python 3.11+ (`tomllib`); on an older `python3` only the `model-id` aliases resolve.
+Use `openrouter-cli -m ALIAS` (the entry's table name, for example `muse`) for entries with verified IDs, or `-m provider/model` for any valid live OpenRouter ID. Entries with empty `id` are documentation only until verified and filled; do not guess IDs. Catalog aliases need Python 3.11+ (`tomllib`); on an older `python3` only the `model-id` aliases resolve.
 
 To choose a model:
 
@@ -238,5 +238,5 @@ When explicitly requested or routed by `workflow/references/review.md`, use `ope
 
 ## Model inventory
 
-`models.json` holds only aliases used by the existing model-resolution workflow (currently `grok` and `muse`); it is not an exhaustive OpenRouter catalog. Use `openrouter-cli models [SUBSTRING]` to discover live IDs and prices. Do not copy model-quality rankings or fixed prices into this file: quality depends on evaluation tasks and cost on tokens and pricing, so the owner's estimates live only in `models.toml`.
+`models.json` holds only aliases used by the existing model-resolution workflow (currently `muse`); it is not an exhaustive OpenRouter catalog. Use `openrouter-cli models [SUBSTRING]` to discover live IDs and prices. Do not copy model-quality rankings or fixed prices into this file: quality depends on evaluation tasks and cost on tokens and pricing, so the owner's estimates live only in `models.toml`.
 

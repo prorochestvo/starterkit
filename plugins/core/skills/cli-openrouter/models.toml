@@ -7,14 +7,14 @@
 # Listing a model does not authorize paid OpenRouter calls.
 #
 # score: mean rating (1-10) for review and reasoning work from a 2026-10-26 survey of five
-# models (fable, opus, sol, astra, grok); score_n: how many of them rated the entry. A
+# models; score_n: how many of them rated the entry. A
 # preliminary opinion, not a benchmark: entries with score_n below 3 are weakly supported,
 # and entries without score were rated by none.
 #
 # Preliminary picks by task (models with an id, cheapest adequate first):
 #   mechanical, quick-check: deepseek_flash, qwen36_flash (or the CLI's free tier)
-#   code-review, alternative-review: deepseek_v32, kimi_k25; stronger: grok
-#   architecture, reasoning: deepseek_v4_pro; stronger: grok, qwen38_max
+#   code-review, alternative-review: deepseek_v32, kimi_k25
+#   architecture, reasoning: deepseek_v4_pro; stronger: qwen38_max
 #   large-context: kimi_k25
 #   opus, fable, sol, astra: through their subscriptions (Claude Code, Codex); here only
 #   as a fallback when that lane is down.
@@ -48,14 +48,6 @@ score = 7.4
 score_n = 5
 cost_tier = "moderate"
 explicit_only = true
-
-[models.usa.xai.grok]
-name = "Grok 4.7"
-id = "x-ai/grok-4.7"
-destination = ["architecture", "alternative-review", "reasoning"]
-score = 8
-score_n = 2
-cost_tier = "moderate"
 
 [models.chn.alibaba.qwen38_max]
 name = "Qwen3.8 Max"

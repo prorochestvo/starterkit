@@ -38,7 +38,7 @@ def entry(model, lane, *kinds):
 OWNER = {
     "tiers": {
         "high": [entry("fable", "claude", "advisor", "implementer"), entry("astra", "codex", "advisor", "implementer"),
-                 entry("g-pro", "openrouter", "advisor"), entry("grok", "openrouter", "advisor"),
+                 entry("g-pro", "openrouter", "advisor"),
                  entry("muse", "openrouter", "advisor"), entry("astra", "openrouter", "advisor")],
         "medium": [entry("sol", "codex", "advisor"), entry("opus", "claude", "advisor", "implementer"),
                    entry("terra", "codex", "advisor", "implementer"), entry("sol", "openrouter", "advisor")],
