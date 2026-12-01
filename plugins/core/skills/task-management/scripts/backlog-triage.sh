@@ -17,9 +17,14 @@
 # become work, which is the moment the answer actually changes something. Fewer
 # entries reach that point than are written, so it is cheaper as well as better.
 #
-# THE GATE. Before an entry is written, sol and opus judge whether it is needed
-# and whether an open entry already covers it; fable decides when they disagree
-# or one is missing. The caller runs it in the background so the task goes on.
+# THE GATE. Before an entry is written, the voters of the role backlog-gate judge
+# whether it is needed and whether an open entry already covers it; the role
+# backlog-gate-decider decides when they disagree or one is missing. The caller runs
+# it in the background so the task goes on.
+#
+# MODELS. starterkit-role (a command on PATH) names the model of each role:
+# backlog-gate, backlog-gate-decider, backlog-assess, backlog-assess-escalation. A seat
+# with no available model is skipped, and the output lists it under "skipped".
 #
 # FAIL-OPEN. --gate with no decision says create. --assess never blocks work:
 # with no verdict it says so and keeps the entry's current priority.
@@ -46,8 +51,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# model-id and openrouter-cli are commands on PATH. openrouter-cli is the tiered client;
-# bin/openrouter.sh is a subcommand shim that takes no tier and silently fails a `-t cheap` call.
+# starterkit-role and openrouter-cli are commands on PATH.
 OR="openrouter-cli"
 
 # ---------------------------------------------------------------- --name
@@ -114,10 +118,45 @@ open_list() {
 bounded() {
   local secs="$1" pid guard rc; shift
   "$@" <&0 & pid=$!
-  ( sleep "$secs"; kill "$pid" 2>/dev/null ) & guard=$!
+  # The guard writes nowhere: an open stdout would keep a caller's pipe open for SECS.
+  ( sleep "$secs"; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 & guard=$!
   wait "$pid" 2>/dev/null; rc=$?
   kill "$guard" 2>/dev/null; wait "$guard" 2>/dev/null
   return "$rc"
+}
+
+# seats ROLE: the seats of a starterkit-role role, one "MODEL<tab>LANE<tab>ALIAS" or
+# "none<tab>REASON" line each. Exit 2 when the resolver fails (a bad config).
+seats() {
+  local out rc=0
+  out="$(starterkit-role "$1")" || rc=$?
+  if [ "$rc" -gt 1 ]; then
+    echo "backlog-triage: starterkit-role $1 failed (exit $rc); run starterkit-role --list" >&2
+    return 2
+  fi
+  printf '%s\n' "$out"
+}
+
+# ask MODEL LANE EFFORT SECS < PROMPT: the answer of one model on its lane, bounded.
+# EFFORT may be empty. On the openrouter lane a MODEL without "/" is an openrouter-cli
+# tier (for example cheap), not a model id.
+ask() {
+  local model="$1" lane="$2" effort="$3" secs="$4" out rc
+  case "$lane" in
+    claude)
+      bounded "$secs" claude -p --model "$model" ${effort:+--effort "$effort"} ;;
+    codex)
+      out="$(mktemp)" || return 1
+      bounded "$secs" codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
+        -m "$model" ${effort:+-c model_reasoning_effort="$effort"} -o "$out" - >/dev/null 2>&1
+      rc=$?
+      cat "$out"; rm -f "$out"
+      return "$rc" ;;
+    openrouter)
+      case "$model" in */*) set -- -m "$model" ;; *) set -- -t "$model" ;; esac
+      bounded "$secs" "$OR" --caller backlog-triage "$@" ;;
+    *) return 1 ;;
+  esac
 }
 
 # ---------------------------------------------------------------- --list
@@ -181,56 +220,103 @@ print(json.dumps({"create": bool(d["create"]), "duplicate_of": d.get("duplicate_
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   printf '%s\n\n--- OPEN ENTRIES ---\n%s\n\n--- DRAFT ---\n%s\n' \
     "$GATE_PROMPT" "$(open_list)" "$(cat "$FILE")" > "$tmp/in"
-  # sol and opus vote in parallel, each bounded.
-  if command -v codex >/dev/null 2>&1; then
-    ( bounded 240 codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
-        -m "$(model-id sol)" -o "$tmp/sol.raw" "$(cat "$tmp/in")" </dev/null >/dev/null 2>&1
-      gparse < "$tmp/sol.raw" > "$tmp/sol" 2>/dev/null ) &
-  fi
-  if command -v claude >/dev/null 2>&1; then
-    ( bounded 240 claude -p --model opus < "$tmp/in" > "$tmp/opus.raw" 2>/dev/null
-      gparse < "$tmp/opus.raw" > "$tmp/opus" 2>/dev/null ) &
-  fi
+  gate="$(seats backlog-gate)" || exit 2
+  decider="$(seats backlog-gate-decider)" || exit 2
+  # The voters vote in parallel, each bounded. voters.tsv: index, model, lane, alias.
+  : > "$tmp/voters.tsv"; : > "$tmp/skipped"
+  n=0
+  while IFS=$'\t' read -r model lane alias; do
+    [ -n "$model" ] || continue
+    n=$((n + 1))
+    if [ "$model" = none ]; then
+      printf 'backlog-gate seat %d: %s\n' "$n" "$lane" >> "$tmp/skipped"
+      continue
+    fi
+    printf '%s\t%s\t%s\t%s\n' "$n" "$model" "$lane" "$alias" >> "$tmp/voters.tsv"
+    ( ask "$model" "$lane" "" 240 < "$tmp/in" > "$tmp/v$n.raw" 2>/dev/null
+      gparse < "$tmp/v$n.raw" > "$tmp/v$n" 2>/dev/null ) &
+  done <<< "$gate"
   wait
-  sol="$(cat "$tmp/sol" 2>/dev/null)"; opus="$(cat "$tmp/opus" 2>/dev/null)"
-  agree=0
-  if [ -n "$sol" ] && [ -n "$opus" ]; then
-    vote() { python3 -c 'import json,sys;print(json.load(sys.stdin)["create"])'; }
-    [ "$(printf '%s' "$sol" | vote)" = "$(printf '%s' "$opus" | vote)" ] && agree=1
+  # Agreement: every seat resolved and answered, at least two, with one create value.
+  agree="$(python3 - "$tmp" "$n" <<'PY'
+import json, os, sys
+tmp, seats = sys.argv[1], int(sys.argv[2])
+votes = []
+for i in range(1, seats + 1):
+    try:
+        votes.append(json.load(open(os.path.join(tmp, "v%d" % i)))["create"])
+    except (OSError, ValueError, KeyError):
+        votes.append(None)
+print(1 if seats >= 2 and None not in votes and len(set(votes)) == 1 else 0)
+PY
+)"
+  # The decider settles a split or a missing vote, seeing the votes. It is not asked when
+  # it is the same model as the only voter that answered: it would repeat that vote.
+  IFS=$'\t' read -r dmodel dlane dalias <<< "$decider"
+  if [ "$agree" = 0 ]; then
+    if [ "$dmodel" = none ]; then
+      printf 'backlog-gate-decider: %s\n' "$dlane" >> "$tmp/skipped"
+    else
+      answered="$(while IFS=$'\t' read -r i model lane alias; do
+        [ -s "$tmp/v$i" ] && printf '%s\t%s\n' "$model" "$lane"; done < "$tmp/voters.tsv")"
+      if [ "$answered" = "$(printf '%s\t%s' "$dmodel" "$dlane")" ]; then
+        printf 'backlog-gate-decider: %s is the only voter that answered; its vote decides\n' "$dalias" >> "$tmp/skipped"
+      else
+        { cat "$tmp/in"
+          printf '\n--- EARLIER VOTES (they disagree or one is missing; you decide) ---\n'
+          while IFS=$'\t' read -r i model lane alias; do
+            printf '%s: %s\n' "$alias" "$(cat "$tmp/v$i" 2>/dev/null || true)"
+          done < "$tmp/voters.tsv"
+        } > "$tmp/fin"
+        ask "$dmodel" "$dlane" "" 300 < "$tmp/fin" > "$tmp/decider.raw" 2>/dev/null
+        gparse < "$tmp/decider.raw" > "$tmp/decider" 2>/dev/null || : > "$tmp/decider"
+      fi
+    fi
   fi
-  # fable decides a split or a missing vote, seeing both answers.
-  fable=""
-  if [ "$agree" = 0 ] && command -v claude >/dev/null 2>&1; then
-    { cat "$tmp/in"
-      printf '\n--- EARLIER VOTES (they disagree or one is missing; you decide) ---\nsol: %s\nopus: %s\n' \
-        "${sol:-no answer}" "${opus:-no answer}"
-    } > "$tmp/fin"
-    bounded 300 claude -p --model fable < "$tmp/fin" > "$tmp/fable.raw" 2>/dev/null
-    fable="$(gparse < "$tmp/fable.raw" 2>/dev/null)" || fable=""
-  fi
-  python3 - "${sol:-}" "${opus:-}" "${fable:-}" "$agree" "$(basename "$FILE" .md)" <<'PY'
-import json, sys
-sol, opus, fable = [json.loads(v) if v else None for v in sys.argv[1:4]]
+  python3 - "$tmp" "$agree" "$(basename "$FILE" .md)" "${dalias:-}" <<'PY'
+import json, os, sys
+tmp, agree, me, dalias = sys.argv[1:5]
+
+def load(name):
+    try:
+        with open(os.path.join(tmp, name)) as f:
+            text = f.read().strip()
+        return json.loads(text) if text else None
+    except (OSError, ValueError):
+        return None
+
+voters = []
+with open(os.path.join(tmp, "voters.tsv")) as f:
+    for line in f:
+        index, _, _, alias = line.rstrip("\n").split("\t")
+        voters.append((alias, load("v" + index)))
+decider = load("decider")
+skipped = [line.strip() for line in open(os.path.join(tmp, "skipped")) if line.strip()]
 # A vote that calls the entry a duplicate of itself is a misread, not a verdict.
-for v in (sol, opus, fable):
-    if v and not v["create"] and (v["duplicate_of"] or "").removesuffix(".md") == sys.argv[5]:
+for v in [v for _, v in voters] + [decider]:
+    if v and not v["create"] and (v["duplicate_of"] or "").removesuffix(".md") == me:
         v.update(create=True, duplicate_of=None, reason="self-duplicate vote ignored: " + v["reason"])
-if sys.argv[4] == "1":
-    create, by = sol["create"], "sol+opus"
-    dup = sol["duplicate_of"] or opus["duplicate_of"]
-    reason = " | ".join(x["reason"] for x in (sol, opus) if x["reason"])
-elif fable:
-    create, by, dup, reason = fable["create"], "fable", fable["duplicate_of"], fable["reason"]
-elif sol or opus:
-    # fable did not answer: the one vote that came in decides.
-    one, by = (sol, "sol") if sol else (opus, "opus")
+answered = [(a, v) for a, v in voters if v]
+if agree == "1":
+    create, by = answered[0][1]["create"], "+".join(a for a, _ in answered)
+    dup = next((v["duplicate_of"] for _, v in answered if v["duplicate_of"]), None)
+    reason = " | ".join(v["reason"] for _, v in answered if v["reason"])
+elif decider:
+    create, by, dup, reason = decider["create"], dalias, decider["duplicate_of"], decider["reason"]
+elif answered:
+    # The decider did not answer: the first vote that came in decides.
+    by, one = answered[0]
     create, dup, reason = one["create"], one["duplicate_of"], one["reason"]
 else:
     # No decision: write the entry. An outage must never swallow a question.
-    create, by, dup, reason = True, "none", None, "no decision - the entry is written"
+    create, by, dup = True, "none", None
+    reason = ("no decision - the entry is written" if voters or os.path.exists(os.path.join(tmp, "decider.raw"))
+              else "no gate model is available - the entry is written")
+votes = dict(voters)
+if dalias:
+    votes[dalias if dalias not in votes else dalias + " (decider)"] = decider
 print(json.dumps({"create": create, "duplicate_of": None if create else dup,
-                  "reason": reason, "decided_by": by,
-                  "votes": {"sol": sol, "opus": opus, "fable": fable}}))
+                  "reason": reason, "decided_by": by, "votes": votes, "skipped": skipped}))
 PY
   exit 0
 fi
@@ -269,29 +355,41 @@ print(json.dumps({"worth": bool(d.get("worth")), "priority": p,
                   "reason": str(d.get("reason",""))[:140]}))
 '; }
 
-v1=""; command -v "$OR" >/dev/null 2>&1 && v1="$(material | "$OR" --caller backlog-triage -t cheap 2>/dev/null | parse)" || true
-by="openrouter"; [ -n "$v1" ] || by="none"
+first="$(seats backlog-assess)" || exit 2
+second="$(seats backlog-assess-escalation)" || exit 2
+IFS=$'\t' read -r m1 l1 a1 <<< "$first"
+IFS=$'\t' read -r m2 l2 a2 <<< "$second"
+skipped=""
+v1=""; by="none"
+if [ "$m1" = none ]; then
+  skipped="backlog-assess: $l1"
+else
+  v1="$(material | ask "$m1" "$l1" "" 240 2>/dev/null | parse)" || v1=""
+  [ -n "$v1" ] && by="$a1"
+fi
 
-# The paid lane runs when the cheap one is absent, calls it H, or on request.
+# The second model runs when the first is absent, calls it H, or on request.
 need2=0
 [ "$ESCALATE" = 1 ] && need2=1
 [ -z "$v1" ] && need2=1
 [ -n "$v1" ] && [ "$(printf '%s' "$v1" | python3 -c 'import json,sys;print(json.load(sys.stdin)["priority"])')" = H ] && need2=1
 
 v2=""
-if [ "$need2" = 1 ] && command -v codex >/dev/null 2>&1; then
-  sol_out="$(mktemp)"
-  material | codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
-    -m "$(model-id sol)" -c model_reasoning_effort="low" -o "$sol_out" - >/dev/null 2>&1 || true
-  v2="$(parse < "$sol_out")" || v2=""
-  rm -f "$sol_out"
-  [ -n "$v2" ] && { [ "$by" = none ] && by="sol" || by="openrouter+sol"; }
+if [ "$need2" = 1 ]; then
+  if [ "$m2" = none ]; then
+    skipped="$skipped${skipped:+
+}backlog-assess-escalation: $l2"
+  else
+    v2="$(material | ask "$m2" "$l2" low 240 2>/dev/null | parse)" || v2=""
+    [ -n "$v2" ] && { [ "$by" = none ] && by="$a2" || by="$by+$a2"; }
+  fi
 fi
 
-python3 - "$FILE" "$CURRENT" "$by" "${v1:-}" "${v2:-}" <<'PY'
+python3 - "$FILE" "$CURRENT" "$by" "$skipped" "$m1$m2" "${v1:-}" "${v2:-}" <<'PY'
 import json, os, re, sys
-path, current, by = sys.argv[1], sys.argv[2], sys.argv[3]
-votes = [json.loads(v) for v in sys.argv[4:] if v]
+path, current, by, skipped, models = sys.argv[1:6]
+skipped = [line for line in skipped.split("\n") if line]
+votes = [json.loads(v) for v in sys.argv[6:] if v]
 rank = {"H": 3, "M": 2, "L": 1}
 if votes:
     worth = all(v["worth"] for v in votes)
@@ -300,7 +398,9 @@ if votes:
     priority = max((v["priority"] for v in votes), key=lambda p: rank[p])
     reason = " | ".join(v["reason"] for v in votes if v["reason"])
 else:
-    worth, priority, reason = True, current, "no reviewer answered - priority unchanged"
+    worth, priority = True, current
+    reason = ("no reviewer is available - priority unchanged" if models == "nonenone"
+              else "no reviewer answered - priority unchanged")
 base = os.path.basename(path)
 renamed = re.sub(r"^((?:(?:\d{6}\.\d{4}|\d{3})-)?\d{6})\.(?:[HML]\.)?(\d{4})\.", r"\1.%s.\2." % priority, base)
 # A rejected entry stays put with its reason and never becomes work, so its
@@ -309,6 +409,6 @@ if not worth or renamed == base:
     renamed = None
 print(json.dumps({
     "worth": worth, "priority": priority, "was": current, "reason": reason,
-    "rename_to": renamed, "assessed_by": by,
+    "rename_to": renamed, "assessed_by": by, "skipped": skipped,
 }))
 PY
