@@ -2,23 +2,30 @@
 # PreToolUse hook (matcher: Bash). Intercepts `git commit` commands, sends the
 # commit message to a reviewer for a check against commit conventions.
 #
-# Only messages that land on an integration branch are reviewed: commits on
-# main, stage, prod or dev (the squash that closes a feature branch) and
+# Only messages that land on a shared branch are reviewed: commits on the
+# default, protected or integration branches that `starterkit-role --branches`
+# names for the repository (the squash that closes a feature branch), and
 # `gh pr merge --squash`. Work-in-progress commits on any other branch are
-# squashed away later, so they pass unreviewed and cost no model call.
+# squashed away later, so they pass unreviewed and cost no model call. When the
+# resolver names no branch (no branches key in starterkit.json and no
+# origin/HEAD), every commit is reviewed and a note says why.
 #
-# Three engines in order (see "Engine order" below); the next one runs only when
-# the previous returned nothing usable, so a quota lapse, an outage, or a
-# missing binary downgrades the review instead of skipping it.
+# The engines are the seats of the role commit-msg-review, in order (see
+# "Engines" below); the next one runs only when the previous returned nothing
+# usable, so a quota lapse, an outage, or a missing binary downgrades the review
+# instead of skipping it.
 # Exit 2 blocks the commit and feeds the reasons back to the agent so it rewrites
 # the message; reviewer failures fail open so an API outage never bricks commits.
+# A skipped engine, and a review that no engine gave, show a note to the user
+# (systemMessage).
 set -u
 
 # Recursion guard: never re-enter if a review is active.
 [ "${COMMIT_MSG_REVIEW_ACTIVE:-}" = "1" ] && exit 0
 
-# Hooks inherit a non-interactive PATH; on Linux that omits ~/.local/bin.
-export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+# Hooks inherit a non-interactive PATH; on Linux that omits ~/.local/bin. The usual
+# install directories go last, so the PATH the hook got (core's bin/ first) keeps its order.
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
 
 payload=$(cat)
 # Read a dotted field of the hook payload; python3 is required by with-core.sh anyway.
@@ -30,6 +37,16 @@ cmd=$(field tool_input.command) || exit 0
 [ -n "$cmd" ] || exit 0
 cwd=$(field cwd)
 [ -n "$cwd" ] || cwd=$PWD
+repo=$cwd
+
+# Notes for the user, shown as one systemMessage when the hook exits 0.
+notes=""
+add_note() { notes="$notes${notes:+ }$1"; }
+finish() {
+  [ -n "$notes" ] && printf '%s' "commit-msg-review: $notes" |
+    python3 -c 'import json,sys; print(json.dumps({"systemMessage": sys.stdin.read()}))'
+  exit 0
+}
 
 # gh pr merge --squash: its subject and body become the commit on the base
 # branch, so they get the full review. Without --subject GitHub would record
@@ -143,10 +160,23 @@ print(d)
 PY
   repo=$(printf '%s' "$cmd" | python3 -c "$TARGET" "$cwd" 2>/dev/null) || repo=$cwd
   branch=$(git -C "$repo" symbolic-ref --short -q HEAD 2>/dev/null) || branch=""
-  case "$branch" in
-    ""|main|stage|prod|dev) ;;
-    *) exit 0 ;;
-  esac
+  if [ -n "$branch" ]; then
+    # The default, protected and integration names. A "none REASON" value, or an error
+    # line of the resolver, gives the reason when no name is found.
+    names=" "; reason=""
+    while IFS=$'\t' read -r key value; do
+      case "$key" in
+        default|protected|integration)
+          case "$value" in "none "*) reason=${value#none } ;; *) names="$names$value " ;; esac ;;
+        *) [ -z "$key" ] || reason="$key${value:+ $value}" ;;
+      esac
+    done <<< "$(starterkit-role --branches --repo "$repo" 2>&1)"
+    case "$names" in
+      *" $branch "*) ;;
+      *[![:space:]]*) exit 0 ;;
+      *) add_note "no branch rules for this repository (${reason:-starterkit-role gave no names}); every commit is reviewed. Set branches.default in starterkit.json, or set origin/HEAD." ;;
+    esac
+  fi
 fi
 
 # No message-flag prefilter: the message is parsed out of the command below
@@ -209,6 +239,8 @@ if not messages:
 sys.stdout.write("\n\n".join(m.strip("\n") for m in messages))
 PY
 
+BLOCKED="The whole Bash command was blocked, including any command chained before the commit (for example git add): run those again."
+
 read -r -d '' FORMAT <<'PY' || true
 import re, sys
 msg = sys.stdin.read().rstrip("\n")
@@ -228,15 +260,48 @@ if len(lines) > 1 and lines[1].strip():
 for number, line in enumerate(lines[1:], 2):
     if len(line) > 72 and not re.search(r"https?://", line):
         problems.append("line %d is %d characters; wrap the body at 72" % (number, len(line)))
-if re.search(r"(?im)^(co-authored-by:.*\b(claude|anthropic|gpt|openai|gemini|copilot)\b|claude-session:)", msg):
+if sys.argv[1] == "1" and re.search(r"(?im)^(co-authored-by:.*\b(claude|anthropic|gpt|openai|gemini|copilot)\b|claude-session:)", msg):
     problems.append("AI collaboration trailer")
 print("\n".join("- " + p for p in problems))
 PY
 
+# AI attribution: forbidden when the user's Claude Code settings turn commit attribution
+# off (attribution.commit "" or includeCoAuthoredBy false), as the owner's do; allowed
+# when Claude Code adds it, which is its default. Local, then project, then user settings:
+# the first file that sets either key decides.
+read -r -d '' ATTRIBUTION <<'PY' || true
+import json, os, sys
+project, home = sys.argv[1], sys.argv[2]
+for path in (os.path.join(project, ".claude", "settings.local.json"),
+             os.path.join(project, ".claude", "settings.json"),
+             os.path.join(home, "settings.json")):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        continue
+    if not isinstance(data, dict):
+        continue
+    commit = (data.get("attribution") or {}).get("commit") if isinstance(data.get("attribution"), dict) else None
+    if commit is not None:
+        print(1 if commit == "" else 0)
+        sys.exit(0)
+    if "includeCoAuthoredBy" in data:
+        print(1 if data["includeCoAuthoredBy"] is False else 0)
+        sys.exit(0)
+print(0)
+PY
+no_ai_trailer=$(python3 -c "$ATTRIBUTION" "${CLAUDE_PROJECT_DIR:-$repo}" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" 2>/dev/null) || no_ai_trailer=0
+if [ "$no_ai_trailer" = 1 ]; then
+  rule4="4. Mentions of AI collaboration (e.g., Claude-Session, Co-Authored-By AI) are strictly forbidden."
+else
+  rule4="4. AI attribution (a Co-Authored-By trailer, a \"Generated with\" line) is allowed; do not comment on it."
+fi
+
 judgement_rules="1. Subject: imperative mood (\"add\", not \"added\"/\"adds\"); starts lowercase except proper nouns, brands, and acronyms; identifiers, file paths, and code tokens keep literal casing.
 2. Body, if present: short, explaining what and why, not how. When the change took a default, a decision record belongs there: the choice, the alternative rejected, and what would reverse it. A violation is enumerating details the diff already shows (file lists, endpoint lists, env var wiring) or a body far longer than the change warrants (well over 150 words).
 3. Task references (e.g., Jira tickets, GitHub issues like GM-111) are optional but must be placed at the very end of the message on a new line.
-4. Mentions of AI collaboration (e.g., Claude-Session, Co-Authored-By AI) are strictly forbidden.
+$rule4
 5. The message must be in English, professional, and free of profanity."
 answer_format="Reply with exactly APPROVE or REJECT on the first line; if REJECT, list each violation on the following lines as a \"- R<n>: \" bullet, where <n> is the number of the rule above that the message breaks, then output a line that is exactly FIXED: followed by a corrected commit message (subject, plus body only if the original had one) that preserves the original intent and complies with every rule. Output nothing else."
 
@@ -246,11 +311,12 @@ else
   msg=$(printf '%s' "$cmd" | python3 -c "$EXTRACT" 2>/dev/null) || msg=""
 fi
 if [ -n "$msg" ]; then
-  format=$(printf '%s' "$msg" | python3 -c "$FORMAT" 2>/dev/null) || format=""
+  format=$(printf '%s' "$msg" | python3 -c "$FORMAT" "$no_ai_trailer" 2>/dev/null) || format=""
   if [ -n "$format" ]; then
     {
       echo "Commit message rejected by the format check (measured, not model-judged):"
       printf '%s\n' "$format"
+      echo "$BLOCKED"
     } >&2
     exit 2
   fi
@@ -274,40 +340,46 @@ else
   exit 0
 fi
 
-# Engine order: sol on the Codex plan, then opus on Claude Code. The first
-# usable verdict wins; opus runs only when sol returned nothing usable (quota,
-# capacity, outage, missing binary). No verdict from either fails open.
-# History: qwen3.7-flash (2026-09-20 to 10-08) was consistent but wrong; luna
-# contradicted itself under REJECT on about half of clean messages as the first
-# reviewer (10-08 to 10-10) and again as the g-pro fallback (10-15/16), so it
-# no longer reviews. g-pro left with agy on 2026-10-19 (gemini-3.1-pro was
-# withdrawn); sol replaced it. Only integration commits reach this point, so
-# the paid calls are few.
-# Budget: 45 + 60 = 105s, under the 150s hook timeout in settings.json.
-# Each engine can be repointed by env without editing this file. An alias that
-# does not resolve leaves its engine empty, and an empty engine is skipped.
-MODEL_ID="model-id"  # on PATH: the export above adds the directories that hold the link
-SOL_MODEL="${COMMIT_MSG_REVIEW_SOL_MODEL:-$("$MODEL_ID" sol 2>/dev/null)}"
-CLAUDE_MODEL="${COMMIT_MSG_REVIEW_CLAUDE_MODEL:-opus}"
+# Engines: the seats of the role commit-msg-review, in order (by default an
+# external medium advisor, then a Claude medium advisor). The first usable
+# verdict wins; the next seat runs only when the previous one returned nothing
+# usable (quota, capacity, outage, missing binary). No verdict fails open.
+# Budget: 45s for an external engine and 60s for claude, under the 150s hook
+# timeout in hooks.json.
+seats=$(starterkit-role commit-msg-review 2>&1)
 
-# macOS ships no timeout(1); perl's alarm survives exec and is on both hosts.
-bounded() { local secs=$1; shift; perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; }
-
-run_sol() {
-  [ -n "$SOL_MODEL" ] && command -v codex >/dev/null 2>&1 || return 1
-  local out; out=$(mktemp) || return 1
-  # stdin with no prompt argument is the whole prompt; -o keeps only the answer.
-  printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 45 \
-    codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
-    -m "$SOL_MODEL" -c model_reasoning_effort="low" -o "$out" >/dev/null 2>&1
-  cat "$out"; rm -f "$out"
+# bounded SECS CMD...: perl's alarm survives exec; macOS ships no timeout(1). Without
+# perl the hook timeout in hooks.json is the only bound.
+bounded() {
+  local secs=$1; shift
+  if command -v perl >/dev/null 2>&1; then perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; else "$@"; fi
 }
 
-# --setting-sources "" loads no user hooks, so the review cannot re-enter itself.
-run_claude() {
-  [ -n "$CLAUDE_MODEL" ] && command -v claude >/dev/null 2>&1 || return 1
-  printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 60 \
-    claude -p --model "$CLAUDE_MODEL" --effort medium --setting-sources "" --tools "" 2>/dev/null
+# run_engine MODEL LANE: the raw answer of one engine.
+run_engine() {
+  local model=$1 lane=$2 out
+  case "$lane" in
+    codex)
+      command -v codex >/dev/null 2>&1 || return 1
+      out=$(mktemp) || return 1
+      # stdin with no prompt argument is the whole prompt; -o keeps only the answer.
+      printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 45 \
+        codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
+        -m "$model" -c model_reasoning_effort="low" -o "$out" >/dev/null 2>&1
+      cat "$out"; rm -f "$out" ;;
+    claude)
+      command -v claude >/dev/null 2>&1 || return 1
+      # --setting-sources "" loads no user hooks, so the review cannot re-enter itself.
+      printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 60 \
+        claude -p --model "$model" --effort medium --setting-sources "" --tools "" 2>/dev/null ;;
+    openrouter)
+      command -v openrouter-cli >/dev/null 2>&1 || return 1
+      # A model without "/" is an openrouter-cli tier, not a model id.
+      case "$model" in */*) set -- -m "$model" ;; *) set -- -t "$model" ;; esac
+      printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 45 \
+        openrouter-cli --caller commit-msg-review "$@" 2>/dev/null ;;
+    *) return 1 ;;
+  esac
 }
 
 # What makes an engine "failed" is an unusable verdict, not a matched error
@@ -321,22 +393,38 @@ run_claude() {
 verdict=""
 word=""
 used=""
-for engine in sol claude; do
-  raw=$("run_$engine") || raw=""
-  [ -n "$raw" ] || continue
+while IFS=$'\t' read -r model lane alias; do
+  [ -n "$model" ] || continue
+  if [ "$model" = none ]; then
+    add_note "an engine was skipped: $lane."
+    continue
+  fi
+  case "$lane" in claude|codex|openrouter) ;; *)
+    add_note "starterkit-role gave no engine: $model $lane."
+    continue ;;
+  esac
+  raw=$(run_engine "$model" "$lane") || raw=""
+  if [ -z "$raw" ]; then
+    add_note "$alias ($lane) gave no answer."
+    continue
+  fi
   cleaned=$(printf '%s\n' "$raw" | awk '!/^[[:space:]]*```/' | awk 'p||NF{p=1; print}')
   first=$(printf '%s\n' "$cleaned" | tr -d '*`' | awk 'NF{print; exit}')
   candidate=$(printf '%s\n' "$first" | awk '{gsub(/[^A-Za-z]/, "", $1); print toupper($1)}')
   case "$candidate" in
-    APPROVE|REJECT) verdict="$cleaned"; word="$candidate"; used="$engine"; break ;;
+    APPROVE|REJECT) verdict="$cleaned"; word="$candidate"; used="$lane $model"; break ;;
   esac
-done
+  add_note "$alias ($lane) gave no usable verdict."
+done <<< "$seats"
 
 # No engine produced a verdict: fail open, an API outage must never brick commits.
-[ -n "$word" ] || exit 0
+if [ -z "$word" ]; then
+  add_note "no engine gave a verdict; the message was not reviewed."
+  finish
+fi
 
 case "$word" in
-  APPROVE) exit 0 ;;
+  APPROVE) finish ;;
   REJECT)
     violations=$(printf '%s\n' "$verdict" | awk 'NR>1 && /^\**FIXED\**:?/{exit} NR>1{print}')
     fixed=$(printf '%s\n' "$verdict" | awk 'f{print} /^\**FIXED\**:?/{sub(/^\**FIXED\**:?\**[[:space:]]*/, ""); if ($0!="") print; f=1}')
@@ -345,25 +433,21 @@ case "$word" in
     # REJECT-ish first line is a malformed reply, not a verdict: fail open.
     # A violation must name the rule it breaks; luna's false rejects named none.
     has_bullets=$(printf '%s\n' "$violations" | grep -cE '^[[:space:]]*- \**R[0-9]+' || true)
-    [ "$has_bullets" -eq 0 ] && exit 0
+    [ "$has_bullets" -eq 0 ] && finish
     # A REJECT whose own reasoning ends in APPROVE talked itself out of the
     # rejection (luna, 2026-10-10: "... no other violations. APPROVE.").
     # APPROVE must open the line or follow a sentence end, so "cannot APPROVE"
     # and "DISAPPROVE" still reject; only the text before FIXED: counts.
     if printf '%s\n' "$violations" | awk 'NF{last=$0} END{exit !(last ~ /(^|[.!?][[:space:]]+)[*]*APPROVE[.!]?[*]*[[:space:]]*$/)}'; then
-      exit 0
+      finish
     fi
     # A "correction" identical to the message is a REJECT that found nothing:
     # luna has answered "No clear violations found" under a REJECT header.
     if [ -n "${msg:-}" ] && [ "$(printf '%s' "$fixed" | tr -d '[:space:]')" = "$(printf '%s' "$msg" | tr -d '[:space:]')" ]; then
-      exit 0
+      finish
     fi
     {
-      case "$used" in
-        sol) label="codex $SOL_MODEL" ;;
-        *)   label="claude $CLAUDE_MODEL" ;;
-      esac
-      echo "Commit message rejected by AI review ($label). Violations:"
+      echo "Commit message rejected by AI review ($used). Violations:"
       printf '%s\n' "$violations"
       if [ -n "$fixed" ]; then
         echo ""
@@ -372,8 +456,10 @@ case "$word" in
         echo ""
         printf '%s\n' "$fixed"
       fi
+      echo "$BLOCKED"
+      [ -z "$notes" ] || echo "Note: $notes"
     } >&2
     exit 2
     ;;
-  *) exit 0 ;;
+  *) finish ;;
 esac
