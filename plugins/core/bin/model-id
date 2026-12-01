@@ -6,14 +6,14 @@
     model-id --list              every alias and its id
 
 Each tool keeps its exact ids in one file. skills/ai-codex/models.json has the GPT
-models, which the codex CLI runs. skills/ai-gemini/models.json has the Gemini models,
-which OpenRouter runs. skills/cli-openrouter/models.json has the other models, which
-only OpenRouter runs, as full OpenRouter ids.
+models, which run through codex. skills/ai-gemini/models.json has the Gemini models,
+which run through OpenRouter. skills/cli-openrouter/models.json has the other models,
+which run only through OpenRouter, as full OpenRouter ids.
 
-Hooks, scripts, skills and agents name a model by its alias and resolve it here. Thus a
-model upgrade changes one line in one skill. The script makes the OpenRouter id of a GPT
-model (openai/<id>) from the same entry and keeps no separate copy. An unknown alias
-gives exit status 2 and an empty stdout, so a caller can continue without the id.
+All other files (hooks, scripts, skills, agents) name a model by its alias and resolve
+it here. Thus a model upgrade changes one line in one skill. The OpenRouter id of a GPT
+model comes from the same entry (openai/<id>) and is not kept separately. An unknown
+alias gives exit status 2 and an empty stdout, so a caller can continue without the id.
 """
 import json
 import os

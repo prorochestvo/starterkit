@@ -235,7 +235,7 @@ def env_file_names(path):
 
 
 def lane_problem(lane, cache):
-    """Return None if the lane is available. If the lane is not available, return the reason."""
+    """None if the lane is available. If not, the reason."""
     if lane in cache:
         return cache[lane]
     problem = None

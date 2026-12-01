@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "description": "Shared agent tools. Skills: plan and backlog lifecycle (task-management), development workflow, git and GitHub rules, engineering contracts, instruction writing, skill tuning and incubation. Optional clients: Codex, Gemini, Claude, OpenRouter, Cloudflare. The plugin also contains the second-opinion review flow and the code-standards-auditor agent.",
+  "description": "Shared agent tools. Skills: plan and backlog lifecycle (task-management), development workflow, git and GitHub rules, engineering contracts, instruction writing, skill tuning and incubation. Optional clients: Codex, Gemini, Claude, OpenRouter, Cloudflare. Also the second-opinion review flow and the code-standards-auditor agent.",
   "author": {
     "name": "Seilbek"
   },

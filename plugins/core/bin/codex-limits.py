@@ -5,9 +5,8 @@ The script asks `codex app-server` through stdio JSON-RPC (account/rateLimits/re
 request is live. The session rollouts under ~/.codex/sessions hold only the value of the
 last non-ephemeral Codex turn, and that value can be days old.
 
-Without the codex CLI, the script prints one line that says the CLI is absent, and
-exits 0. There are no Codex limits to read, and a caller that matches "LIMIT REACHED"
-continues.
+Without the codex CLI, it prints one line that says so and exits 0. There are no Codex
+limits to read, and a caller that looks for "LIMIT REACHED" continues.
 """
 import datetime, json, shutil, subprocess, sys, time
 

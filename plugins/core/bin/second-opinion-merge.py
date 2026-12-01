@@ -216,7 +216,7 @@ def main():
             r["tokens"] if r["tokens"] else "-",
             "  transcribed" if r.get("normalized") else ""))
     # A reviewer that approves and also reports a P0 or P1 contradicts itself.
-    # Its verdict gets no weight, but its findings stay because they can be real.
+    # Its verdict gets no weight, but its findings can be real.
     for r in reviewer_rows:
         if r["verdict"] == "approve" and r["worst"] is not None and r["worst"] <= 1:
             print("  ! %s approved while reporting a %s — treat its verdict as unreliable."

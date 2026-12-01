@@ -9,8 +9,7 @@ Shared agent tools that the other starterkit plugins use:
 - the `code-standards-auditor` agent.
 
 `pipeline` and `core-hooks` declare `core` as a dependency. If you install one of them,
-`core` is installed too. If you disable or uninstall `core`, calls from `pipeline` and
-`core-hooks` to `core` fail.
+`core` is installed too. If you disable or uninstall `core`, their calls into `core` fail.
 
 ## Contents
 
@@ -100,7 +99,7 @@ Exit status:
   (OpenRouter).
 - Each of these runs only when a skill or a command calls it. The installation sends no
   data.
-- `cli-cloudflare` uses the Cloudflare account that owns its token.
+- `cli-cloudflare` acts on the Cloudflare account that owns its token.
 
 ## Keys
 
@@ -108,8 +107,7 @@ Do not store keys in the plugin: each version update replaces the plugin cache.
 `openrouter-cli` and `cli-cloudflare`'s `cf-token-run` take a key from a `..._COMMAND`
 variable when it is set, and otherwise from the key variable. A `..._COMMAND` value is a
 shell command that prints the key, for example a password manager or keychain lookup. If
-the command fails, the run stops. The tools read each variable from these places, in
-this order:
+the command fails, the run stops. They look for each variable in this order:
 
 1. the environment variable;
 2. `${XDG_CONFIG_HOME:-$HOME/.config}/<tool>/.env`;
