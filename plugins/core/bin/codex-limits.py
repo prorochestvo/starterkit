@@ -4,10 +4,17 @@
 Asks `codex app-server` over stdio JSON-RPC (account/rateLimits/read). That is a
 live request: the session rollouts under ~/.codex/sessions only hold the value
 from the last non-ephemeral Codex turn, which can be days old.
-"""
-import datetime, json, subprocess, sys, time
 
-proc = subprocess.Popen(["codex", "app-server"], stdin=subprocess.PIPE,
+Without the codex CLI it prints one line that says so and exits 0: there are no Codex
+limits to read, and a caller that looks for "LIMIT REACHED" goes on.
+"""
+import datetime, json, shutil, subprocess, sys, time
+
+codex = shutil.which("codex")
+if codex is None:
+    print("codex: not installed (codex not found on PATH); no Codex limits to read")
+    sys.exit(0)
+proc = subprocess.Popen([codex, "app-server"], stdin=subprocess.PIPE,
                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 
 
