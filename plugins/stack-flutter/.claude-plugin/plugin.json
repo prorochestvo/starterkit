@@ -1,7 +1,7 @@
 {
   "name": "stack-flutter",
   "description": "Flutter and Dart stack: project conventions (state management discipline, forbidden constructs, test structure, error contract).",
-  "version": "2026.001",
+  "version": "2026.002",
   "author": {
     "name": "Seilbek"
   }
