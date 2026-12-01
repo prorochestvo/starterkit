@@ -47,7 +47,7 @@ whether the design is correct.
   staging. The race detector reports only the races that execute. A run with no
   report does not prove that the code has no races. Design the code to be
   correct. Use the detector only to find the defects that the design missed.
-- `-race` needs CGO. See `stack-go:conventions` for the command settings.
+  `-race` needs CGO; see `stack-go:conventions` for the command settings.
 
 ## Cancellation & context
 
@@ -68,8 +68,8 @@ whether the design is correct.
 
 - **The sender closes the channel.** The receiver must not close it. A close
   tells all receivers that no more values come. A close does not release a
-  resource. It is not necessary to close a channel after the goroutines stop
-  reading it.
+  resource. It is not necessary to close a channel that the goroutines no
+  longer read.
 - Use an unbuffered channel by default. Set a buffer size only from a stated
   requirement. Examples: burst absorption, a rate mismatch between the sender
   and the receiver. If a buffer stops a deadlock, the buffer hides the deadlock
@@ -117,8 +117,8 @@ whether the design is correct.
 - `sync.Once`: Use it for lazy initialization.
 - `sync.WaitGroup`: Call `Add` before you start the goroutine. Call `Done` with
   `defer` inside the goroutine.
-- `atomic`: Use atomic operations only for counters and flags. If two atomic
-  values must stay consistent with each other, use a mutex.
+- `atomic`: Use it only for counters and flags. If two atomic values must stay
+  consistent with each other, use a mutex.
 - `sync.Map` is for a cache where most operations add entries and each
   goroutine uses a separate key set. The default is a `map` that a mutex
   protects.

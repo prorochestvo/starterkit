@@ -14,7 +14,7 @@ If the project runs scalafmt, scalafmt controls the layout. If config-style argu
 
 ## Expressions
 
-- Write a method body as one expression. If a `val` only names an intermediate value and the code uses it one time, inline it. Do not bind a result to a `val` only to return it. Exception: keep the `val` that moves an `if` or `match` from an argument list (see Calls and constructors).
+- Write a method body as one expression. If a `val` only names an intermediate value and the code uses it one time, inline it. Do not bind a result to a `val` only to return it. Exception: keep the `val` that moves an `if` or `match` out of an argument list (see Calls and constructors).
 - If a method branches on the value of one input, normalize the value one time. Then `match` on the normalized value. Do not write an `if`/`else` chain of `trim`/`equalsIgnoreCase` comparisons. Example:
   ```scala
   def label: String = status.trim.toLowerCase match {
@@ -38,7 +38,7 @@ If the project runs scalafmt, scalafmt controls the layout. If config-style argu
 
 ## Calls and constructors
 
-- Move `if`/`else` and `match` expressions from argument lists. Do not change the evaluation order, the evaluation frequency or the scope.
+- Move `if`/`else` and `match` expressions out of argument lists. Do not change the evaluation order, the evaluation frequency or the scope.
   - If the argument is strict and the move keeps the evaluation order, use a local `val`.
   - If the argument is by-name, use a local `def`. Call the `def` at the original argument position.
   - If a computation depends on a callback, keep the computation in the callback.

@@ -61,14 +61,14 @@ This is the order of the standard library. `bytes.Buffer`, `bufio.Reader` and
 
 The linter does not check two parts of the order. Check them in review:
 
-- Make sure that the methods in each block are in alphabetical order.
-- If a file holds two large objects, decide if you should split the file.
+- The methods in each block are in alphabetical order.
+- Decide if a file that holds two large objects should be split.
 
 ## Style essentials
 
 - Write idiomatic Go: early returns, short functions, meaningful names.
 - Where it is applicable, make `context.Context` the first parameter.
-- In a comment, explain the reason that the code does not show. Do not
+- In a comment, give the reason that is not clear from the code. Do not
   describe what the code shows.
 - Exception: a doc comment that a linter requires follows the Go convention,
   also when it repeats the name.
@@ -135,7 +135,8 @@ Rules for helpers:
 - Use `export_test.go` only to expose unexported symbols to an external
   `<pkg>_test` package. Do not put other code in it.
 - For helpers that more than one package uses, apply the deduplication rule.
-  Duplicate trivial helpers in each package. Centralize only a heavy fixture.
+  Duplicate trivial helpers in each package, and centralize only a heavy
+  fixture.
 
 ## Error-handling contract
 
@@ -172,7 +173,7 @@ user is a security decision about the content, not about the type.
 ## Build hygiene
 
 - Write binaries to `./build/` (`go build -o ./build/<name> ./cmd/<name>`).
-- Write scratch files to `./tmp/`. Write runtime logs to `./logs/`.
+- Write scratch files to `./tmp/` and runtime logs to `./logs/`.
 - Do not write binaries, scratch files or runtime logs to the repository root.
 - Migrations:
   - Only a dedicated migrator binary changes the schema.

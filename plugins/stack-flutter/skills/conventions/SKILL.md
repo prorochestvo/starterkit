@@ -14,17 +14,17 @@ The project `AGENTS.md` or `CLAUDE.md` overrides the rules in this skill. These 
 
 - Do not use `print` in production code. Use a logger. The `avoid_print` analyzer rule enforces this rule.
 - Use `dynamic` only at a decode boundary. Convert the value to a typed model immediately.
-- Unless the previous line proves that a value is not null, do not use `!` (null-bang) on that value.
+- Do not use `!` (null-bang) on a value unless the previous line proves that the value is not null.
 - After an `await`, check `mounted` before you use a `BuildContext`.
 - Do not call `setState` after dispose. Guard with `if (!mounted) return`.
-- Do not ignore an error silently. Do not write `try { ... } catch (_) {}` without a log call or an explanatory comment. The comment must explain why the empty catch is correct.
+- Do not ignore an error silently. Do not write `try { ... } catch (_) {}` without a log call or a comment that explains why the empty catch is correct.
 
 ## State management discipline
 
 - Use one state management approach in each app. The project `AGENTS.md` or `CLAUDE.md` names the approach (for example bloc, riverpod or provider).
 - Two approaches in one app cause silent duplicate updates and rebuilds that have no visible cause. Report a second approach as a finding.
 - You can use `setState` for local, view-only state. Manage app-level state only through the chosen approach.
-- Inject each state holder. Make each state holder testable. For BLoC, test the state holder with `bloc_test`. For Riverpod, test it with `ProviderContainer` overrides.
+- Inject each state holder and make it testable (BLoC: `bloc_test`; Riverpod: `ProviderContainer` overrides).
 
 ## Layering and dependencies
 
@@ -65,7 +65,7 @@ Coverage rules:
 ## Widget and async rules
 
 - Give each stable widget in a list an explicit key (`ValueKey` or `ObjectKey`). The key keeps the widget state when the list order changes or an item is inserted.
-- `await` each `Future`, or wrap it in `unawaited(...)` from `dart:async`. The `unawaited(...)` call shows that the code intentionally does not wait for the result.
+- `await` each `Future`, or wrap it in `unawaited(...)` from `dart:async`. The `unawaited(...)` call shows that the code does not wait for the result on purpose.
 - Prefer `mocktail` to `mockito`. `mocktail` needs no code generation and works with null safety.
 - `flutter analyze` must report zero issues before review.
 
