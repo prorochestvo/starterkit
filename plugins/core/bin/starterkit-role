@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""starterkit-role - resolve a starterkit role to a model and a lane.
+
+    starterkit-role ROLE                   the model of each seat of ROLE
+    starterkit-role --list                 every role and the model of each seat
+    starterkit-role --branches [KEY]       the branch names (default, protected, integration)
+    starterkit-role --hook-disabled NAME   exit 0 when hooks.disabled names the hook
+
+The user configuration is ${CLAUDE_CONFIG_DIR:-~/.claude}/starterkit.json. Keys in the
+file replace the shipped defaults below: one tier, one role, or one branch key at a time.
+A project file <repository>/.claude/starterkit.json can set "branches" only.
+
+Output, one line per seat, fields separated by a tab:
+    MODEL  LANE  ALIAS    a seat that resolved; MODEL is the value for the lane's CLI
+                          (claude: the alias; codex and openrouter: the model-id id when
+                          model-id knows the alias, else the alias unchanged)
+    none   REASON         a seat with no available entry
+--list puts the role name before each line. --branches prints "KEY<tab>NAMES" lines
+(names separated by spaces); --branches KEY prints the names one per line.
+
+Exit status: 0 every seat resolved (or the branch key resolved); 1 at least one seat is
+"none" (or the branch key is "none", or the hook is not disabled); 2 usage error, unknown
+role, or an invalid configuration file.
+
+Availability: an entry is available when its lane's CLI is found on PATH and the lane has
+a credential. The check never runs a key command and never keeps or prints a key:
+    claude      the claude CLI
+    codex       the codex CLI, and ${CODEX_HOME:-~/.codex}/auth.json or CODEX_API_KEY
+    openrouter  the openrouter-cli CLI, and AI_OPENROUTER_KEY or AI_OPENROUTER_KEY_COMMAND
+                in the environment or in a .env file that openrouter-cli reads
+"""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+TIERS = ("high", "medium", "low")
+KINDS = ("advisor", "implementer")
+LANES = ("claude", "codex", "openrouter")
+EXTERNAL = ["codex", "openrouter"]
+BRANCH_KEYS = ("default", "protected", "integration")
+OPENROUTER_KEY_VARS = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND")
+
+BIN = Path(__file__).resolve().parent
+
+
+def entry(model, lane, *kinds):
+    return {"model": model, "lane": lane, "kinds": list(kinds)}
+
+
+def seat(tier, kind, lane=None):
+    out = {"tier": tier, "kind": kind}
+    if lane is not None:
+        out["lane"] = lane
+    return out
+
+
+# Shipped default: Claude lanes only. high is opus, because not every Claude Code
+# account can use fable.
+DEFAULT_TIERS = {
+    "high": [entry("opus", "claude", "advisor", "implementer")],
+    "medium": [entry("opus", "claude", "advisor", "implementer")],
+    "low": [entry("haiku", "claude", "advisor", "implementer")],
+}
+
+# A role is one seat or a list of seats. Each seat takes the first available entry of its
+# tier with its kind (and lane, and model, when the seat sets them) that an earlier seat
+# of the same role did not take.
+DEFAULT_ROLES = {
+    "plan-review": seat("high", "advisor"),
+    "plan-review-external": seat("medium", "advisor", EXTERNAL),
+    "code-review": seat("medium", "advisor", "claude"),
+    "code-review-external": seat("medium", "advisor", EXTERNAL),
+    "second-opinion": seat("medium", "advisor", EXTERNAL),
+    "blocking-decision": seat("medium", "advisor", EXTERNAL),
+    "implementer": seat("low", "implementer"),
+    "implementer-fallback": seat("low", "implementer", "claude"),
+    "tie-break": [seat("high", "advisor", "openrouter")] * 2,
+    "tie-break-3": [seat("high", "advisor", "openrouter")] * 3,
+    "tie-break-4": [seat("high", "advisor", "openrouter")] * 4 + [seat("high", "advisor", "claude")],
+    "normalizer": seat("low", "implementer", "openrouter"),
+    "quorum-voter": [seat("high", "advisor", "claude"), seat("medium", "advisor", "codex")],
+    "quorum-stand-in": seat("medium", "advisor", "openrouter"),
+    "quorum-escalation": seat("medium", "advisor", "codex"),
+    "backlog-gate": [seat("medium", "advisor", "codex"), seat("medium", "advisor", "claude")],
+    "backlog-gate-decider": seat("high", "advisor", "claude"),
+    "backlog-assess": seat("low", "advisor"),
+    "backlog-assess-escalation": seat("medium", "advisor"),
+    "commit-msg-review": [seat("medium", "advisor", EXTERNAL), seat("medium", "advisor", "claude")],
+    "drafting": seat("low", "implementer"),
+    "drafting-review": [seat("medium", "advisor", "claude"), seat("high", "advisor", "claude"),
+                        seat("medium", "advisor", EXTERNAL)],
+    "doc-review": [seat("medium", "advisor", "claude"), seat("high", "advisor", "claude"),
+                   seat("medium", "advisor", EXTERNAL)],
+    "orchestrator": seat("medium", "advisor", "claude"),
+    "utility": seat("medium", "advisor", "claude"),
+}
+
+
+class ConfigError(Exception):
+    pass
+
+
+def config_home():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def read_json(path):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise ConfigError("cannot read %s: %s" % (path, error))
+    try:
+        data = json.loads(text)
+    except ValueError as error:
+        raise ConfigError("%s: invalid JSON: %s" % (path, error))
+    if not isinstance(data, dict):
+        raise ConfigError("%s: the top level must be an object" % path)
+    return data
+
+
+def string_list(value, where):
+    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+        raise ConfigError("%s must be a list of names" % where)
+    return value
+
+
+def check_entry(item, where):
+    if not isinstance(item, dict) or set(item) - {"model", "lane", "kinds"}:
+        raise ConfigError("%s must be an object with model, lane and kinds" % where)
+    if not isinstance(item.get("model"), str) or not item["model"]:
+        raise ConfigError("%s.model must be a model name" % where)
+    if item.get("lane") not in LANES:
+        raise ConfigError("%s.lane must be one of %s" % (where, ", ".join(LANES)))
+    kinds = string_list(item.get("kinds"), where + ".kinds")
+    if not kinds or set(kinds) - set(KINDS):
+        raise ConfigError("%s.kinds must be a non-empty subset of %s" % (where, ", ".join(KINDS)))
+
+
+def check_seat(item, where):
+    if not isinstance(item, dict) or set(item) - {"tier", "kind", "lane", "model"}:
+        raise ConfigError("%s must be an object with tier, kind and optional lane and model" % where)
+    if item.get("tier") not in TIERS:
+        raise ConfigError("%s.tier must be one of %s" % (where, ", ".join(TIERS)))
+    if item.get("kind") not in KINDS:
+        raise ConfigError("%s.kind must be one of %s" % (where, ", ".join(KINDS)))
+    lane = item.get("lane")
+    if lane is not None:
+        lanes = [lane] if isinstance(lane, str) else string_list(lane, where + ".lane")
+        if not lanes or set(lanes) - set(LANES):
+            raise ConfigError("%s.lane must name lanes from %s" % (where, ", ".join(LANES)))
+    if "model" in item and (not isinstance(item["model"], str) or not item["model"]):
+        raise ConfigError("%s.model must be a model name" % where)
+
+
+def check_branches(value, where):
+    if not isinstance(value, dict) or set(value) - set(BRANCH_KEYS):
+        raise ConfigError("%s must be an object with keys from %s" % (where, ", ".join(BRANCH_KEYS)))
+    if "default" in value and (not isinstance(value["default"], str) or not value["default"]):
+        raise ConfigError("%s.default must be a branch name" % where)
+    for key in ("protected", "integration"):
+        if key in value:
+            string_list(value[key], "%s.%s" % (where, key))
+
+
+def check_user(data, path):
+    unknown = set(data) - {"tiers", "roles", "hooks", "branches"}
+    if unknown:
+        raise ConfigError("%s: unknown keys: %s" % (path, ", ".join(sorted(unknown))))
+    tiers = data.get("tiers", {})
+    if not isinstance(tiers, dict) or set(tiers) - set(TIERS):
+        raise ConfigError("%s: tiers must be an object with keys from %s" % (path, ", ".join(TIERS)))
+    for name, items in tiers.items():
+        if not isinstance(items, list):
+            raise ConfigError("%s: tiers.%s must be a list" % (path, name))
+        for index, item in enumerate(items):
+            check_entry(item, "%s: tiers.%s[%d]" % (path, name, index))
+    roles = data.get("roles", {})
+    if not isinstance(roles, dict):
+        raise ConfigError("%s: roles must be an object" % path)
+    for name, value in roles.items():
+        seats = value if isinstance(value, list) else [value]
+        if not seats:
+            raise ConfigError("%s: roles.%s has no seat" % (path, name))
+        for index, item in enumerate(seats):
+            check_seat(item, "%s: roles.%s[%d]" % (path, name, index))
+    hooks = data.get("hooks", {})
+    if not isinstance(hooks, dict) or set(hooks) - {"disabled"}:
+        raise ConfigError("%s: hooks must be an object with the key disabled" % path)
+    string_list(hooks.get("disabled", []), "%s: hooks.disabled" % path)
+    check_branches(data.get("branches", {}), "%s: branches" % path)
+
+
+def load_config():
+    path = config_home() / "starterkit.json"
+    data = read_json(path) or {}
+    check_user(data, path)
+    tiers = dict(DEFAULT_TIERS, **data.get("tiers", {}))
+    roles = dict(DEFAULT_ROLES, **data.get("roles", {}))
+    disabled = data.get("hooks", {}).get("disabled", [])
+    return tiers, roles, disabled, data.get("branches", {})
+
+
+# Availability -----------------------------------------------------------------------
+
+
+def openrouter_env_files():
+    """The .env files openrouter-cli reads, in its order."""
+    xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return [Path(xdg) / "cli-openrouter" / ".env", BIN.parent / "skills" / "cli-openrouter" / ".env"]
+
+
+def env_file_names(path):
+    """Names that the .env file sets to a non-empty value. Values are not kept."""
+    names = set()
+    try:
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if line.startswith("export "):
+                    line = line[7:]
+                name, sep, value = line.partition("=")
+                if sep and value.strip().strip("'\""):
+                    names.add(name.strip())
+    except (OSError, UnicodeDecodeError):
+        pass
+    return names
+
+
+def lane_problem(lane, cache):
+    """None when the lane is available, else the reason."""
+    if lane in cache:
+        return cache[lane]
+    problem = None
+    cli = {"claude": "claude", "codex": "codex", "openrouter": "openrouter-cli"}[lane]
+    if shutil.which(cli) is None:
+        problem = "%s not found on PATH" % cli
+    elif lane == "codex":
+        auth = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json"
+        if not auth.is_file() and not os.environ.get("CODEX_API_KEY"):
+            problem = "codex has no credential (%s or CODEX_API_KEY)" % auth
+    elif lane == "openrouter":
+        found = any(os.environ.get(name) for name in OPENROUTER_KEY_VARS)
+        for path in openrouter_env_files():
+            if found:
+                break
+            found = bool(env_file_names(path) & set(OPENROUTER_KEY_VARS))
+        if not found:
+            problem = "openrouter-cli has no key (%s or %s)" % OPENROUTER_KEY_VARS
+    cache[lane] = problem
+    return problem
+
+
+def model_ids():
+    """model-id's alias table: alias -> (id, OpenRouter vendor prefix)."""
+    path = BIN / "model-id"
+    try:
+        loader = importlib.machinery.SourceFileLoader("model_id", str(path))
+        module = importlib.util.module_from_spec(importlib.util.spec_from_loader("model_id", loader))
+        loader.exec_module(module)
+        return module.load()
+    except (OSError, ImportError, SyntaxError):
+        return {}
+
+
+def lane_model(alias, lane, ids):
+    if lane == "claude" or alias not in ids:
+        return alias
+    model, vendor = ids[alias]
+    return vendor + model if lane == "openrouter" else model
+
+
+# Resolution ---------------------------------------------------------------------------
+
+
+def seat_label(item):
+    lane = item.get("lane")
+    text = "%s %s" % (item["tier"], item["kind"])
+    if lane:
+        text += " on " + ("|".join(lane) if isinstance(lane, list) else lane)
+    if item.get("model"):
+        text += " model " + item["model"]
+    return text
+
+
+def resolve(role, tiers, roles, cache, ids):
+    """One result per seat: ("ok", model, lane, alias) or ("none", reason)."""
+    value = roles[role]
+    seats = value if isinstance(value, list) else [value]
+    taken = set()
+    results = []
+    for item in seats:
+        lanes = item.get("lane")
+        if isinstance(lanes, str):
+            lanes = [lanes]
+        skipped = []
+        chosen = None
+        for candidate in tiers.get(item["tier"], []):
+            if item["kind"] not in candidate["kinds"]:
+                continue
+            if lanes and candidate["lane"] not in lanes:
+                continue
+            if item.get("model") and candidate["model"] != item["model"]:
+                continue
+            key = (candidate["model"], candidate["lane"])
+            if key in taken:
+                skipped.append("%s/%s: taken by an earlier seat" % key)
+                continue
+            problem = lane_problem(candidate["lane"], cache)
+            if problem:
+                skipped.append("%s/%s: %s" % (candidate["model"], candidate["lane"], problem))
+                continue
+            chosen = candidate
+            break
+        if chosen is None:
+            reason = "no available entry for %s" % seat_label(item)
+            if skipped:
+                reason += " (" + "; ".join(skipped) + ")"
+            results.append(("none", reason))
+            continue
+        taken.add((chosen["model"], chosen["lane"]))
+        results.append(("ok", lane_model(chosen["model"], chosen["lane"], ids), chosen["lane"],
+                        chosen["model"]))
+    return results
+
+
+def result_line(result):
+    return "none\t" + result[1] if result[0] == "none" else "\t".join(result[1:])
+
+
+# Branches -----------------------------------------------------------------------------
+
+
+def git(repo, *args):
+    exe = shutil.which("git")
+    if exe is None:
+        return None
+    try:
+        out = subprocess.run([exe, "-C", str(repo)] + list(args), capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def branches(user, repo):
+    """KEY -> list of names, or KEY -> None with the reason in a second dict."""
+    top = git(repo, "rev-parse", "--show-toplevel")
+    merged = dict(user)
+    if top:
+        project_path = Path(top) / ".claude" / "starterkit.json"
+        project = read_json(project_path) or {}
+        unknown = set(project) - {"branches"}
+        if unknown:
+            raise ConfigError("%s: a project file can set branches only (found %s)"
+                              % (project_path, ", ".join(sorted(unknown))))
+        check_branches(project.get("branches", {}), "%s: branches" % project_path)
+        merged.update(project.get("branches", {}))
+    reasons = {}
+    default = merged.get("default")
+    if default is None and top:
+        head = git(top, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+        if head and head.startswith("origin/"):
+            default = head[len("origin/"):]
+    if default is None:
+        reasons["default"] = "no branches.default in the config and no origin/HEAD in %s" % (top or repo)
+    out = {"default": [default] if default else None,
+           "protected": merged.get("protected", [default] if default else []),
+           "integration": merged.get("integration", [])}
+    return out, reasons
+
+
+# Main ---------------------------------------------------------------------------------
+
+
+USAGE = ("usage: starterkit-role ROLE | --list | --branches [KEY] [--repo DIR]"
+         " | --hook-disabled NAME\n")
+
+
+def main(argv):
+    args = argv[1:]
+    try:
+        tiers, roles, disabled, user_branches = load_config()
+        if args and args[0] == "--branches":
+            rest = args[1:]
+            repo = Path.cwd()
+            if "--repo" in rest:
+                at = rest.index("--repo")
+                if at + 1 >= len(rest):
+                    sys.stderr.write(USAGE)
+                    return 2
+                repo, rest = Path(rest[at + 1]), rest[:at] + rest[at + 2:]
+            if len(rest) > 1 or (rest and rest[0] not in BRANCH_KEYS):
+                sys.stderr.write(USAGE)
+                return 2
+            values, reasons = branches(user_branches, repo)
+            if rest:
+                key = rest[0]
+                if values[key] is None:
+                    print("none\t" + reasons[key])
+                    return 1
+                for name in values[key]:
+                    print(name)
+                return 0
+            for key in BRANCH_KEYS:
+                print("%s\t%s" % (key, "none " + reasons[key] if values[key] is None else " ".join(values[key])))
+            return 1 if reasons else 0
+    except ConfigError as error:
+        sys.stderr.write("starterkit-role: %s\n" % error)
+        return 2
+    if len(args) == 2 and args[0] == "--hook-disabled":
+        stem = Path(args[1]).stem
+        return 0 if any(Path(name).stem == stem for name in disabled) else 1
+    cache = {}
+    ids = model_ids()
+    if args == ["--list"]:
+        missing = False
+        for role in sorted(roles):
+            for result in resolve(role, tiers, roles, cache, ids):
+                missing = missing or result[0] == "none"
+                print(role + "\t" + result_line(result))
+        return 1 if missing else 0
+    if len(args) != 1 or args[0].startswith("-"):
+        sys.stderr.write(USAGE)
+        return 2
+    role = args[0]
+    if role not in roles:
+        sys.stderr.write("starterkit-role: unknown role %r (known: %s)\n" % (role, ", ".join(sorted(roles))))
+        return 2
+    results = resolve(role, tiers, roles, cache, ids)
+    for result in results:
+        print(result_line(result))
+    return 1 if any(result[0] == "none" for result in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
