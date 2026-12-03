@@ -136,7 +136,12 @@ class ClaudeCallTest(unittest.TestCase):
         out, err = self.run_call(["-m", "haiku", "-e", "low"], key_command="echo " + KEY,
                                  response=answer("", stop="max_tokens"))
         self.assert_subscription(out, err)
-        self.assertIn("empty answer, stop max_tokens", err)
+        self.assertIn("incomplete answer, stop max_tokens", err)
+
+    def test_cut_answer_uses_the_subscription(self):
+        out, err = self.run_call(["-m", "haiku", "-e", "low"], key_command="echo " + KEY,
+                                 response=answer("partial verdict", stop="max_tokens"))
+        self.assert_subscription(out, err)
 
     def test_success_prints_the_api_text(self):
         out, err = self.run_call(["-m", "haiku", "-e", "low"], key_command="echo " + KEY, response=answer("ok"))

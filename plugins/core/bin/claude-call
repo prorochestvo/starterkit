@@ -13,7 +13,7 @@ Routes:
                 subscription plans include monthly API credits that pay for this route.
   subscription  `claude -p` with the Claude Code login. It is used when the variable is
                 unset or empty, and when the api route fails for any reason (the key
-                command fails, an HTTP error, a timeout, a network error, an empty answer).
+                command fails, an HTTP error, a timeout, a network error, an empty or cut answer).
                 When the api route was tried, ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN
                 are removed from its environment, so it uses the subscription and not an
                 API key. When the variable is unset, it is the plain `claude -p` call.
@@ -69,7 +69,8 @@ def api_model(alias):
 
 
 def api_key(command, timeout):
-    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=timeout)
+    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, encoding="utf-8", timeout=timeout)
     if result.returncode != 0:
         raise Fallback("%s exited %d" % (KEY_COMMAND_VAR, result.returncode))
     if not result.stdout.strip():
@@ -102,8 +103,8 @@ def call_api(command, model, effort, system, max_tokens, prompt, timeout):
     except urllib.error.HTTPError as error:
         raise Fallback("HTTP %d" % error.code) from None
     text = "".join(c.get("text", "") for c in data.get("content", []) if c.get("type") == "text")
-    if not text.strip():
-        raise Fallback("empty answer, stop %s" % data.get("stop_reason"))
+    if not text.strip() or data.get("stop_reason") == "max_tokens":
+        raise Fallback("incomplete answer, stop %s" % data.get("stop_reason"))
     usage = data.get("usage", {})
     row = [datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), model,
            usage.get("input_tokens", 0), usage.get("cache_read_input_tokens", 0),
