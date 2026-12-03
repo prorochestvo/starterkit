@@ -26,8 +26,11 @@ printf '%s\n\n%s' 'QUESTION' "CONTEXT" | claude-call -m opus -e medium 2>/dev/nu
   shell command prints and the call goes to the Anthropic Messages API. Some
   subscription plans include monthly API credits that pay for these calls; a
   `claude -p` call does not use them. When the variable is unset or empty, or
-  the API call fails for any reason, the call goes to `claude -p` on the
-  Claude subscription, without `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`.
+  the API call fails for any reason, the call goes to `claude -p`. After an
+  API failure, `claude -p` runs without `ANTHROPIC_API_KEY` and
+  `ANTHROPIC_AUTH_TOKEN`, so it uses the Claude subscription.
+- `--api-timeout SECS` (default 900) limits the API route. A caller with a
+  deadline sets about half of it, so `claude -p` has time to answer.
 - stderr gets one line for each route used. API token usage is appended to
   `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/runtime-state/claude-call/usage.tsv`.
 - To use the API credits, set the variable in the `env` of

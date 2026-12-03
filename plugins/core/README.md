@@ -117,5 +117,6 @@ Each skill's `env.example` names the variables and the exact `<tool>` directory.
 example from the `env` of `~/.claude/settings.json`. The value is a shell command that
 prints an Anthropic API key. With it, single-turn calls of the kit use the Messages API
 first, which spends API credits and not the Claude subscription quota. If the variable is
-unset or empty, or the API call fails for any reason, the call uses `claude -p` on the
-subscription. The `ai-claude` skill lists the options.
+unset or empty, the call is the plain `claude -p` call. If the API call fails for any
+reason, the call uses `claude -p` without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`,
+so it uses the subscription. The `ai-claude` skill lists the options.

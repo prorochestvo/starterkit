@@ -369,7 +369,7 @@ run_engine() {
       # claude-call uses the API credits first, then claude -p. Its claude -p loads no
       # user hooks (--setting-sources ""), so the review cannot start this hook again.
       printf '%s' "$prompt" | COMMIT_MSG_REVIEW_ACTIVE=1 bounded 60 \
-        claude-call -m "$model" -e medium 2>/dev/null ;;
+        claude-call -m "$model" -e medium --api-timeout 30 2>/dev/null ;;
     openrouter)
       command -v openrouter-cli >/dev/null 2>&1 || return 1
       # A model without "/" is an openrouter-cli tier, not a model id.

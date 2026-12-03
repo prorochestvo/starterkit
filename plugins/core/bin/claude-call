@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """claude-call - one headless Claude call that spends Anthropic API credits before the subscription.
 
-    claude-call [-m MODEL] [-e EFFORT] [-s SYSTEM_FILE] [--max-tokens N] < PROMPT
+    claude-call [-m MODEL] [-e EFFORT] [-s SYSTEM_FILE] [--max-tokens N] [--api-timeout SECS] < PROMPT
 
 Reads the prompt from stdin and prints the answer text on stdout. Use it for single-turn
 calls that have all their material in the prompt (reviews, verdicts, tie-breaks): the
@@ -14,8 +14,13 @@ Routes:
   subscription  `claude -p` with the Claude Code login. It is used when the variable is
                 unset or empty, and when the api route fails for any reason (the key
                 command fails, an HTTP error, a timeout, a network error, an empty answer).
-                ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN are removed from its
-                environment, so it uses the subscription and not an API key.
+                When the api route was tried, ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN
+                are removed from its environment, so it uses the subscription and not an
+                API key. When the variable is unset, it is the plain `claude -p` call.
+
+--api-timeout SECS (default 900) limits the api route: the key command and the request
+together. A caller with a deadline sets it to about half of the deadline, so the
+subscription route has time to answer.
 
 MODEL is a model-id alias (fable, opus, sonnet, haiku) or a full claude-* id; default
 opus. EFFORT is low, medium, high or max; without it, each route uses the model default.
@@ -37,6 +42,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -62,8 +68,8 @@ def api_model(alias):
     return module.load().get(alias, (alias, None))[0]
 
 
-def api_key(command):
-    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=120)
+def api_key(command, timeout):
+    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=timeout)
     if result.returncode != 0:
         raise Fallback("%s exited %d" % (KEY_COMMAND_VAR, result.returncode))
     if not result.stdout.strip():
@@ -71,7 +77,8 @@ def api_key(command):
     return result.stdout.strip()
 
 
-def call_api(command, model, effort, system, max_tokens, prompt):
+def call_api(command, model, effort, system, max_tokens, prompt, timeout):
+    deadline = time.monotonic() + timeout
     body = {
         "model": model,
         "max_tokens": max_tokens,
@@ -85,9 +92,12 @@ def call_api(command, model, effort, system, max_tokens, prompt):
     request = urllib.request.Request(
         API_URL, data=json.dumps(body).encode("utf-8"),
         headers={"anthropic-version": "2023-06-01", "content-type": "application/json"})
-    request.add_unredirected_header("x-api-key", api_key(command))
+    request.add_unredirected_header("x-api-key", api_key(command, timeout))
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise Fallback("api timeout")
     try:
-        with urllib.request.urlopen(request, timeout=900) as response:
+        with urllib.request.urlopen(request, timeout=left) as response:
             data = json.load(response)
     except urllib.error.HTTPError as error:
         raise Fallback("HTTP %d" % error.code) from None
@@ -109,14 +119,14 @@ def call_api(command, model, effort, system, max_tokens, prompt):
     return text
 
 
-def call_subscription(model, effort, system, prompt):
+def call_subscription(model, effort, system, prompt, strip_key):
     command = [shutil.which("claude") or "claude", "-p", "--model", model]
     if effort:
         command += ["--effort", effort]
     command += ["--setting-sources", "", "--tools", ""]
     if system:
         command += ["--system-prompt", system]
-    env = {k: v for k, v in os.environ.items() if k not in STRIPPED}
+    env = {k: v for k, v in os.environ.items() if not (strip_key and k in STRIPPED)}
     try:
         child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE, encoding="utf-8", env=env)
@@ -144,24 +154,26 @@ def main():
     parser.add_argument("-e", "--effort", choices=("low", "medium", "high", "max"))
     parser.add_argument("-s", "--system-file")
     parser.add_argument("--max-tokens", type=int, default=32000)
+    parser.add_argument("--api-timeout", type=float, default=900)
     args = parser.parse_args()
     for name in ("SIGTERM", "SIGALRM", "SIGHUP"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), stop)
     system = Path(args.system_file).read_text(encoding="utf-8") if args.system_file else None
-    prompt = sys.stdin.buffer.read().decode("utf-8")
+    prompt = sys.stdin.buffer.read().decode("utf-8", errors="replace")
     if not prompt.strip():
         sys.exit("claude-call: empty prompt on stdin")
     command = os.environ.get(KEY_COMMAND_VAR)
     text = None
     if command:
         try:
-            text = call_api(command, api_model(args.model), args.effort, system, args.max_tokens, prompt)
+            text = call_api(command, api_model(args.model), args.effort, system, args.max_tokens, prompt,
+                            args.api_timeout)
         except Exception as reason:  # noqa: BLE001 - any api failure goes to the subscription
             detail = reason if isinstance(reason, Fallback) else type(reason).__name__
             print("claude-call: api route failed (%s); using the subscription" % detail, file=sys.stderr)
     if text is None:
-        text = call_subscription(args.model, args.effort, system, prompt)
+        text = call_subscription(args.model, args.effort, system, prompt, strip_key=bool(command))
     sys.stdout.buffer.write((text if text.endswith("\n") else text + "\n").encode("utf-8"))
 
 

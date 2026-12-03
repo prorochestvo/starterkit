@@ -140,7 +140,8 @@ ask() {
   local model="$1" lane="$2" effort="$3" secs="$4" out rc
   case "$lane" in
     claude)
-      bounded "$secs" claude-call -m "$model" ${effort:+-e "$effort"} ;;
+      # Half of the deadline for the API route leaves the other half to claude -p.
+      bounded "$secs" claude-call -m "$model" ${effort:+-e "$effort"} --api-timeout "$((secs / 2))" ;;
     codex)
       out="$(mktemp)" || return 1
       bounded "$secs" codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \

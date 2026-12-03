@@ -92,18 +92,18 @@ class ClaudeCallTest(unittest.TestCase):
     def calls(self):
         return self.log.read_text().splitlines() if self.log.exists() else []
 
-    def assert_subscription(self, out, err):
+    def assert_subscription(self, out, err, api_key="unset"):
         self.assertEqual(out, "subscription answer\n")
         self.assertIn("route subscription", err)
         self.assertNotIn(KEY, err)
         calls = self.calls()
         self.assertEqual(len(calls), 1, calls)
         self.assertTrue(calls[0].startswith("-p --model haiku --effort low --setting-sources  --tools "), calls)
-        self.assertTrue(calls[0].endswith("|api-key=unset"), calls)
+        self.assertTrue(calls[0].endswith("|api-key=" + api_key), calls)
 
     def test_unset_key_command_uses_the_subscription_quietly(self):
         out, err = self.run_call(["-m", "haiku", "-e", "low"])
-        self.assert_subscription(out, err)
+        self.assert_subscription(out, err, api_key="must-not-reach-claude")
         self.assertEqual(self.requests, [])
         self.assertNotIn("failed", err)
 
@@ -125,6 +125,12 @@ class ClaudeCallTest(unittest.TestCase):
                                  response=urllib.error.URLError("unreachable"))
         self.assert_subscription(out, err)
         self.assertIn("URLError", err)
+
+    def test_slow_key_command_uses_the_subscription_within_the_api_timeout(self):
+        out, err = self.run_call(["-m", "haiku", "-e", "low", "--api-timeout", "1"], key_command="sleep 5")
+        self.assert_subscription(out, err)
+        self.assertIn("TimeoutExpired", err)
+        self.assertEqual(self.requests, [])
 
     def test_empty_answer_uses_the_subscription(self):
         out, err = self.run_call(["-m", "haiku", "-e", "low"], key_command="echo " + KEY,

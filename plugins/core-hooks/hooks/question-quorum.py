@@ -24,7 +24,7 @@ Consensus needs a minimum of two counted voices. If fewer than two voices are
 available (for example only the claude lane), the hook calls no model. The question
 goes to the user with a note (systemMessage). A note names each skipped seat.
 """
-import concurrent.futures, importlib.machinery, importlib.util, json, os, re, shutil, subprocess, sys, time
+import concurrent.futures, importlib.machinery, importlib.util, json, os, re, shutil, signal, subprocess, sys, time
 
 # A hook gets a non-interactive PATH, which can omit the usual install directories.
 # They go after the inherited PATH, so its order (core's bin/ first) stays.
@@ -85,12 +85,19 @@ def env_with_guards():
 
 
 def _run(argv, timeout, stdin=None):
+    # A new session lets a timeout kill the whole group: claude-call and its claude -p child.
     try:
-        r = subprocess.run(argv, input=stdin, capture_output=True, text=True,
-                           timeout=timeout, env=env_with_guards())
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             text=True, env=env_with_guards(), start_new_session=True)
+    except OSError:
         return None
-    return r.stdout.strip() if r.returncode == 0 else None
+    try:
+        out, _ = p.communicate(stdin, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        return None
+    return out.strip() if p.returncode == 0 else None
 
 
 class Voice:
@@ -103,7 +110,9 @@ class Voice:
     def ask(self, block, timeout):
         prompt = PROMPT + block
         if self.lane == "claude":
-            return _run(["claude-call", "-m", self.model], timeout, stdin=prompt)
+            # Half of the deadline for the API route leaves the other half to claude -p.
+            return _run(["claude-call", "-m", self.model, "--api-timeout", str(max(1, int(timeout / 2)))],
+                        timeout, stdin=prompt)
         if self.lane == "codex":
             # codex prints a full transcript; the answer is at the end
             effort = ["-c", 'model_reasoning_effort="%s"' % self.effort] if self.effort else []
