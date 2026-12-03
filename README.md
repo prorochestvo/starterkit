@@ -32,6 +32,17 @@ context until they are relevant.
 
 The steps work on Linux and macOS. On Windows, run them in WSL.
 
+**Install with an agent.** Start `claude` in any directory and say: "Clone
+https://github.com/prorochestvo/starterkit to ~/starterkit and install it by its README".
+The agent does steps 2 to 4 and 7. Agent, when you do this install:
+
+- Run the commands of steps 2, 3 and 4. Do step 5 only for a project the user names.
+- Do not write `starterkit.json` (step 6) unless the user asks. Show the profiles in
+  `docs/usage.md` and ask which one.
+- Then stop and tell the user to restart Claude Code: the plugins load only in a new
+  session. After the restart, run step 7.
+- In a project, the user must accept the trust dialog. You cannot do it.
+
 ### 1. Requirements
 
 - [Claude Code](https://code.claude.com/docs), signed in.
