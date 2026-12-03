@@ -134,7 +134,7 @@ if [ ${#OR_MODELS[@]} -eq 0 ]; then
   done <<< "$seats"
   [ -z "$skipped" ] || note "second-opinion: seats of $tie_role skipped:$skipped"
   if [ ${#OR_MODELS[@]} -eq 0 ]; then
-    note "second-opinion: skipped - no reviewer outside the Anthropic family is available for $tie_role. NOTHING WAS REVIEWED. Configure an openrouter tier in starterkit.json, or pass --or MODEL."
+    note "second-opinion: skipped, no reviewer outside the Anthropic family is configured"
     exit 0
   fi
 fi

@@ -9,7 +9,7 @@ Keep existing skills aligned with the owner's corrections, without the owner hav
 and edit them. A remark is evidence about one skill (or about general behaviour); the tuner
 turns it into the smallest instruction change that would have prevented it.
 
-**Status (2026-10-12):** manual mode, fully operational. The owner marks a prompt with
+Manual mode: the owner marks a prompt with
 `~wtf` / `~ok` in the conversation; the agent that receives it runs the procedure below in
 the same session. The automatic path (a detector on unmarked prompts and an end-of-act
 trigger) is not built.
@@ -18,7 +18,7 @@ If the `skill-tuner-notify` skill is available, load it at the start of a run (p
 
 ## Authority
 
-Governed by the owner's global instructions, section "Skills → Who may change what":
+The permissions in the global `AGENTS.md` govern this skill:
 
 - Only this skill may change an existing skill's instructions (`SKILL.md`, reference
   documents) without a separate approval, within existing permissions and the target
@@ -28,19 +28,19 @@ Governed by the owner's global instructions, section "Skills → Who may change 
 - Never create, merge, promote, or remove a skill (route new procedures to
   `skill-incubator`).
 
-Models, by step (the owner's assignment):
+Models, by step (`starterkit-role ROLE` prints the model and lane of each seat):
 
-| Step | Model |
+| Step | Role |
 |---|---|
-| Orchestration and triage, every step (never writes the edit) | `opus`, effort `medium` |
-| Edit wording (step 4) | `luna` via Codex: `-m "$(model-id luna)"` |
-| Review chain (step 5) | `opus` → `fable` → `sol`, each at effort `medium` |
+| Orchestration and triage, every step (never writes the edit) | `orchestrator`, effort `medium` |
+| Edit wording (step 4), "the drafter" | `drafting` |
+| Review chain (step 5) | the seats of `drafting-review` in order, each at effort `medium` |
 
-A session on any other model (`fable`, `sol`, `sonnet`, `haiku`, `luna`, `g-flash`, …) does not
-orchestrate: it logs the remark as `queued` and, in Claude Code, hands steps 2–8 to an
-`opus` subagent at effort `medium` with the collected remark; in Codex the remark stays
-`queued`. `luna` falls back to `openrouter-cli -t luna`
-only when the Codex lane is down; no other model stands in for `luna` or for a reviewer.
+A session on a model other than `orchestrator` does not orchestrate: it logs the remark as
+`queued` and, in Claude Code, hands steps 2–8 to an `orchestrator` subagent at effort
+`medium` with the collected remark; in Codex the remark stays `queued`. The drafter falls
+back to `openrouter-cli -t luna` only when the Codex lane is down; no other model stands in
+for the drafter or for a reviewer.
 
 Draft only, never edit directly: anything under `skills/synced/` (vendor mirror, overwritten
 by sync), the installed copies of plugin skills under the plugin cache (overwritten by every
@@ -48,8 +48,7 @@ update), and removing or weakening any `R#` rule in `common-contracts`. Public s
 of the starterkit plugins (`core:*`, `pipeline:*` and the others), are edited only through a
 starterkit pull request (step 6); private skills stay in the owner's configuration
 repository.
-`AGENTS.md`/`CLAUDE.md`: draft only, per the owner's own rule in that file ("propose the
-change, I apply it").
+`AGENTS.md`/`CLAUDE.md`: draft only: propose the change; the owner applies it.
 
 ## Explicit markers
 
@@ -115,49 +114,49 @@ task first, then tune, then log. Everything below happens in the same turn.
 4. **Draft the smallest edit** that would have prevented the remark: one rule, example, or
    step — in the skill's own style, following the `writing-instructions` skill. The
    orchestrator states the change it wants (target file, what to sharpen or add, the
-   constraints to keep); `luna` returns only the replacement text for the requested block,
+   constraints to keep); the drafter returns only the replacement text for the requested block,
    nothing else — one `codex exec` call per block when there are several. Before calling
-   `luna`, choose an old block that occurs exactly once in the target file, widening the
+   the drafter, choose an old block that occurs exactly once in the target file, widening the
    block as needed until it does; ask for replacement text for that whole block. Run:
    `codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only
-   -m "$(model-id luna)" -o <out> "<prompt>" </dev/null`, with the target file, the old
-   block, and the `writing-instructions` rules in the prompt; order `luna` to return the
+   -m <drafting model> -o <out> "<prompt>" </dev/null`, with the target file, the old
+   block, and the `writing-instructions` rules in the prompt; order the drafter to return the
    block byte-identical except for the named lines, with no re-wrapping, re-tagging, or
    reformatting. Codex `-o` drops the final newline of every output; restore it before
-   splicing as a transport fix, not an edit of `luna`'s text. Splice `luna`'s text into a
+   splicing as a transport fix, not an edit of the drafter's text. Splice that text into a
    copy of the file byte for byte — no re-wrapping, no normalisation — and keep the final
    newline. Build the diff yourself with `git diff --no-index <current file>
-   <spliced file>` — `luna` writes broken hunk headers, so it never writes the diff. Check
-   the diff changes only what was asked; if not, re-ask `luna` once with the gap named —
+   <spliced file>` — the drafter writes broken hunk headers, so it never writes the diff. Check
+   the diff changes only what was asked; if not, re-ask the drafter once with the gap named —
    never edit its text yourself; still off → no edit, show the intended change in chat,
    status `drafted`. Codex down → `openrouter-cli -t luna "$(cat <prompt-file>)"`; both
    down → no edit, status `queued`. Nothing is written to the skill yet.
 5. **Verify, then review the diff** — still unapplied:
    - confined to the target skill's instruction files;
    - no secrets, hosts, or IPs;
-   - no contradiction with the owner's global instructions or other rules in the skill;
+   - no contradiction with the global `AGENTS.md` or other rules in the skill;
    - small (a few lines; a larger rewrite is drafted, not applied).
 
    Then the **review chain**, one reviewer after another, each in a fresh context and, in
    the first round, blind to the others' verdicts. Write the material to a file with the Write tool and pass
    it on stdin, never as an argument: the cleaned remark (English), the triage, the diff,
-   the full target skill, the `writing-instructions` rules, and the "Who may change what"
-   rules of the owner's `AGENTS.md`, with the instruction that there is no gate and the
+   the full target skill, the `writing-instructions` rules, and the skill permissions
+   of the global `AGENTS.md`, with the instruction that there is no gate and the
    answer is one verdict line (`approve`/`revise`/`reject`) plus replacement text for
    each finding.
-   1. `opus`: `claude -p --model opus --effort medium --setting-sources "" --tools
-      "Read,Grep,Glob" --add-dir "${CLAUDE_SKILL_DIR}/.." < <file>`, told to search the
-      skills for overlapping rules;
-   2. `fable`: the same command with `--model fable`;
-   3. `sol`: `codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s
-      read-only -m "$(model-id sol)" -c model_reasoning_effort="medium" -o <out> - < <file>`.
+   Run each seat with the command of its lane; tell the first one to search the
+   skills for overlapping rules:
+   - `claude`: `claude -p --model <model> --effort medium --setting-sources "" --tools
+      "Read,Grep,Glob" --add-dir "${CLAUDE_SKILL_DIR}/.." < <file>`;
+   - `codex`: `codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s
+      read-only -m <model> -c model_reasoning_effort="medium" -o <out> - < <file>`.
 
    A reviewer that cannot be reached stops the chain: no edit, nothing sent, status
    `queued`; at the start of the next run, before the new remark, re-run from step 2 each
    `queued` row in every retained monthly store; the insert below writes each row back to
    the store its id names. Verdicts:
    - `approve` — the edit addresses the remark, is the smallest that would, and contradicts
-     nothing in the skill, other skills, or the global instructions; pass to the next
+     nothing in the skill, other skills, or the global `AGENTS.md`; pass to the next
      reviewer. Wording preferences that are not defects go on `note:` lines: they never
      block, are never applied, and appear in the report;
    - `revise` — only for a defect: the edit does not address the remark, is not the
@@ -166,14 +165,14 @@ task first, then tune, then log. Everything below happens in the same turn.
    - `reject` — the remark is a one-off (`none`), the target is wrong, or the edit would
      overfit; stop, nothing to undo, status `rejected`.
 
-   After a `revise`, `luna` applies the replacement text as in step 4. Only the reviewer
+   After a `revise`, the drafter applies the replacement text as in step 4. Only the reviewer
    that asked re-checks the new diff (its defects fixed, nothing else changed); then the
    chain continues with the next reviewer. An earlier reviewer sees the edit again only
    when the redraft changed lines it approved. From the second round on, every reviewer
    also gets the earlier findings; a `revise` that undoes what another reviewer required is
    a conflict: do not apply, show both positions in chat, status `drafted`.
 
-   At most 2 redraft rounds per remark; step 4's one re-ask of `luna` for a missed change
+   At most 2 redraft rounds per remark; step 4's one re-ask of the drafter for a missed change
    does not count. A `revise` after round 2 → do not apply: show the diff and every
    reviewer's position in chat, status `drafted`.
 

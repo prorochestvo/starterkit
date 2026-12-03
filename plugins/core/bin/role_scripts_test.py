@@ -136,7 +136,7 @@ class RoleScriptsTest(unittest.TestCase):
         out = self.run_script(SECOND_OPINION, "-t", "-")
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("skipped", out.stderr)
-        self.assertIn("NOTHING WAS REVIEWED", out.stderr)
+        self.assertIn("second-opinion: skipped, no reviewer outside the Anthropic family is configured", out.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_second_opinion_owner_ladder_matches_before(self):

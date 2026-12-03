@@ -1,19 +1,14 @@
 # Review
 
-A `review` (see the glossary) runs in three steps, in this order:
+A `review` is the three steps below, in this order:
 
-1. **Parallel reviewers** — three `pipeline:reviewer` agents launched in one message, one
-   each for correctness and tests, security and operations, and architecture and
-   performance.
-2. **Standards audit** — the `core:code-standards-auditor` agent checks the change against my
-   `R#` rules.
-3. **External reviewers** — `codex` on `sol` (`ai-codex`), only when the conditions at the
-   end of this file hold. Gemini (`g-pro`, through OpenRouter) is no external reviewer; it is
-   the extra opinion `second-opinion.sh` adds when a blocker is contested.
+1. **Parallel reviewers** — start three `pipeline:reviewer` agents in one message: one for correctness and tests, one for security and operations, and one for architecture and performance.
+2. **Standards audit** — the `core:code-standards-auditor` agent checks the change against the `R#` rules.
+3. **External reviewers** — the `code-review-external` role (through `ai-codex` when its lane is `codex`), only when the conditions at the end of this file hold.
 
-- Commit before every reviewer — before launching the parallel reviewers and before the
-  standards audit; each holds write tools and may check out other revisions, wiping
-  uncommitted work.
+If a role resolves to `none`, skip the step. Say in the report that the step did not run and why.
+
+- Commit before each reviewer: before the parallel reviewers and before the standards audit. Each reviewer has write tools and can check out other revisions, which can remove uncommitted work.
 - Where this reference and `pipeline:working-agreement` differ, this reference wins on
   exactly two clauses; everything else in the working agreement stands:
   - **Commit cadence.** The working agreement's "Commit" step and "Branching" section ask
@@ -23,35 +18,14 @@ A `review` (see the glossary) runs in three steps, in this order:
     "Author-standards pass" apply the audit's grooming in-cycle at every severity. Here,
     audit findings P0–P2 are fixed in the same pass, and P3 and "Worth a look" go to
     `.agents/plans/backlog/` (next bullet).
-- The standards audit runs only once the parallel reviewers' blockers are fixed and
-  re-checked and their other findings are filed. Its findings: P0–P2 fixed in the same
-  pass; P3 and "Worth a look" → `.agents/plans/backlog/`, overriding the auditor's own
-  tracker routing. The audit is also the standalone gate over my `R#` rules, runnable on
-  demand outside a review.
-- An uncontested P0 — a confirmed leaked secret, a red gate — is fixed in the same pass
-  without asking, then re-checked. Consensus decides only contested blockers: when a
-  finding's blocking status is genuinely disputable, take your own position, then run
-  `second-opinion.sh` with the change as `--target` and the finding as
-  `--question` (`--help` carries the rest); it merges verdicts from reviewers outside the
-  Anthropic family into one ranked report. Escalate one step at a time:
-  1. `sol` and `opus` agree — no external call;
-  2. they disagree — `--tier 2` (`g-pro`, `muse`);
-  3. the cost of a wrong call is high (security, architecture, `R#` rules) — `--tier 3`
-     (adds `astra`);
-  4. still ambiguous after step 3 — `--tier 4` plus `fable` through
-     `claude -p --model fable`. Reviewers get assembled material only, never a
-  shell in the repository. Consensus "blocking" → fix, re-check. Failed consensus →
-  reaches me with each position stated.
-- Every non-blocking finding the rules above don't fix in-pass — from the parallel
-  reviewers, standards-audit P3, `codex`, or a consensus that lands "not
-  blocking" — becomes a `.agents/plans/backlog/` entry with its severity; the cycle never
-  stalls on one and none is dropped.
-- External calls happen only if one of these holds: I asked for a `review` by name (all
-  three steps above, keeping every rule here); I asked for a `second-opinion` (`codex` on
-  `sol` only, since 2026-10-19 in place of `codex` + `gemini`); or a blocker is contested
-  (`second-opinion.sh`, above); or `pipeline:working-agreement` requires Codex for an
-  external plan review or a blocking decision. Otherwise no external call. In a requested `review` a `codex` blocker is already
-  cross-family: uncontested → fix; contested → reaches me with each position stated; no
-  second external round. A blocker from the parallel reviewers contested inside that
-  review rides on the same external pass, not a separate `second-opinion.sh` run; the
-  consensus rule above decides it.
+- Run the standards audit only after the blockers of the parallel reviewers are fixed and checked again, and their other findings are filed. Fix its P0–P2 findings in the same pass. File P3 and "Worth a look" in `.agents/plans/backlog/`: this overrides the tracker routing of the auditor. The audit is also the separate gate for the `R#` rules. You can run it on demand outside a review.
+- Fix an uncontested P0 (a confirmed leaked secret, a failed gate) in the same pass without a question to the owner, then check again. The tie-break decides only contested blockers.
+- When the blocking status of a finding is disputable, state your own position. Then read the weekly usage of both subscriptions: Codex with `codex-limits.py`, Claude in the weekly usage that your Claude Code status line or `/usage` shows. If both are below 80%, ask two tie-break advisors: the first `high` advisor on the `claude` lane and the first `high` advisor on the `codex` lane. Give them only the assembled material, never a shell in the repository.
+- If both advisors say "blocking", fix the finding and check again. If both say "not blocking", file it in the backlog. If they disagree, if a usage is 80% or more, or if a lane is not available, give the question to the owner with each position. Do not use an OpenRouter model for the tie-break.
+- Each non-blocking finding that the rules above do not fix in the same pass becomes a `.agents/plans/backlog/` entry with its severity. Such a finding comes from the parallel reviewers, standards-audit P3, an external reviewer, or a tie-break that says "not blocking". Do not stop the cycle for such a finding, and do not drop it.
+- Make an external call only if one of these conditions holds:
+  - the owner asks for a `review` by name (all three steps above, with every rule of this file);
+  - the owner asks for a `second-opinion` (the `second-opinion` role only);
+  - a blocker is contested (the tie-break above);
+  - `pipeline:working-agreement` requires the `plan-review-external` or `blocking-decision` role.
+- In a requested `review`, a blocker from the `code-review-external` reviewer is already from another model family. If it is uncontested, fix it. If it is contested, give it to the owner with each position. Do not run a second external round. A blocker of the parallel reviewers that is contested inside a requested `review` is decided in the same external pass, not by a separate tie-break.
