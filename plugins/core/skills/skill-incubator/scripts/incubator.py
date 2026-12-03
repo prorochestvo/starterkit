@@ -23,15 +23,15 @@ STATUSES = ('archived', 'merged', 'promoted')
 INCUBATOR_HOME_ENV = 'INCUBATOR_HOME'
 # A workflow is a candidate only after this many evidenced repetitions.
 MIN_OBSERVATIONS = 3
-# First review of a new trial; the skill's 30-day step follows it.
+# The first review of a new trial. The 30-day decision follows.
 REVIEW_AFTER_DAYS = 7
 # The promote / merge / extend / archive decision of a trial.
 DECISION_AFTER_DAYS = 30
-# Characters a trigger line must not carry into session context: control, format
-# (bidi, zero-width), and line or paragraph separators.
+# Characters that a trigger line must not put into the session context: control,
+# format (bidi, zero-width), and line or paragraph separators.
 UNPRINTABLE = ('Cc', 'Cf', 'Zl', 'Zp')
 MAX_PROCEDURE_BYTES = 64 * 1024
-# Longest trigger text one triggers line carries.
+# The longest trigger text in one triggers line.
 MAX_TRIGGER_CHARS = 300
 
 
@@ -43,7 +43,7 @@ def timestamp():
 
 
 def home():
-    # ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/runtime-state/skills/skill-incubator/ unless overridden.
+    # ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/runtime-state/skills/skill-incubator/ is the default.
     default = Path(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'), 'runtime-state',
                    'skills', 'skill-incubator')
     return Path(os.environ.get(INCUBATOR_HOME_ENV) or default).expanduser()
@@ -136,7 +136,7 @@ def registry():
 def commit(data, event_type, cid, detail):
     root = home()
     event = {'at': timestamp(), 'type': event_type, 'id': cid, 'detail': detail}
-    # Append the event first: a crash cannot leave an unlogged registry mutation.
+    # Append the event first: a crash cannot cause an unlogged registry change.
     with (root / 'events.jsonl').open('a', encoding='utf-8') as stream:
         os.chmod(root / 'events.jsonl', 0o600)
         stream.write(json.dumps(event, ensure_ascii=False) + '\n')
