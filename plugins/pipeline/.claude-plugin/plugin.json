@@ -1,6 +1,6 @@
 {
   "name": "pipeline",
-  "description": "Stack-agnostic engineering pipeline: architect, engineer, reviewer (three parallel reviewers), testdoctor agents plus the plan lifecycle skills (new-plan, complete-plan), canonical permission sync (sync-permissions), and project onboarding (onboard).",
+  "description": "An engineering pipeline for any stack. The agents are architect, engineer, reviewer (three parallel reviewers) and testdoctor. The skills are for the plan lifecycle (new-plan, complete-plan), the canonical permission sync (sync-permissions) and project onboarding (onboard).",
   "version": "2026.010",
   "author": {
     "name": "Seilbek"
