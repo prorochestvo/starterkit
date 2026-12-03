@@ -3,20 +3,21 @@
 This guide tells you which skill, agent or helper to use for a task, and how to assign
 models to the work. Install the starterkit first (README "Install").
 
-## Use this file as an instruction
+## How to use this file
 
-You can give this file to Claude Code as an instruction in one of two ways:
+Do not import this file with `@`: an import loads the whole file into every session.
+Use it in one of two ways:
 
-- **Import it.** Add one line to `~/.claude/CLAUDE.md` (all projects) or to a project
-  `AGENTS.md`. Use the path of your starterkit clone:
+- **Link it.** Add one line with a plain path to `~/.claude/CLAUDE.md` (all projects) or to
+  a project `AGENTS.md`. The line costs only itself; the agent reads the file when a task
+  needs it. A `git pull` of the clone updates it.
 
   ```markdown
-  @~/starterkit/docs/usage.md
+  - Usage guide: `~/starterkit/docs/usage.md`. Read it to select a tool or a model profile.
   ```
 
-  Claude Code loads the file into every session. A `git pull` of the clone updates it.
-- **Copy it.** Copy the parts you need into your own `CLAUDE.md` and change them. Use this
-  when your rules are different from the kit defaults.
+- **Copy it.** Copy the parts you need, for example one model profile, into your own
+  settings and `CLAUDE.md`, and change them.
 
 ## Which tool for which task
 

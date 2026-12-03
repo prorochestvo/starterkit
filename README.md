@@ -169,14 +169,16 @@ for p in core pipeline knowledge; do claude plugin update "$p@starterkit"; done
 cd ~/starterkit && git pull && ./install-user.sh
 ```
 
-Update the stack plugins and `core-hooks` the same way, then restart Claude Code.
+Update the stack plugins and `core-hooks` the same way, then restart Claude Code. In each
+project, run `/pipeline:sync-permissions`: an update can change the permission lists, and
+a project keeps its old copy until you sync it.
 
 ## Use
 
 [`docs/usage.md`](docs/usage.md) tells you which skill, agent or helper to use for a task
 and gives model profiles to copy: Claude only (economy or quality), and Claude with Codex.
-To make it an instruction for every session, add `@<path to the clone>/docs/usage.md` to
-`~/.claude/CLAUDE.md`.
+Read it when you set up the kit. To keep it at hand, add a plain path to it in
+`~/.claude/CLAUDE.md`; do not import it with `@`, which loads it into every session.
 
 ## The pipeline
 
