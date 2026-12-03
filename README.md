@@ -90,7 +90,7 @@ For a Go, Flutter or Swift project:
 ./install.sh <go|flutter|swift> /path/to/your-project
 ```
 
-The script copies two files and creates one directory:
+The script creates these files and links:
 
 - `AGENTS.md`, with `CLAUDE.md` as a link to it: a template for the project facts (what it
   is, layers, commands, dependencies) and the working agreement. Replace each `<...>`
@@ -138,7 +138,8 @@ the lanes (`claude`, `codex`, `openrouter`).
 
 To spend Anthropic API credits instead of the Claude subscription on single-turn calls, set
 `STARTERKIT_ANTHROPIC_KEY_COMMAND` in the `env` of `~/.claude/settings.json`. The value is
-a command that prints an API key. Without it, these calls use `claude -p`.
+a command that prints an API key. The shell runs it, so do not put the key itself in the
+value. Without it, these calls use `claude -p`.
 
 The `core-hooks` hooks. To turn one off, put its name in `hooks.disabled`:
 
@@ -169,6 +170,13 @@ cd ~/starterkit && git pull && ./install-user.sh
 ```
 
 Update the stack plugins and `core-hooks` the same way, then restart Claude Code.
+
+## Use
+
+[`docs/usage.md`](docs/usage.md) tells you which skill, agent or helper to use for a task
+and gives model profiles to copy: Claude only (economy or quality), and Claude with Codex.
+To make it an instruction for every session, add `@<path to the clone>/docs/usage.md` to
+`~/.claude/CLAUDE.md`.
 
 ## The pipeline
 
