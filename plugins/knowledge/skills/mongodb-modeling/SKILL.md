@@ -5,56 +5,56 @@ description: MongoDB data modeling and operations - embedding vs referencing dec
 
 # MongoDB modeling & operations
 
-Distilled from *MongoDB: The Definitive Guide* (Chodorow) and current MongoDB practice. The prime directive: **data that is accessed together is stored together** — model around query patterns, not around normalized entities.
+Summary of *MongoDB: The Definitive Guide* (Chodorow) and current MongoDB practice. The primary rule: **data that is accessed together is stored together**. Model around query patterns, not normalized entities.
 
 ## Embedding vs referencing
 
 Embed when:
-- The child is accessed with the parent in the same operations (order + its lines).
+- The same operations access the child with the parent (order + its lines).
 - The child has no meaning outside the parent.
 - The set is **bounded and small** (tens, not thousands).
 - You need atomic updates of parent+children (single-document updates are atomic).
 
 Reference when:
-- The set is unbounded or grows monotonically (events, comments, logs).
+- The set is unbounded or only grows (events, comments, logs).
 - The child is queried independently or shared by many parents.
-- The parent is hot and the child churns (separating cuts write amplification).
+- The parent is hot and the child changes often (separation decreases write amplification).
 
-Hybrid (extended reference): embed the few fields you always need with the reference (`{userId, userName}`), accept the update-fanout when the copied field changes — copy only slow-changing fields.
+Hybrid (extended reference): embed with the reference the few fields you always need (`{userId, userName}`), and accept the update fan-out when a copied field changes. Copy only slow-changing fields.
 
 ## Antipatterns
 
-- **Unbounded arrays** — an array that grows forever (all events on a device doc): documents crawl toward the 16MB cap, every append rewrites more, indexes on the array bloat. Fix: one document per item, or the **bucket pattern** (one doc per device per hour/day with a capped array).
-- **Treating MongoDB as relational** — normalizing everything into id-only docs and "joining" with `$lookup` per request. `$lookup` is for occasional analytics, not the hot path; if every read needs three lookups, the model is wrong (or the workload is relational — use Postgres).
-- **Hot single document** — a global counter/config doc every request writes: document-level concurrency serializes on it. Shard the counter (N docs summed on read) or move it out.
-- **Massive negation queries** — `$ne`/`$nin`/`$not` can't use indexes selectively.
-- **Schemaless as no-schema** — "flexible schema" means the *application* owns the schema. Enforce it: schema validation (`$jsonSchema`) on collections, versioned migration strategy (schema-version field + lazy migration), typed structs in code.
+- **Unbounded arrays**: an array that grows without limit (all events on a device doc). Documents grow toward the 16MB cap, each append rewrites more, and indexes on the array bloat. Fix: one document per item, or the **bucket pattern** (one doc per device per hour/day with a capped array).
+- **Treating MongoDB as relational**: normalizing everything into id-only docs and "joining" with `$lookup` per request. `$lookup` is for occasional analytics, not the hot path; if each read needs three lookups, the model is wrong (or the workload is relational: use Postgres).
+- **Hot single document**: a global counter/config doc that each request writes. Document-level concurrency serializes on it. Shard the counter (N docs summed on read) or move it out.
+- **Massive negation queries**: `$ne`/`$nin`/`$not` cannot use indexes selectively.
+- **Schemaless as no-schema**: "flexible schema" means the *application* owns the schema. Enforce it: schema validation (`$jsonSchema`) on collections, a versioned migration strategy (schema-version field + lazy migration), and typed structs in code.
 
 ## Indexing
 
-- **ESR rule** for compound indexes: **E**quality fields first, then **S**ort fields, then **R**ange fields. `find({status: "A", ts: {$gt: x}}).sort({created: -1})` wants `{status: 1, created: -1, ts: 1}`.
+- **ESR rule** for compound indexes: **E**quality fields first, then **S**ort fields, then **R**ange fields. `find({status: "A", ts: {$gt: x}}).sort({created: -1})` needs `{status: 1, created: -1, ts: 1}`.
 - The prefix rule applies as in B-trees: `{a: 1, b: 1}` serves queries on `a`, not on `b` alone.
-- Covered queries: all projected fields in the index → no document fetch.
-- Every index costs writes and RAM (indexes must fit in working set). Review with `$indexStats`, drop unused.
-- `explain("executionStats")`: `totalDocsExamined` should be close to `nReturned`; a big ratio means a scan or a bad index. `COLLSCAN` on a large collection in the hot path is a finding.
-- Multikey (array) indexes: one entry per element — an index on a 1000-element array field writes 1000 entries per document.
+- Covered queries: if all projected fields are in the index, no document fetch occurs.
+- Each index costs writes and RAM (indexes must fit in the working set). Review with `$indexStats` and drop unused ones.
+- `explain("executionStats")`: `totalDocsExamined` must be close to `nReturned`; a large ratio means a scan or a bad index. `COLLSCAN` on a large collection in the hot path is a finding.
+- Multikey (array) indexes have one entry per element: an index on a 1000-element array field writes 1000 entries per document.
 
 ## Durability & consistency
 
-- Write concern is a per-operation choice: `w: "majority"` for anything you can't lose; `w: 1` accepts rollback on failover. Read concern/preference likewise: secondary reads are **stale reads** — use only where staleness is explicitly fine.
-- Multi-document transactions exist but cost dearly; needing them everywhere is the "workload is relational" smell. Prefer models where the invariant lives inside one document (see embedding).
-- Idempotent writes (upserts with deterministic `_id`) survive retries; `retryWrites=true` covers single ops, not read-modify-write races — use `findOneAndUpdate` with operators (`$inc`, `$push`) instead of read-then-set.
+- Write concern is a per-operation choice: `w: "majority"` for data you cannot lose; `w: 1` accepts rollback on failover. Read concern/preference is also per operation: secondary reads are **stale reads**, so use them only where staleness is explicitly acceptable.
+- Multi-document transactions exist but are expensive. If you need them everywhere, that is a sign that the workload is relational. Prefer models where the invariant is in one document (see embedding).
+- Idempotent writes (upserts with deterministic `_id`) survive retries. `retryWrites=true` covers single ops, not read-modify-write races, so use `findOneAndUpdate` with operators (`$inc`, `$push`) instead of read-then-set.
 
 ## Aggregation discipline
 
-- `$match` and `$project` as early as possible (use indexes, shrink the stream); `$lookup`/`$unwind` late and rarely.
-- Pipelines that reshape entire collections on the hot path are ETL in disguise — precompute (materialized view pattern: incremental `$merge`) instead.
-- `allowDiskUse` is a confession that the pipeline outgrew RAM — fine for batch, a bug in request paths.
+- Put `$match` and `$project` as early as possible (use indexes, shrink the stream), and `$lookup`/`$unwind` late and rarely.
+- A pipeline that reshapes entire collections on the hot path is ETL. Precompute instead (materialized view pattern: incremental `$merge`).
+- `allowDiskUse` shows that the pipeline is larger than RAM: acceptable for batch, a bug in request paths.
 
 ## Checklist
 
-- [ ] Every collection's design justified by its top queries (written down), not by entity purity.
-- [ ] No unbounded arrays; growth paths named for every embedded set.
-- [ ] Compound indexes follow ESR; `explain` ratios checked on new hot queries.
-- [ ] Write/read concerns explicit per operation class; stale-read tolerance documented.
-- [ ] Schema validation active; schema version field present from day one.
+- [ ] The top queries of each collection (written down) justify its design, not entity purity.
+- [ ] No unbounded arrays. Each embedded set has a named growth path.
+- [ ] Compound indexes follow ESR. `explain` ratios are checked on new hot queries.
+- [ ] Write/read concerns are explicit per operation class. Stale-read tolerance is documented.
+- [ ] Schema validation is active. A schema version field is present from day one.

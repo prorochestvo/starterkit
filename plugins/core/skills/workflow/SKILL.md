@@ -34,7 +34,7 @@ Solve problems that have happened, not ones that might. Do not propose, build, o
 
 ## The gate
 
-The gate is `verification` per the glossary: `make verify` (linters, static analysis, tests). A repository without that target does not stop the work:
+The gate is `make verify` (linters, static analysis, tests). A repository without that target does not stop the work:
 
 - run its documented checks instead - README or CI config: tests, lint, static analysis;
 - none documented: proceed and say so in the report;
@@ -45,7 +45,9 @@ The same applies to `make test` and `make deploy`: a missing target is reported 
 
 ## Scratch files
 
-Write temporary files (commit messages, prompts, Codex or reviewer output) only in your own subdirectory of the session scratchpad. Create it once at the start of the task with `mktemp -d "$SCRATCHPAD/<project>-<task>-XXXXXXXX"` and write the path it prints literally in every later command: a shell variable does not survive into the next Bash call. Never write a file at the scratchpad root: parallel agents of one session share it and overwrite each other's files.
+Write temporary files (commit messages, prompts, model or reviewer output) only in your own subdirectory of the session scratchpad. Create it once at the start of the task with `mktemp -d "$SCRATCHPAD/<project>-<task>-XXXXXXXX"` and write the path it prints literally in every later command: a shell variable does not survive into the next Bash call. Never write a file at the scratchpad root: parallel agents of one session share it and overwrite each other's files.
+
+Do not create a per-task build or package cache (for example `GOCACHE`, `GOMODCACHE`, or a Gradle or npm cache): use the tool's default cache. Remove an isolated cache only with its path in the same command (`GOCACHE=<path> go clean -cache`, `GOMODCACHE=<path> go clean -modcache`). Never run these commands on the default caches.
 
 ## Reporting
 

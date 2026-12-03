@@ -3,167 +3,166 @@ name: onboard
 description: Verify and finish wiring a project into the starterkit - fresh install after install.sh or migration of an existing project. Checks marketplace wiring, permissions, legacy agents/commands, AGENTS.md shape, plans layout, agent memory, and gitignore; fixes the mechanical parts, reports what needs a human call.
 ---
 
-Run the onboarding checklist below against this project. **Fix mechanical items
-directly; collect judgment items into a punch list** for the user instead of acting
-unilaterally. Finish with a status table (✅ / 🔧 fixed / ⚠️ needs decision) and the
-punch list.
+Run the onboarding checklist below on this project. **Fix the mechanical items
+directly. Put the judgment items in an open-items list** for the owner. End with a
+status table (✅ / 🔧 fixed / ⚠️ needs decision) and the open-items list.
 
-Throughout: the legacy component set varies per repo (some have `.claude/commands/`,
-some don't; memory dirs may be partial) — check existence before every removal or
-rename; never assume the full set, never let one missing path abort the run.
+The legacy components differ per repository (some have `.claude/commands/`, some do
+not; memory directories can be incomplete). Before each removal or rename, check that
+the path exists. Never assume the full set or stop the run for one missing path.
 
 ## 0. Branch & sync (do this first)
 
-- `git fetch`; note the remote default branch AND the actual active trunk — they
-  differ (a `v1` or long-lived `refactoring` branch may be the real line of work,
-  with the default branch a stale fragment). The Claude setup may exist on only one
-  branch: **migrate the branch that owns the setup and carries active work.**
-- `git pull --ff-only` the target branch before touching anything; surface dirty
-  files and unpushed commits instead of working around them.
-- If active work lives on a different branch than the one migrated, plan the merge
-  into it (resolve CLAUDE.md in favor of the working branch's project facts) — a
-  migrated default branch nobody works on helps no one.
-- Surface remote quirks: a renamed repository (update the origin URL) and
-  PR-protection on the target branch (pushing may rely on owner bypass — ask
-  whether to push directly or open a PR).
+- Run `git fetch`. Record the remote default branch AND the branch with the active
+  work: they can differ (for example, a `v1` branch has the work). The Claude setup can be on only one branch: **migrate
+  the branch that has the setup and the active work.**
+- Run `git pull --ff-only` on the target branch before you change a file. Report dirty
+  files and unpushed commits; do not work around them.
+- If the active work is on a different branch from the migrated one, plan the merge
+  into that branch. In a CLAUDE.md conflict, keep the project facts of the work
+  branch.
+- Report remote problems: a renamed repository (update the origin URL) and
+  PR-protection on the target branch (a push can need an owner bypass: ask whether to
+  push directly or to open a PR).
 
 ## 1. Marketplace wiring (mechanical)
 
-- `.claude/settings.json` exists, is committed (check the project's `.gitignore`
-  whitelists it), and contains `extraKnownMarketplaces.starterkit` plus
-  `enabledPlugins` for `pipeline@starterkit`, `knowledge@starterkit`, and the stack
-  plugin matching the repo (`go.mod` → `stack-go`, `pubspec.yaml` → `stack-flutter`).
-- Missing entirely → tell the user to run `install.sh <stack> .` from the starterkit
-  repo (do not hand-assemble a fresh install). Missing keys in an existing file →
-  add them.
+- `.claude/settings.json` exists and is committed (check that the project's
+  `.gitignore` permits it) and contains `extraKnownMarketplaces.starterkit` and
+  `enabledPlugins` for `pipeline@starterkit`, `knowledge@starterkit` and the stack
+  plugin of the repository (`go.mod` → `stack-go`, `pubspec.yaml` → `stack-flutter`).
+- If the file is absent, tell the owner to run `install.sh <stack> .` from the
+  starterkit repository (do not build it by hand). If keys are missing, add them.
 
 ## 2. Permissions (mechanical + report)
 
-- Apply the `pipeline:sync-permissions` procedure: merge the canonical fragments
-  additively, report added entries and local extras.
-- Flag blanket footguns in allow lists as ⚠️: `Bash(git *)`, `Bash(ssh *)`,
-  `Bash(rm *)`, blanket `WebFetch`/`Read` on broad paths — recommend the canonical
-  narrow equivalents; do not remove without the user's call.
-- Flag allow entries for commands that spend money (paid APIs, deploy triggers) as ⚠️.
-- `.claude/settings.local.json`, if present: report entries now covered by canon
-  (safe to prune) and dead entries (paths to renamed/removed projects, one-off
-  session approvals). Prune only with the user's OK.
+- Apply the `pipeline:sync-permissions` procedure: merge the canonical fragments by
+  addition only, and report the added entries and the local extras.
+- Mark dangerous wide entries in allow lists as ⚠️: `Bash(git *)`, `Bash(ssh *)`,
+  `Bash(rm *)`, and `WebFetch`/`Read` for wide paths. Recommend the narrow canonical
+  entries. Do not remove an entry without the owner's decision.
+- Mark allow entries for commands that cost money (paid APIs, deploy triggers) as ⚠️.
+- If `.claude/settings.local.json` exists, report the entries that the canon now
+  covers (safe to remove) and the dead entries (paths to renamed or removed projects,
+  one-session approvals). Remove entries only with the owner's approval.
 
 ## 3. Legacy agents and commands (judgment)
 
-- **Harvest before deleting.** Read every legacy agent/section and split its content
-  three ways: a *project fact* → a CLAUDE.md section (visible to ALL roles, not
-  locked in one agent's prompt); a *general rule* good for every project → propose
-  adding it to the starterkit canon (stack conventions or a knowledge skill); noise →
-  delete. Real examples: a test-only-code placement rule harvested into
-  `stack-go:conventions`; a site reviewer's SEO/a11y checklist preserved as a
-  project focus override.
-- `.claude/agents/*.md` duplicating pipeline roles (architect/engineer/reviewer/
-  testdoctor under any naming — `gocode-*`, `site-*`, `flutter-*`) → ⚠️ recommend
-  deletion after harvesting; the plugin provides the roles.
-- Project-specific specialist agents → ⚠️ recommend folding: project facts into a
-  CLAUDE.md section, method/doctrine into an existing knowledge skill (or propose a
-  new one in the starterkit). An agent stays only if it is a genuinely distinct
-  *role*, not knowledge + facts.
-- `.claude/commands/new-plan.md` / `complete-plan.md` → superseded by pipeline
-  skills; recommend deletion.
-- **Project-local skills are residents, not legacy** — keep them. They live in
-  `.agents/skills/`, and `.claude/skills` is a committed relative symlink to
-  `../.agents/skills` so Claude Code still finds them. A real `.claude/skills/`
-  directory → if `.agents/skills/` holds nothing but `.gitkeep`, remove each
-  `.gitkeep` file by name (`git rm <path>`, or `rm <path>` when untracked), then
-  remove the emptied directories with `rmdir`, deepest first, so `git mv` does not nest; then
-  `mkdir -p .agents && git mv .claude/skills .agents/skills &&
-  ln -s ../.agents/skills .claude/skills`, then re-point `.claude/skills/` path
-  references to `.agents/skills/`; both a real `.claude/skills/` and a non-empty
-  `.agents/skills/` → stop, merging them is the owner's call. Make sure the
-  `.gitignore` policy lets `.agents/skills/` and the link through: git sees the link as
-  a file, so under `.claude/*` it needs `!.claude/skills` without the trailing slash
-  (`!.claude/skills/` re-includes only a directory and silently drops the link).
-  Confirm with `git ls-files -s .claude/skills` showing mode `120000`.
+- **Keep the useful content before you delete.** Read each legacy agent and section,
+  and sort its content three ways. A *project fact* goes into a CLAUDE.md section:
+  ALL roles see it there, not only one agent. A *general rule* for every project:
+  propose it for the starterkit canon (stack conventions or a knowledge skill).
+  Delete the rest. Example: a rule for the location of test-only code went into
+  `stack-go:conventions`.
+- If `.claude/agents/*.md` files duplicate pipeline roles
+  (architect/engineer/reviewer/testdoctor under any name, such as `gocode-*`,
+  `site-*`, `flutter-*`): ⚠️ recommend deletion after you keep the useful content.
+  The plugin supplies the roles.
+- For specialist agents of the project: ⚠️ recommend this: project facts go into a
+  CLAUDE.md section, and the method and the principles go into an existing knowledge
+  skill (or a new skill that you propose for the starterkit). Keep an agent only if it
+  is a really different *role*, not knowledge plus facts.
+- If `.claude/commands/new-plan.md` or `complete-plan.md` exists, recommend deletion:
+  the pipeline skills replace them.
+- **Project-local skills are not legacy: keep them.** They are in `.agents/skills/`.
+  `.claude/skills` is a committed relative symlink to `../.agents/skills`, so Claude
+  Code finds them. If `.claude/skills/` is a real directory and `.agents/skills/`
+  contains only `.gitkeep`, remove each `.gitkeep` file by name (`git rm <path>`, or
+  `rm <path>` when untracked), then remove the empty directories with `rmdir`, deepest
+  first, so that `git mv` does not nest. If `.agents/skills/` contains other files,
+  stop: the owner decides how to merge them. Then run
+  `mkdir -p .agents && git mv .claude/skills .agents/skills && ln -s ../.agents/skills .claude/skills`
+  and change the `.claude/skills/` path references to `.agents/skills/`. Make sure that
+  the `.gitignore` policy permits `.agents/skills/` and the link. Git sees the link as
+  a file, so under `.claude/*` it needs `!.claude/skills` without the trailing slash:
+  `!.claude/skills/` includes only a directory and drops the link without a message.
+  To confirm, `git ls-files -s .claude/skills` must show mode `120000`.
 
 ## 4. AGENTS.md shape (judgment)
 
-- `AGENTS.md` is the regular file and `CLAUDE.md` a relative symlink to it
-  (`CLAUDE.md -> AGENTS.md`), so Codex and Claude Code read one source. Mechanical fix:
-  only `CLAUDE.md` exists → `git mv CLAUDE.md AGENTS.md && ln -s AGENTS.md CLAUDE.md`;
-  only `AGENTS.md` → add the link; `AGENTS.md` is a link to `CLAUDE.md` →
+- `AGENTS.md` is the regular file, and `CLAUDE.md` is a relative symlink to it
+  (`CLAUDE.md -> AGENTS.md`), so that Codex and Claude Code read one source.
+  Mechanical fix: only `CLAUDE.md` exists → `git mv CLAUDE.md AGENTS.md && ln -s AGENTS.md CLAUDE.md`;
+  only `AGENTS.md` exists → add the link; `AGENTS.md` is a link to `CLAUDE.md` →
   `git rm -q AGENTS.md && git mv CLAUDE.md AGENTS.md && ln -s AGENTS.md CLAUDE.md`;
-  both are regular files → identical: replace
-  `CLAUDE.md` with the link; different: stop and show the diff, merging them is the
-  owner's call. Commit this alone, apart from any content edit.
-- No unfilled `<...>` placeholders (fresh install: walk the user through
-  filling them from the actual repo — versions, layers, routes, env vars, deps).
-- No sections restating stack-plugin conventions (test structure, declaration order,
-  error-contract boilerplate, code organization, godoc rules) → recommend replacing
-  with one pointer line; keep only project-specific overrides and additions.
-- **Overrides of the canon are called out explicitly**, never kept silently: the
-  pointer line states "where this file contradicts the skill, this file wins" and
-  each override names what it overrides (real examples: stdlib-only testing — no
-  testify; no `-race` on arm64; throw/catch-log error handling instead of a Failure
-  hierarchy). A silent override gets "fixed" back to canon by some future session.
-- Has the **Working agreement** section (pipeline stages, gates, P0-P3, plan
-  lifecycle). Older pipelines (a different number of parallel reviewers,
-  single-reviewer flows, Blocker/Major scales) → ⚠️ recommend the standard block;
-  preserve deliberate project overrides (e.g. a domain-specific reviewer focus) as
-  named overrides inside the working agreement.
-- Build/test/lint gates documented and **actually pass** — run them; a red tree is a
-  ⚠️ finding, not a blocker for onboarding.
+  both are regular files and identical → replace `CLAUDE.md` with the link; both are
+  different → stop and show the diff: the owner decides how to merge them. Commit this
+  fix alone, apart from all content edits.
+- No `<...>` placeholder remains. In a fresh install, help the owner fill each one
+  from the real repository: versions, layers, routes, env vars, deps.
+- No section repeats stack-plugin conventions (test structure, declaration order,
+  error-contract boilerplate, code organization, godoc rules). If one does, recommend
+  one pointer line in its place. Keep only the overrides and additions of the project.
+- **State each override of the canon explicitly; never keep a silent override.** The
+  pointer line says "where this file contradicts the skill, this file wins", and each
+  override names what it overrides (for example, stdlib-only testing, no testify).
+  A later session can revert a silent override to the canon.
+- The file has the **Working agreement** section (pipeline stages, gates, P0-P3, plan
+  lifecycle). For an older pipeline (a different number of parallel reviewers,
+  single-reviewer flows, Blocker/Major scales): ⚠️ recommend the standard block. Keep
+  deliberate project overrides (for example a domain-specific reviewer focus) as named
+  overrides.
+- The build, test and lint gates are documented and **pass**: run them. A failed gate
+  is a ⚠️ finding, not a blocker.
 
 ## 5. `.agents/` layout (mechanical)
 
-- Legacy root `plans/` exists → migrate it, in two commits:
-  1. **Move.** If `.agents/plans/` holds nothing but `.gitkeep` files, remove each
+- If a legacy root `plans/` exists, migrate it in two commits:
+  1. **Move.** If `.agents/plans/` contains only `.gitkeep` files, remove each
      `.gitkeep` by name (`git rm <path>`, or `rm <path>` when untracked), then remove
-     the emptied directories with `rmdir`, deepest first — an empty directory left
-     behind makes `git mv` nest the tree; if it holds anything else, stop and report
-     both trees, since
-     merging two numbered trees is the owner's call. Move a root `plans/documentations/`
-     to `.agents/specs/` first, then `mkdir -p .agents && git mv plans .agents/plans`.
-     Commit the moves alone, so `git log --follow` keeps each file's history.
-  2. **Re-point.** Rewrite `plans/` path references in `CLAUDE.md`/`AGENTS.md`,
-     `.claude/`, and `.agents/` itself to `.agents/plans/`, and commit that separately.
+     the empty directories with `rmdir`, deepest first: an empty directory makes
+     `git mv` nest the tree. If `.agents/plans/` contains other files, stop and report
+     both trees: the owner decides how to merge two numbered trees. Move a root
+     `plans/documentations/` to `.agents/specs/` first, then run
+     `mkdir -p .agents && git mv plans .agents/plans`. Commit the moves alone, so that
+     `git log --follow` keeps the history of each file.
+  2. **Re-point.** Change the `plans/` path references in `CLAUDE.md`/`AGENTS.md`,
+     `.claude/` and `.agents/` to `.agents/plans/`. Commit it separately.
 - `.agents/plans/`, `.agents/plans/completed/`, `.agents/plans/history/`,
   `.agents/plans/backlog/`, `.agents/specs/`, `.agents/scripts/`, `.agents/skills/` exist
-  (create with `.gitkeep`), and `.claude/skills` is the link to `../.agents/skills`
-  (absent → `ln -s ../.agents/skills .claude/skills`).
-- Stale active plans (`.agents/plans/*.md`, either `YYMMDD.NNNN.slug.md` or legacy `NNN-slug.md`, for work that shipped or died) → ⚠️ list them;
-  completed → `pipeline:complete-plan`, abandoned → `.agents/plans/history/`.
+  (create an absent one with `.gitkeep`). `.claude/skills` is the link to
+  `../.agents/skills` (absent → `ln -s ../.agents/skills .claude/skills`).
+- Stale active plans (`.agents/plans/*.md`, either `YYMMDD.NNNN.slug.md` or legacy
+  `NNN-slug.md`, for work that shipped or died): ⚠️ list them. Completed →
+  `pipeline:complete-plan`; abandoned → `.agents/plans/history/`.
 
 ## 6. Agent memory (mechanical + judgment)
 
-- `.claude/agent-memory/<old-agent-name>/` dirs from renamed agents → rename to the
-  pipeline names (`architect`, `engineer`, `reviewer`, `testdoctor`) so accumulated
-  memory survives. A fixer/doctor-style agent maps to `testdoctor`.
-- Read the memory files: `feedback_*` with live rules → keep (verify claims against
-  the code, not from memory); `project_*` describing shipped/dead work → ⚠️
-  recommend deletion; update each `MEMORY.md` index after changes.
-- **Decide and record the memory tracking policy**: gitignored (machine-local, the
-  default) vs committed via `!.claude/agent-memory/` whitelist (memories travel
-  across machines — right when they hold real content and the repo is worked from
-  several machines). Either is fine; pick one deliberately.
+- Rename `.claude/agent-memory/<old-agent-name>/` directories of renamed agents to the
+  pipeline names (`architect`, `engineer`, `reviewer`, `testdoctor`), so that the
+  memory is kept. An agent of the fixer or doctor type becomes `testdoctor`.
+- Read the memory files. Keep `feedback_*` files with live rules (verify their claims
+  against the code, not from memory). For `project_*` files about completed or
+  abandoned work: ⚠️ recommend deletion. Update each `MEMORY.md` index after a change.
+- **Decide and record the memory tracking policy.** Gitignored memory is machine-local
+  (the default). Committed memory (the `.gitignore` exception `!.claude/agent-memory/`)
+  goes to all machines: use it when the memory has real content and several machines
+  work on the repository.
 
 ## 7. Hygiene (mechanical)
 
-- `.gitignore` covers: `.claude/settings.local.json`, `.DS_Store`, and the stack's
-  build/scratch/log dirs per conventions (`build/`, `tmp/`, `logs/` for Go).
-- Delete stray `.DS_Store` files; flag leftover artifacts from renamed/dead projects.
+- `.gitignore` contains `.claude/settings.local.json`, `.DS_Store`, and the stack's
+  build, scratch and log directories (`build/`, `tmp/`, `logs/` for Go).
+- Delete `.DS_Store` files. Report artifacts that remain from renamed or removed
+  projects.
 
 ## 8. Other machines (report)
 
-Machine-local state does not travel with the repo. For every other machine that
-works with this project (laptop, Raspberry Pi, servers), the punch list must name
-the per-machine steps:
+For each other machine that works on this project (laptop, Raspberry Pi, servers),
+the open-items list must name these steps, because machine-local state is not in the
+repository:
 
-- `git pull` the migrated branch.
-- Rename untracked `.claude/agent-memory/<old-name>/` dirs there too (each machine
-  has its own copies when memory is gitignored).
-- Register or refresh the marketplace (`claude plugin marketplace add/update`) and
-  update stale plugin caches; prune that machine's `settings.local.json` if asked.
+- Run `git pull` on the migrated branch.
+- Rename the untracked `.claude/agent-memory/<old-name>/` directories there also. Each
+  machine has its own copies when memory is gitignored.
+- Register or update the marketplace (`claude plugin marketplace add/update`) and
+  update old plugin caches. If the owner asks, remove the covered and the dead entries from the
+  `settings.local.json` of that machine.
 
 ## 9. Final verification
 
-- Confirm the session sees the pipeline agents and stack/knowledge skills (fresh
-  shells: the user may need one interactive `claude` start to accept the trust
-  dialog and marketplace install prompt — headless runs skip permissions until then).
-- Print the status table and the punch list of ⚠️ decisions.
+- Make sure that the session sees the pipeline agents and the stack and knowledge
+  skills. A new shell can need one interactive `claude` start, in which the owner
+  accepts the trust dialog and the marketplace install prompt. Until then, headless
+  runs skip permissions.
+- Print the status table and the open-items list of ⚠️ decisions.

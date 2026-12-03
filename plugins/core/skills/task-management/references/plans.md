@@ -1,54 +1,53 @@
 # Plans
 
-A plan is the agreed, step-by-step approach to one concern: it states the goal, breaks
-the work into tasks with acceptance criteria, and defines verification. Every non-trivial
-change starts with one; no source edits before a plan exists.
+A plan is the agreed step-by-step approach to one concern. It states the goal, divides the
+work into tasks with acceptance criteria, and defines verification. Each non-trivial change
+starts with a plan. Do not edit source files before a plan exists.
 
 ## The `.agents/` tree
 
-Every project keeps its agent-facing material under one root, `.agents/`:
+Each project keeps its material for agents below one root, `.agents/`:
 
 | Path | Holds |
 |---|---|
 | `.agents/plans/` | active plans, `YYMMDD.NNNN.slug.md` |
 | `.agents/plans/completed/` | shipped plans, moved here unchanged |
 | `.agents/plans/history/` | abandoned or superseded plans, moved here unchanged |
-| `.agents/plans/backlog/` | open and dropped side-questions — see [backlog.md](backlog.md) |
-| `.agents/specs/` | agent-readable specs: contracts, conventions, runbooks an agent follows |
+| `.agents/plans/backlog/` | open and dropped side-questions (see [backlog.md](backlog.md)) |
+| `.agents/specs/` | specs for agents: contracts, conventions, runbooks that an agent follows |
 | `.agents/scripts/` | scripts written for or by agents: owner-action handoffs, one-off migrations, probes |
 | `.agents/skills/` | project skills; `.claude/skills` is a committed symlink to it |
 
-Human documentation stays in `docs/`; agent instructions stay in `AGENTS.md` at the root,
-with `CLAUDE.md` a symlink to it. A project still on a root `plans/` tree is migrated by
-`pipeline:onboard` before any new plan or backlog entry lands: while a root `plans/`
-exists, do not write to `.agents/plans/` — numbering two trees independently would
-collide. `plan-name.sh` refuses to run in that state for the same reason.
+Documentation for people stays in `docs/`. Agent instructions stay in `AGENTS.md` at the
+root; `CLAUDE.md` is a symlink to it. `pipeline:onboard` migrates a project that has a root
+`plans/` tree. While a root `plans/` exists, do not write to `.agents/plans/`: two trees
+with independent numbers would collide. `plan-name.sh` refuses to run in that state.
 
-One plan per concern. A plan's own Status line and its position in `.agents/plans/` are
-both unreliable — verify completion against the code, not the header.
+Write one plan for each concern. A plan's Status line and its position in `.agents/plans/`
+are not reliable: verify completion against the code, not the header.
 
 ## Naming and the plan id
 
-A plan gets its id at creation and keeps it for life:
+A plan gets its id at creation and keeps it permanently:
 
 ```
 .agents/plans/YYMMDD.NNNN.slug.md        e.g. 261012.0010.add-rate-limiting.md
 ```
 
-- `YYMMDD` — the day the plan is created.
-- `NNNN` — the plan number: the highest number in use plus one, counted across
-  `.agents/plans/`, `completed/`, and `history/` and across every shape on disk (the
-  current `YYMMDD.NNNN.slug`, the legacy active `NNN-slug`, the legacy completed
-  `YYMMDD.NNNN.slug`). A gap is never refilled; a number is never reused.
-- `slug` — kebab-case, describing intent (`add-rate-limiting`, not `task`).
+- `YYMMDD`: the day the plan is created.
+- `NNNN`: the plan number, the highest number in use plus one. The count includes
+  `.agents/plans/`, `completed/` and `history/`, and each shape on disk (the current
+  `YYMMDD.NNNN.slug`, the legacy active `NNN-slug`, the legacy completed
+  `YYMMDD.NNNN.slug`). A gap is not filled and a number is not used again.
+- `slug`: kebab-case; it describes the intent (`add-rate-limiting`, not `task`).
 
-The id `YYMMDD.NNNN` is the string everyone cites — other plans, a `.agents/plans/README.md`
-index, decision records, commit bodies, backlog entries raised from the plan — so it is
-fixed: completing or abandoning a plan moves the file into `completed/` or `history/`
-**without renaming it**, and nothing that points at the id goes stale.
+All citations use the id `YYMMDD.NNNN`: other plans, a `.agents/plans/README.md` index,
+decision records, commit bodies, and backlog entries raised from the plan. When a plan is
+completed or abandoned, its file moves into `completed/` or `history/` **with no rename**,
+and each citation of the id stays valid.
 
-Get the name from the script, never by hand (run from the repo root; `-d` overrides the
-plans directory):
+Get the name from the script, not by hand. Run it from the repository root; `-d` overrides
+the plans directory:
 
 ```sh
 plan-name.sh -t '<title>'
@@ -56,8 +55,8 @@ plan-name.sh -t '<title>'
 
 ## Creating a plan
 
-1. Name the file with `plan-name.sh` as above.
-2. Write it with this template:
+1. Get the filename from `plan-name.sh`, as above.
+2. Write the file with this template:
 
 ```markdown
 # Task Breakdown
@@ -97,102 +96,108 @@ plan-name.sh -t '<title>'
 - <trade-off>
 ```
 
-3. If the plan originates from a `.agents/plans/backlog/` entry: move that entry's content
-   into the plan, fill the `backlog:` header line (and `origin plan:` when the entry's
-   filename carries a plan-id prefix), and **delete the backlog file** — accepted work is
-   tracked as a plan, never in both places. Stage the deletion together with the new plan
-   so one commit carries the handover. If the entry's assessment returned a `rename_to`,
-   that rename is moot once the file is deleted; the plan header cites the entry by the
-   name it had when accepted.
-4. Report the created path, the plan id, and the backlog entry it consumed, if any.
+3. If the plan comes from a `.agents/plans/backlog/` entry, move the entry's content into
+   the plan. Fill the `backlog:` header line, and `origin plan:` if the entry's filename has
+   a plan-id prefix. **Delete the backlog file**: accepted work is tracked as a plan, not in
+   both places. Stage the deletion with the new plan, so that one commit holds the
+   handover. A `rename_to` from the entry's assessment has no effect after the deletion:
+   the plan header cites the entry by its name at acceptance.
+4. Report the created path, the plan id, and the backlog entry that the plan took in, if
+   any.
 
-Creating the plan file writes no production code.
+Do not write production code when you create the plan file.
 
 ## Content
 
-The plan must be executable without waiting on the owner: take every decision it needs
-and record each one with its reasoning and its reversal path. A decision that is the
-owner's by nature — scope, preference, business context, money — is asked directly, not
-decided in the plan.
+The plan must be executable with no wait for the owner. Make each decision that the plan
+needs, and record it with its reason and reversal path. A decision that belongs to the
+owner (scope, preference, business context, money) is not made in the plan: ask the owner
+directly.
 
 ## Review and agreement
 
-A plan is reviewed and agreed before implementation. When it is ready and holds no open
-implementation questions, it goes through its own review cycle; the reviewers, rounds,
-and models are defined by the pipeline (`pipeline:working-agreement`, or the `workflow`
-skill where that pipeline is not in force). Findings go back into the plan until it is
-approved; a rejected recommendation is recorded in the plan with the reason.
+A plan is reviewed and agreed before implementation. When the plan is ready and has no
+open implementation questions, run its review cycle. The pipeline defines the reviewers,
+rounds and models: `pipeline:working-agreement`, or the `workflow` skill where that
+pipeline does not apply. Put the findings into the plan until it is approved. Record a
+rejected recommendation in the plan with the reason.
 
 ## During execution
 
-Side tasks and nuances that do not block the work go to the backlog — one file each,
-prefixed with this plan's id (see [backlog.md](backlog.md)) — and the work moves on.
-Decisions taken mid-plan are recorded in the plan with their reasoning and reversal path.
+Side tasks and details that do not block the work go to the backlog: one file each, with
+this plan's id as prefix (see [backlog.md](backlog.md)). Then continue the work. Record
+each decision made during the plan in the plan, with its reason and reversal path.
 
-Anything the plan leaves behind — deferred work, findings refuted rather than fixed,
-decisions owed to the owner — is written into the plan **before** it is completed, as the
-last act of executing it.
+Before you complete the plan, write into it everything that it leaves open: deferred work,
+findings refuted and not fixed, and decisions that the owner must make. This is the last
+step of execution.
 
 ## Completing a plan
 
-Complete a plan when all its acceptance criteria are met; in the pipeline this is the end
-of the cycle, after the commit and the cleanup of every temporary object (scratch files,
-work branches, tags, worktrees). The procedure (`pipeline:complete-plan` runs it):
+Complete a plan when all its acceptance criteria are met. In the pipeline this is the end
+of the cycle, after the commit and the cleanup of each temporary object (scratch files,
+work branches, tags, worktrees). `pipeline:complete-plan` runs this procedure:
 
-1. If a root `plans/` directory exists, stop: the project is not migrated yet. Run
+1. If a root `plans/` directory exists, stop: the project is not migrated. Run
    `pipeline:onboard` first.
-2. Resolve the source file from what was given — a plan id (`YYMMDD.NNNN`), a bare number
-   (`NNNN`, or the legacy `NNN`), a slug, or a full filename — to exactly one file in
-   `.agents/plans/`. Zero or multiple matches → stop and ask for disambiguation.
-3. **Verify completion gates.** Run the project's test and lint commands as documented in
-   its `AGENTS.md`/`CLAUDE.md` (the project gate, e.g. `make verify`, `make test`,
-   `flutter analyze && flutter test`). If they are not documented, ask rather than guess.
-   If anything fails, stop and report — do **not** move the file.
-4. **Verify the plan is honest.** Check the plan's acceptance criteria against what was
-   actually implemented. If implementation diverged, ask the owner to update the plan file
-   first, then run the procedure again.
-5. Move the file **unchanged**: `git mv .agents/plans/<file> .agents/plans/completed/<file>`
-   so history is preserved. The id and the slug stay; a legacy active `NNN-slug.md` is
-   moved under that same name. If the destination already exists, stop and ask — two
-   plans cannot share a number, so a collision means the plan was already completed or
-   a number was reused.
-6. **Update path links.** The id does not change, so citations by id stay valid. Links
-   that include the directory path (`.agents/plans/<file>` in a README index, another
-   plan, a decision record) now point at `completed/` — grep the repository for the
-   filename and update them, along with anything that still describes the plan as active
-   (an index row, another plan's status line). If the project has a check for dangling
-   plan references, run it.
-7. Report the move and the new path.
+2. Resolve the given value to exactly one file in `.agents/plans/`. The value is a plan id
+   (`YYMMDD.NNNN`), a number (`NNNN`, or the legacy `NNN`), a slug, or a full filename. If
+   no file or more than one file matches, stop and ask which plan is meant.
+3. **Clean up the task's files.** List the task's worktrees (`git worktree list`), work
+   directories and isolated caches, each with its size (`du -sh <path>`). Remove the items
+   that you or your subagents created:
+   - a clean worktree whose work has landed: `git worktree remove <path>` (`workflow`
+     `references/preflight.md`);
+   - an isolated tool cache: the tool's clean command, with the cache path in the same
+     command (for example `GOCACHE=<path> go clean -cache`);
+   - other temporary files: `rm`, one file at a time, then `rmdir` on each directory when
+     it is empty.
 
-Do not refactor or alter the plan's contents during the move.
+   Do not use `rm -r`. List the items that remain, with their sizes, for the owner.
+4. **Verify completion gates.** Run the project's test and lint commands as its
+   `AGENTS.md`/`CLAUDE.md` documents them (the project gate, for example `make verify`,
+   `make test`, `flutter analyze && flutter test`). If they are not documented, ask; do
+   not guess. If a command fails, stop and report. Do **not** move the file.
+5. **Verify that the plan is true.** Compare the plan's acceptance criteria with the
+   implementation. If the implementation is different, ask the owner to update the plan
+   file first, then run the procedure again.
+6. Move the file **unchanged**, to keep its history:
+   `git mv .agents/plans/<file> .agents/plans/completed/<file>`. If the destination already
+   exists, stop and ask. Two plans cannot have the same number, so a collision means that
+   the plan was already completed or a number was used again.
+7. **Update path links.** A link with the directory path (`.agents/plans/<file>` in a
+   README index, another plan, a decision record) must point at `completed/`. Search the
+   repository for the filename and update each link, and each text that describes the plan
+   as active (an index row, another plan's status line). If the project has a check for
+   dangling plan references, run it.
+8. Report the move, the new path, the removed and remaining items with their sizes, and
+   the space freed.
+
+Do not refactor or change the plan's content during the move.
 
 ## Abandoning or superseding a plan
 
 A plan that will not be executed, or that another plan replaces, moves to
-`.agents/plans/history/` the same way: `git mv` under its unchanged name, after a line in
-the plan records why it was abandoned and, when superseded, the id of the plan that
-replaces it. Path links are updated as in step 6 above. The number stays retired — the
-next plan still counts it.
+`.agents/plans/history/` in the same way: `git mv` under its unchanged name. First add a
+line to the plan that records why it was abandoned and, if it is superseded, the id of the
+plan that replaces it. Update path links as in step 7.
 
 ## Legacy shapes — never rename history
 
-Repositories carry files from earlier naming rules. They are left exactly as they are;
-renaming history to match a new rule breaks the links that already point at it.
+Repositories have files from earlier name rules. Leave them as they are: a rename of
+history to match a new rule breaks the links that point at it.
 
-- **Active `NNN-slug.md`** (3-digit number, no date). Still a valid active plan. Its
-  number counts toward the next `NNNN`. When completed or abandoned it is moved to
-  `completed/` or `history/` **under its unchanged name** — no conversion to the
-  `YYMMDD.NNNN` shape. A backlog entry raised from it is prefixed with its `NNN`.
-- **Completed `YYMMDD.NNNN.slug.md` whose date is the completion day.** Written under the
-  rule in force until the id became fixed at creation: `NNNN` is the plan's number and
-  counts toward the next one.
-- **Completed files from before 2026-08-30.** `NNNN` there is a per-day ordinal unrelated
-  to any plan number; several pairs of files across projects share a `YYMMDD.NNNN`
-  prefix. They carry no citable id. The per-day counter was replaced because it lost the
-  only identifier anyone cites and failed at being an ordinal; a plan number is unique
-  per repository by construction and needs no scan.
+- **Active `NNN-slug.md`** (3-digit number, no date). It is a valid active plan. When it
+  is completed or abandoned, move it to `completed/` or `history/` **under its unchanged
+  name**; do not convert it to the `YYMMDD.NNNN` shape. A backlog entry raised from it has
+  its `NNN` as prefix.
+- **Completed `YYMMDD.NNNN.slug.md` whose date is the completion day.** It was written
+  under the rule that applied before the id became fixed at creation. `NNNN` is the plan's
+  number and counts toward the next one.
+- **Completed files from before 2026-08-30.** `NNNN` there is a per-day ordinal with no
+  relation to a plan number, and some files have the same `YYMMDD.NNNN` prefix. They have
+  no citable id.
 
-*What would reverse the fixed id:* a project that numbers plans non-uniquely, or one that
-reuses numbers across `.agents/plans/history/`. Neither exists today; the first one to
-appear is the argument for revisiting it, and it would need the collision guard in step 5
-either way.
+*To reverse the fixed id:* the reason would be a project that gives one number to two
+plans, or uses numbers again across `.agents/plans/history/`. Such a project still needs
+the collision guard in step 6.

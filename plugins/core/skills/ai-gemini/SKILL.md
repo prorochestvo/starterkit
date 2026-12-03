@@ -1,22 +1,26 @@
 ---
 name: ai-gemini
-description: Ask Gemini through OpenRouter when the user asks for Gemini by name ("спроси у gemini", "уточни у gemini", "что думает gemini", "ask gemini"), or through `second-opinion.sh` as the tie-break on a contested review blocker. OpenRouter spends prepaid credits. A `review` or `second-opinion` uses codex (`sol`), not Gemini. Never call Gemini on your own initiative.
+description: Ask Gemini through OpenRouter when the user asks for Gemini by name ("спроси у gemini", "уточни у gemini", "что думает gemini", "ask gemini"). OpenRouter spends prepaid credits. The roles of a `review` and a `second-opinion` do not use Gemini. Never call Gemini on your own initiative.
 ---
 
 # Ask Gemini
 
-`openrouter-cli` sends one prompt to Gemini through OpenRouter; relay the answer
-attributed to Gemini, alongside your own view when they differ.
+`openrouter-cli` sends one prompt to Gemini through OpenRouter. This skill is only for a
+Gemini request by name.
 
 ## When to call
 
-- The owner asks for Gemini by name.
-- Agents cannot agree on a review blocker: `second-opinion.sh --tier 2` adds `g-pro`
-  itself (`workflow/references/review.md`); never call it separately.
+Call Gemini only when the owner asks for Gemini by name. In all other cases, do not call
+Gemini (AGENTS.md, external reviewers).
 
-Nowhere else: a `review`'s external reviewers, a `second-opinion` and the working
-agreement's external plan review run codex on `sol` (`ai-codex`). Otherwise no call
-(AGENTS.md, external reviewers).
+Roles select the model for these calls, and the roles do not use Gemini:
+
+- the external reviewers of a `review`: `code-review-external`;
+- a `second-opinion`: `second-opinion`;
+- the external plan review of the working agreement: `plan-review-external`.
+
+Other entry points: `ai-claude` (the `claude` lane), `ai-codex` (the `codex` lane),
+`cli-openrouter` (the `openrouter` lane).
 
 ## Canonical invocation
 
@@ -28,16 +32,15 @@ openrouter-cli -m "$(model-id --openrouter g-pro)" --think high -n 8000 --timeou
 
 Gemini on OpenRouter requires reasoning: without `--think` the call answers 400.
 
-Bash timeout of at least 310000 ms: pro models think slowly, and the request itself waits 300 s.
-
-- Gemini sees only the prompt, so paste the relevant content.
+Set a Bash timeout of 310000 ms or more: a model with high reasoning effort is slow, and
+the request itself waits 300 s.
 
 ## Model choice
 
-Models are named by alias. The exact ids live only in
-`${CLAUDE_SKILL_DIR}/models.json`; `model-id <alias>` (a command on `PATH`)
-prints one. `model-id --openrouter <alias>` prints the OpenRouter id. A model
-upgrade is a one-line edit there, nowhere else.
+An alias names each model. The exact ids are only in `${CLAUDE_SKILL_DIR}/models.json`.
+`model-id <alias>` (a command on `PATH`) prints one id. `model-id --openrouter <alias>`
+prints the OpenRouter id. To upgrade a model, change one line in that file and no other
+file.
 
 | Use for | Invocation |
 |---------|------------|
@@ -46,13 +49,14 @@ upgrade is a one-line edit there, nowhere else.
 
 ## Writing the prompt
 
-- Gemini sees nothing of this session: the question, the decision being
-  weighed, and the relevant code/diff/plan inline, trimmed.
-- Ask for a concrete verdict or ranked recommendation, not an essay.
-- For an independent check, do not reveal your own conclusion first.
+- Gemini sees only the prompt. Put the question, the decision and the applicable code,
+  diff or plan in it. Remove the parts that are not necessary.
+- Ask for a specific verdict or a ranked recommendation, not an essay.
+- For an independent check, do not give your own conclusion first.
 
 ## Reporting back
 
-- Quote or faithfully summarize Gemini's position, labeled as Gemini's.
-- State your own position; on disagreement, say why and recommend. Never
-  present its output as your own analysis.
+- Quote the position of Gemini or summarize it accurately. Label it as the position of
+  Gemini.
+- State your own position. If you disagree, say why and give a recommendation. Never
+  show the output of Gemini as your own analysis.

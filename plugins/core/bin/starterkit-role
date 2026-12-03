@@ -64,7 +64,8 @@ def seat(tier, kind, lane=None):
 # account can use a model above opus.
 DEFAULT_TIERS = {
     "high": [entry("opus", "claude", "advisor", "implementer")],
-    "medium": [entry("opus", "claude", "advisor", "implementer")],
+    "medium": [entry("opus", "claude", "advisor", "implementer"),
+               entry("sonnet", "claude", "implementer")],
     "low": [entry("haiku", "claude", "advisor", "implementer")],
 }
 
@@ -79,11 +80,8 @@ DEFAULT_ROLES = {
     "second-opinion": seat("medium", "advisor", EXTERNAL),
     "blocking-decision": seat("medium", "advisor", EXTERNAL),
     "implementer": seat("low", "implementer"),
-    "implementer-fallback": seat("low", "implementer", "claude"),
-    "tie-break": [seat("high", "advisor", "openrouter")] * 2,
-    "tie-break-3": [seat("high", "advisor", "openrouter")] * 3,
-    "tie-break-4": [seat("high", "advisor", "openrouter")] * 4 + [seat("high", "advisor", "claude")],
-    "normalizer": seat("low", "implementer", "openrouter"),
+    "implementer-fallback": dict(seat("medium", "implementer", "claude"), model="sonnet"),
+    "tie-break": [seat("high", "advisor", "claude"), seat("high", "advisor", "codex")],
     "quorum-voter": [seat("high", "advisor", "claude"), seat("medium", "advisor", "codex")],
     "quorum-stand-in": seat("medium", "advisor", "openrouter"),
     "quorum-escalation": seat("medium", "advisor", "codex"),
@@ -271,7 +269,7 @@ def model_ids():
 
 
 def lane_model(alias, lane, ids):
-    if lane == "claude" or alias not in ids:
+    if lane == "claude" or alias not in ids or ids[alias][1] is None:
         return alias
     model, vendor = ids[alias]
     return vendor + model if lane == "openrouter" else model

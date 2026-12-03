@@ -5,17 +5,27 @@ description: Ask Codex (OpenAI's `codex` CLI, GPT models) a question or an alter
 
 # Ask Codex
 
-`codex exec` runs OpenAI's agent CLI headless. Relay the answer attributed to
-Codex, alongside your own view when they differ.
+`codex exec` runs the OpenAI agent CLI without interaction. This skill is the entry
+point for the `codex` lane.
 
 ## When to call
 
-Only when the owner asks for Codex by name, asks for a `review` or a `second-opinion`,
-a review blocker is contested, a `pipeline:working-agreement` stage names Codex (the
-external plan review, a blocking decision), or a skill's procedure names a Codex model for
-one of its steps. `workflow/references/review.md` names the model and says when
-`second-opinion.sh` runs instead. Otherwise no call
-(AGENTS.md, external reviewers).
+Call Codex only in these cases:
+
+- the owner asks for Codex by name;
+- the owner asks for a `review` or a `second-opinion`;
+- a review blocker is contested;
+- a `pipeline:working-agreement` stage names Codex (the external plan review, a blocking
+  decision);
+- the procedure of a skill names a Codex model for one of its steps.
+
+In all other cases, do not call Codex (AGENTS.md, external reviewers).
+
+If a role applies, the model comes from `starterkit-role <role>`: pass the first field of
+the `codex` line to `-m`. `workflow/references/review.md` names the roles.
+
+Other entry points: `ai-claude` (the `claude` lane), `cli-openrouter` (the `openrouter`
+lane), `ai-gemini` (a Gemini request by name).
 
 ## Canonical invocation
 
@@ -25,47 +35,47 @@ printf '%s' "CONTEXT" | codex exec --ephemeral --skip-git-repo-check -s read-onl
 cat "<scratch>/codex-out.txt"
 ```
 
-Bash timeout of at least 300000 ms.
+Set a Bash timeout of 300000 ms or more.
 
 `<scratch>` is the literal path of your scratch subdirectory (`workflow`, Scratch files).
 
-- stdin works: piped input is appended as a `<stdin>` block. Bulky context
-  there, the question as the argument.
-- `-o FILE` holds the final answer; stdout is chatty, hence the log file.
-- `--ephemeral` keeps one-off calls out of session history;
-  `--skip-git-repo-check` allows running outside git repos.
-- `-C /path/to/repo` lets it read a repository itself; the read-only sandbox
-  runs read commands without approval. Keep `-s read-only`, never
+- `codex exec` appends piped input as a `<stdin>` block. Put large context on stdin and
+  the question in the argument.
+- `-o FILE` holds the final answer. Stdout contains much other output, thus it goes to
+  the log file.
+- `--ephemeral` keeps a single call out of the session history.
+  `--skip-git-repo-check` permits a run outside a git repository.
+- `-C /path/to/repo` lets Codex read a repository. The read-only sandbox runs read
+  commands without approval. Keep `-s read-only`. Never use
   `--dangerously-bypass-approvals-and-sandbox`.
-- Never pipe codex stdout into `head` or anything closing the pipe early:
-  codex dies on SIGPIPE and `-o` is never written.
+- Never pipe the stdout of codex into `head` or another command that closes the pipe
+  early. Codex stops on SIGPIPE and does not write the `-o` file.
 
 ## Model choice
 
-Models are named by alias. The exact ids live only in
-`${CLAUDE_SKILL_DIR}/models.json`; `model-id <alias>` (a command on `PATH`) prints one, and
-`model-id --openrouter luna` gives the same model's OpenRouter id. A model upgrade
-is a one-line edit there, nowhere else. Always pass `-m`: the account default in
-`~/.codex/config.toml` (`medium` reasoning effort) is a convenience for manual use
-and should name the same id as `luna`. Raise effort with
-`-c model_reasoning_effort="high"` before the prompt.
+An alias names each model. The exact ids are only in `${CLAUDE_SKILL_DIR}/models.json`.
+`model-id <alias>` (a command on `PATH`) prints one id, and `model-id --openrouter luna`
+prints the OpenRouter id of the same model. To upgrade a model, change one line in that
+file and no other file. Always pass `-m`: the account default in `~/.codex/config.toml`
+is for manual use. To raise the effort, put `-c model_reasoning_effort="high"` before
+the prompt.
 
 | Use for | Invocation |
 |---------|------------|
 | quick questions, small checks (default) | `luna`: `-m "$(model-id luna)"` |
 | mid-weight reviews | `terra`: `-m "$(model-id terra)"` |
-| contested calls, architecture, tricky bugs | `sol`: `-m "$(model-id sol)" -c model_reasoning_effort="high"`; small quota, use sparingly |
+| contested calls, architecture, tricky bugs | `sol`: `-m "$(model-id sol)" -c model_reasoning_effort="high"` |
 | strongest option | `astra`: `-m "$(model-id astra)" -c model_reasoning_effort="high"` |
 
 ## Writing the prompt
 
-- Codex sees nothing of this session: self-contained context (stdin block or
-  `-C` workdir).
-- One concrete question; ask for a verdict or ranked recommendation.
-- For an independent check, do not reveal your own conclusion first.
+- Codex does not see this session. Give a complete context (stdin block or `-C`
+  directory).
+- Ask one specific question. Ask for a verdict or a ranked recommendation.
+- For an independent check, do not give your own conclusion first.
 
 ## Reporting back
 
-- Quote or faithfully summarize Codex's position, labeled as Codex (GPT).
-- State your own position; on disagreement, say why and recommend. Never
-  present its output as your own analysis.
+- Quote the position of Codex or summarize it accurately. Label it as Codex (GPT).
+- State your own position. If you disagree, say why and give a recommendation. Never
+  show the output of Codex as your own analysis.

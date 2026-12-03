@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 HOOK = HERE.parent / "hooks" / "question-quorum.py"
 CORE_BIN = (HERE.parent.parent / "core" / "bin").resolve()
 CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME",
-           "QUESTION_QUORUM_ACTIVE", "CLAUDE_PROJECT_DIR")
+           "QUESTION_QUORUM_ACTIVE", "CLAUDE_PROJECT_DIR", "STARTERKIT_ANTHROPIC_KEY_COMMAND")
 
 STUB = """#!/bin/sh
 # One write per call, so parallel stubs do not interleave their lines.

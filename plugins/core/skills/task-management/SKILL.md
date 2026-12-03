@@ -5,30 +5,32 @@ description: The single source of the rules for project plans, owner feedback, a
 
 # Task management
 
-The rules for three task records under `.agents/plans/`: plans, owner feedback, and
-the backlog. This skill is the one source of those rules; the `pipeline` plugin's
-`pipeline:working-agreement`, `pipeline:new-plan`, and `pipeline:complete-plan` point here
-rather than restating them.
+This skill is the one source of the rules for three task records under `.agents/plans/`:
+plans, owner feedback and the backlog. `pipeline:working-agreement`, `pipeline:new-plan`
+and `pipeline:complete-plan` of the `pipeline` plugin refer to it and do not repeat the
+rules.
 
-- [references/plans.md](references/plans.md) — the `.agents/plans/` tree, plan naming and
+- [references/plans.md](references/plans.md): the `.agents/plans/` tree, plan names and
   the fixed plan id, the plan template, review and agreement before implementation,
-  completing, abandoning, and the legacy filename shapes. Load when creating, agreeing,
-  completing, abandoning, or citing a plan, or when naming one.
-- [references/owner-feedback.md](references/owner-feedback.md) — immutable owner-authored
-  `owner-feedback-YYYYMMDD.md` files (earlier `review-YYYYMMDD.*`), all-items completion, the new-task gate,
-  progress tracking, and archival. Load before selecting or starting new work and
-  whenever owner feedback is present.
-- [references/backlog.md](references/backlog.md) — listing the open entries; the gate that
-  decides whether an entry is written; capturing side-questions, ideas, deferred concerns,
-  and deferred review findings; priorities; the filename and its
-  origin-plan prefix; triage and grooming; the external assessment before an entry becomes
-  work; the accepted and dropped endings. Load when something surfaces mid-task that is not
-  the task, when a review finding is deferred, or when the backlog is triaged or groomed.
+  completion, abandonment, and the legacy filename shapes. Load it when you create, agree,
+  complete, abandon, cite or name a plan.
+- [references/owner-feedback.md](references/owner-feedback.md): immutable
+  `owner-feedback-YYYYMMDD.md` files that the owner writes (earlier `review-YYYYMMDD.*`),
+  completion of all items, the new-task gate, progress records, and the archive step. Load
+  it before you select or start new work, and when owner feedback is present.
+- [references/backlog.md](references/backlog.md): the list of open entries; the gate that
+  decides if an entry is written; capture of side-questions, ideas, deferred concerns and
+  deferred review findings; priorities; the filename and its origin-plan prefix; triage
+  and grooming; the assessment before an entry becomes work; the accepted and dropped
+  endings. Load it when something that is not the task comes up during a task, when a
+  review finding is deferred, or when the backlog is triaged or groomed.
 
-This skill manages task records and their lifecycle; the `workflow` skill governs
-engineering execution, including preflight, review, and verification. The pipeline
-itself — who plans, who implements, who reviews — stays in `pipeline:working-agreement`.
+This skill manages task records and their lifecycle. The `workflow` skill controls
+engineering execution, which includes preflight, review and verification.
+`pipeline:working-agreement` defines the pipeline: who plans, who implements and who
+reviews.
 
-Plan and backlog filenames are never hand-built; owner feedback filenames are supplied by the owner and are never renamed. The skill's scripts in
-`${CLAUDE_SKILL_DIR}/scripts/`, on `PATH` under their own names through the `core` plugin's `bin/`, produce them: `plan-name.sh` for plans,
-`backlog-triage.sh --name` for backlog entries.
+Do not make a plan or backlog filename by hand. The owner supplies the filename of an
+owner feedback file; do not rename it. The scripts in `${CLAUDE_SKILL_DIR}/scripts/` make
+the names: `plan-name.sh` for plans, `backlog-triage.sh --name` for backlog entries. The
+`core` plugin's `bin/` directory puts them on `PATH` under their own names.

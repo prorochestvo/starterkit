@@ -5,7 +5,6 @@ Shared agent tools that the other starterkit plugins use:
 - skills for the plan and backlog lifecycle, the development workflow, git and GitHub rules,
   engineering contracts, instruction writing and skill maintenance;
 - clients for external models;
-- the second-opinion review flow;
 - the `code-standards-auditor` agent.
 
 `pipeline` and `core-hooks` declare `core` as a dependency. If you install one of them,
@@ -16,7 +15,7 @@ Shared agent tools that the other starterkit plugins use:
 | Kind | Items |
 |------|-------|
 | Skills | `task-management`, `workflow`, `writing-instructions`, `cli-git`, `cli-github`, `common-contracts`, `skill-tuner`, `skill-incubator`, `ai-claude`, `ai-codex`, `ai-gemini`, `cli-openrouter`, `cli-cloudflare`, `status-brief` |
-| Helpers (`bin/`, on the Bash tool's `PATH` while the plugin is enabled) | `starterkit-role`, `model-id`, `second-opinion.sh`, `codex-limits.py`, `plan-name.sh`, `backlog-triage.sh`, `openrouter-cli`, `incubator` (the skill-incubator CLI wrapper) |
+| Helpers (`bin/`, on the Bash tool's `PATH` while the plugin is enabled) | `starterkit-role`, `model-id`, `claude-call`, `codex-limits.py`, `plan-name.sh`, `backlog-triage.sh`, `openrouter-cli`, `incubator` (the skill-incubator CLI wrapper) |
 | Agents | `code-standards-auditor` |
 
 Skills are listed as `core:<name>`. Instructions in the starterkit plugins use the bare
@@ -43,8 +42,8 @@ role, or one branch key. Other keys keep the default.
   },
   "roles": {
     "second-opinion": {"tier": "medium", "kind": "advisor", "lane": "codex"},
-    "tie-break": [{"tier": "high", "kind": "advisor", "lane": "openrouter"},
-                  {"tier": "high", "kind": "advisor", "lane": "openrouter"}]
+    "tie-break": [{"tier": "high", "kind": "advisor", "lane": "claude"},
+                  {"tier": "high", "kind": "advisor", "lane": "codex"}]
   },
   "hooks": {"disabled": ["question-quorum"]},
   "branches": {"default": "main", "protected": ["main"], "integration": ["dev"]}
@@ -88,13 +87,11 @@ Exit status:
 
 ## Data sent to external services
 
-- `second-opinion.sh` sends the material that it reviews to the models of the `tie-break`
-  roles and the `normalizer` role through the `openrouter` lane. The material is a diff, or
-  the full files with `--full` or `--target files:...`.
 - The `cli-openrouter` skill and its `openrouter-cli` helper send their prompts to
   OpenRouter.
 - The `ai-claude` and `ai-codex` skills call the `claude` and `codex` CLIs, which send
-  their prompts to Anthropic and OpenAI.
+  their prompts to Anthropic and OpenAI. `claude-call` sends its prompt to the Anthropic
+  Messages API when `STARTERKIT_ANTHROPIC_KEY_COMMAND` is set, and otherwise to `claude -p`.
 - The `ai-gemini` skill sends its prompts to Google Gemini models through `openrouter-cli`
   (OpenRouter).
 - Each of these runs only when a skill or a command calls it. The installation sends no
@@ -115,3 +112,11 @@ the command fails, the run stops. They look for each variable in this order:
    plugin).
 
 Each skill's `env.example` names the variables and the exact `<tool>` directory.
+
+`claude-call` reads `STARTERKIT_ANTHROPIC_KEY_COMMAND` from the environment only, for
+example from the `env` of `~/.claude/settings.json`. The value is a shell command that
+prints an Anthropic API key. With it, single-turn calls of the kit use the Messages API
+first, which spends API credits and not the Claude subscription quota. If the variable is
+unset or empty, the call is the plain `claude -p` call. If the API call fails for any
+reason, the call uses `claude -p` without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`,
+so it uses the subscription. The `ai-claude` skill lists the options.

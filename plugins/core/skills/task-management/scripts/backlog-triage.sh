@@ -1,33 +1,29 @@
 #!/usr/bin/env bash
-# backlog-triage.sh — two moments in a backlog entry's life, deliberately split.
+# backlog-triage.sh - names, gates, lists and assesses backlog entries.
 #
-#   --name   -t TITLE -p H|M|L [-P PLAN] [-d DIR]   instant, no model call
-#            PLAN: the plan the entry came from - its id (YYMMDD.NNNN, legacy NNN)
+#   --name   -t TITLE -p H|M|L [-P PLAN] [-d DIR]   immediate, no model call
+#            PLAN: the origin plan of the entry - its id (YYMMDD.NNNN, legacy NNN)
 #            or its filename; the name then starts with '<id>-'
-#   --gate   -f DRAFT [-d DIR]              is the entry needed at all? before it is written
-#   --list   [-d DIR]                       open entries, one line each, files unread
-#   --stale  [N] [-d DIR]                   open entries, longest ungroomed first (N: first N)
-#   --assess -f FILE                        external judgement, before work starts
+#   --gate   -f DRAFT [-d DIR]              is the entry necessary? Run before it is written
+#   --list   [-d DIR]                       open entries, one line each (name and title)
+#   --stale  [N] [-d DIR]                   open entries, groomed longest ago first (N: first N)
+#   --assess -f FILE [--escalate]           model assessment, before work starts
 #
-# WHY THE SPLIT. An entry is captured the moment a thought surfaces - one file,
-# then back to the task. Putting a 60-second model call there trades the one
-# property that makes the backlog work for an opinion nobody needs yet, and
-# spends a paid quota per entry. The priority at capture is Claude's own
-# provisional call; the external assessment happens when the entry is about to
-# become work, which is the moment the answer actually changes something. Fewer
-# entries reach that point than are written, so it is cheaper as well as better.
+# WHY TWO STEPS. Capture must be fast: one file, then back to the task. A model call of
+# 60 seconds there removes that speed and uses quota for each entry. Thus the priority at
+# capture is the agent's own provisional call. The assessment runs when the entry is about
+# to become work: only then does the answer change something, and fewer entries get there.
 #
-# THE GATE. Before an entry is written, the voters of the role backlog-gate judge
-# whether it is needed and whether an open entry already covers it; the role
-# backlog-gate-decider decides when they disagree or one is missing. The caller runs
-# it in the background so the task goes on.
+# THE GATE. Before an entry is written, the voters of the role backlog-gate judge if it is
+# necessary and if an open entry already covers it. The role backlog-gate-decider decides
+# when they disagree or a vote is missing. The caller runs the gate in the background.
 #
-# MODELS. starterkit-role (a command on PATH) names the model of each role:
-# backlog-gate, backlog-gate-decider, backlog-assess, backlog-assess-escalation. A seat
-# with no available model is skipped, and the output lists it under "skipped".
+# MODELS. starterkit-role (a command on PATH) gives the model of each role: backlog-gate,
+# backlog-gate-decider, backlog-assess, backlog-assess-escalation. A seat with no
+# available model is skipped, and the output lists it in "skipped".
 #
-# FAIL-OPEN. --gate with no decision says create. --assess never blocks work:
-# with no verdict it says so and keeps the entry's current priority.
+# FAIL-OPEN. With no decision, --gate says create. --assess does not block work: with no
+# verdict it says so and keeps the current priority of the entry.
 set -uo pipefail
 
 MODE=""; TITLE=""; PRIORITY=""; DIR=""; FILE=""; PLAN=""; ESCALATE=0; COUNT=0
@@ -58,8 +54,8 @@ OR="openrouter-cli"
 if [ "$MODE" = name ]; then
   [ -n "$TITLE" ] || { echo 'backlog-triage --name: -t TITLE is required' >&2; exit 2; }
   case "$PRIORITY" in H|M|L) ;; *) echo 'backlog-triage --name: -p must be H, M or L' >&2; exit 2 ;; esac
-  # A repo not yet migrated to .agents/ keeps its root plans/ tree until onboard
-  # moves it. Both trees at once would number two backlogs independently.
+  # A repository not migrated to .agents/ keeps its root plans/ tree until onboard
+  # moves it. With both trees, two backlogs would have independent numbers.
   if [ -d plans ] && [ -d .agents/plans ]; then
     echo 'backlog-triage --name: both plans/ and .agents/plans/ exist; finish the move with pipeline:onboard' >&2
     exit 2
@@ -73,7 +69,7 @@ if [ "$MODE" = name ]; then
   python3 - "$TITLE" "$PRIORITY" "${DIR:-$default_dir}" "$PLAN" <<'PY'
 import datetime, os, re, sys
 title, priority, dirpath, plan = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-# The origin plan's id: YYMMDD.NNNN, or a legacy active plan's NNN.
+# The id of the origin plan: YYMMDD.NNNN, or the NNN of a legacy active plan.
 prefix = ""
 if plan:
     m = re.match(r"^(?:.*/)?(\d{6}\.\d{4}|\d{3})(?:[.-]|$)", plan)
@@ -81,10 +77,10 @@ if plan:
         sys.exit("backlog-triage --name: -P must be a plan id (YYMMDD.NNNN or NNN) or a plan filename")
     prefix = m.group(1) + "-"
 slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60].strip("-") or "entry"
-# The next index follows the highest present, so the gap an accepted (deleted)
-# entry leaves is never refilled; history/ and any other subdirectory count, and
-# both the old YYMMDD.NNNN and the new YYMMDD.P.NNNN shapes count, so an
-# existing backlog keeps its numbering.
+# The next index is the highest index present plus one, so the gap that an accepted
+# (deleted) entry leaves is not filled. history/ and all other subdirectories count.
+# The old YYMMDD.NNNN shape and the new YYMMDD.P.NNNN shape count, so an existing
+# backlog keeps its sequence.
 used = set()
 for _, _, names in os.walk(dirpath):
     for n in names:
@@ -101,8 +97,8 @@ backlog_dir() {
   if [ -n "$DIR" ]; then echo "$DIR"; elif [ -d plans ]; then echo plans/backlog; else echo .agents/plans/backlog; fi
 }
 
-# open_list: one line per open entry, top level only; history/ is never read.
-# The entry being gated is left out, so an existing entry is not its own duplicate.
+# open_list: one line for each open entry, top level only; history/ is not read.
+# The entry at the gate is left out, so that an existing entry is not its own duplicate.
 open_list() {
   local d f; d="$(backlog_dir)"
   [ -d "$d" ] || return 0
@@ -113,12 +109,12 @@ open_list() {
   done
 }
 
-# bounded SECS CMD...: run CMD, kill it after SECS; macOS has no timeout(1).
-# The explicit <&0 keeps the caller's stdin: a background job would get /dev/null.
+# bounded SECS CMD...: run CMD and kill it after SECS. timeout(1) is not on every system.
+# The explicit <&0 keeps the stdin of the caller: a background job would get /dev/null.
 bounded() {
   local secs="$1" pid guard rc; shift
   "$@" <&0 & pid=$!
-  # The guard writes nowhere: an open stdout would keep a caller's pipe open for SECS.
+  # The guard writes nothing: an open stdout would keep a caller's pipe open for SECS.
   ( sleep "$secs"; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 & guard=$!
   wait "$pid" 2>/dev/null; rc=$?
   kill "$guard" 2>/dev/null; wait "$guard" 2>/dev/null
@@ -126,7 +122,7 @@ bounded() {
 }
 
 # seats ROLE: the seats of a starterkit-role role, one "MODEL<tab>LANE<tab>ALIAS" or
-# "none<tab>REASON" line each. Exit 2 when the resolver fails (a bad config).
+# "none<tab>REASON" line for each seat. Returns 2 if the resolver fails (an invalid config).
 seats() {
   local out rc=0
   out="$(starterkit-role "$1")" || rc=$?
@@ -137,14 +133,15 @@ seats() {
   printf '%s\n' "$out"
 }
 
-# ask MODEL LANE EFFORT SECS < PROMPT: the answer of one model on its lane, bounded.
-# EFFORT may be empty. On the openrouter lane a MODEL without "/" is an openrouter-cli
-# tier (for example cheap), not a model id.
+# ask MODEL LANE EFFORT SECS < PROMPT: the answer of one model on its lane, with a time
+# limit. EFFORT can be empty. On the openrouter lane, a MODEL without "/" is an
+# openrouter-cli tier (for example cheap), not a model id.
 ask() {
   local model="$1" lane="$2" effort="$3" secs="$4" out rc
   case "$lane" in
     claude)
-      bounded "$secs" claude -p --model "$model" ${effort:+--effort "$effort"} ;;
+      # Half of the deadline for the API route leaves the other half to claude -p.
+      bounded "$secs" claude-call -m "$model" ${effort:+-e "$effort"} --api-timeout "$((secs / 2))" ;;
     codex)
       out="$(mktemp)" || return 1
       bounded "$secs" codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \
@@ -163,8 +160,8 @@ ask() {
 if [ "$MODE" = list ]; then open_list; exit 0; fi
 
 # ---------------------------------------------------------------- --stale
-# Grooming order: the entry groomed longest ago comes first. An entry carries
-# "- groomed: YYYY-MM-DD HH:MMZ" once a grooming pass kept it; one never groomed
+# Grooming order: the entry groomed longest ago comes first. An entry has the line
+# "- groomed: YYYY-MM-DD HH:MMZ" after a grooming pass kept it. An entry never groomed
 # counts from the date in its name. Prints "<groomed or never>  <name>  <title>".
 if [ "$MODE" = stale ]; then
   d="$(backlog_dir)"
@@ -222,7 +219,7 @@ print(json.dumps({"create": bool(d["create"]), "duplicate_of": d.get("duplicate_
     "$GATE_PROMPT" "$(open_list)" "$(cat "$FILE")" > "$tmp/in"
   gate="$(seats backlog-gate)" || exit 2
   decider="$(seats backlog-gate-decider)" || exit 2
-  # The voters vote in parallel, each bounded. voters.tsv: index, model, lane, alias.
+  # The voters vote in parallel, each with a time limit. voters.tsv: index, model, lane, alias.
   : > "$tmp/voters.tsv"; : > "$tmp/skipped"
   n=0
   while IFS=$'\t' read -r model lane alias; do
@@ -237,7 +234,7 @@ print(json.dumps({"create": bool(d["create"]), "duplicate_of": d.get("duplicate_
       gparse < "$tmp/v$n.raw" > "$tmp/v$n" 2>/dev/null ) &
   done <<< "$gate"
   wait
-  # Agreement: every seat resolved and answered, at least two, with one create value.
+  # Agreement: all seats resolved and answered, two or more, with one create value.
   agree="$(python3 - "$tmp" "$n" <<'PY'
 import json, os, sys
 tmp, seats = sys.argv[1], int(sys.argv[2])
@@ -250,7 +247,7 @@ for i in range(1, seats + 1):
 print(1 if seats >= 2 and None not in votes and len(set(votes)) == 1 else 0)
 PY
 )"
-  # The decider settles a split or a missing vote, seeing the votes. It is not asked when
+  # The decider sees the votes and decides a split or a missing vote. It is not asked if
   # it is the same model as the only voter that answered: it would repeat that vote.
   IFS=$'\t' read -r dmodel dlane dalias <<< "$decider"
   if [ "$agree" = 0 ]; then
@@ -292,7 +289,7 @@ with open(os.path.join(tmp, "voters.tsv")) as f:
         voters.append((alias, load("v" + index)))
 decider = load("decider")
 skipped = [line.strip() for line in open(os.path.join(tmp, "skipped")) if line.strip()]
-# A vote that calls the entry a duplicate of itself is a misread, not a verdict.
+# A vote that calls the entry a duplicate of itself is an error, not a verdict.
 for v in [v for _, v in voters] + [decider]:
     if v and not v["create"] and (v["duplicate_of"] or "").removesuffix(".md") == me:
         v.update(create=True, duplicate_of=None, reason="self-duplicate vote ignored: " + v["reason"])
@@ -304,11 +301,11 @@ if agree == "1":
 elif decider:
     create, by, dup, reason = decider["create"], dalias, decider["duplicate_of"], decider["reason"]
 elif answered:
-    # The decider did not answer: the first vote that came in decides.
+    # No decider answer: the first voter in seat order that answered decides.
     by, one = answered[0]
     create, dup, reason = one["create"], one["duplicate_of"], one["reason"]
 else:
-    # No decision: write the entry. An outage must never swallow a question.
+    # No decision: write the entry. An outage must not lose a question.
     create, by, dup = True, "none", None
     reason = ("no decision - the entry is written" if voters or os.path.exists(os.path.join(tmp, "decider.raw"))
               else "no gate model is available - the entry is written")
@@ -368,7 +365,7 @@ else
   [ -n "$v1" ] && by="$a1"
 fi
 
-# The second model runs when the first is absent, calls it H, or on request.
+# The second model runs if the first gives no answer, reports H, or on request (--escalate).
 need2=0
 [ "$ESCALATE" = 1 ] && need2=1
 [ -z "$v1" ] && need2=1
@@ -393,8 +390,8 @@ votes = [json.loads(v) for v in sys.argv[6:] if v]
 rank = {"H": 3, "M": 2, "L": 1}
 if votes:
     worth = all(v["worth"] for v in votes)
-    # A disagreement on urgency resolves upward: under-rating a real defect
-    # costs more than looking at an M that turned out to be an L.
+    # A disagreement on urgency resolves upward: to under-rate a real defect
+    # costs more than to examine an M that is an L.
     priority = max((v["priority"] for v in votes), key=lambda p: rank[p])
     reason = " | ".join(v["reason"] for v in votes if v["reason"])
 else:
@@ -403,8 +400,8 @@ else:
               else "no reviewer answered - priority unchanged")
 base = os.path.basename(path)
 renamed = re.sub(r"^((?:(?:\d{6}\.\d{4}|\d{3})-)?\d{6})\.(?:[HML]\.)?(\d{4})\.", r"\1.%s.\2." % priority, base)
-# A rejected entry stays put with its reason and never becomes work, so its
-# priority stops mattering; renaming it would be churn in the git history.
+# A rejected entry keeps its name and its reason, and does not become work. Its
+# priority has no more effect, so a rename would be a change without value.
 if not worth or renamed == base:
     renamed = None
 print(json.dumps({

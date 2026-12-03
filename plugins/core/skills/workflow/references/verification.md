@@ -14,10 +14,12 @@ pure move, the comparison must still detect content loss/change.
 
 ### Verification must prove it actually ran (R36)
 
-A mutation/gate is evidence only if: - the mutation target was found and
-changed; - the command producing the verdict is the command whose status
-was read; - build/setup failure is not mistaken for a passing test; -
-the files checked were not concurrently rewritten.
+A mutation/gate is evidence only if:
+
+- the mutation target was found and changed;
+- the command producing the verdict is the command whose status was read;
+- build/setup failure is not mistaken for a passing test;
+- the files checked were not concurrently rewritten.
 
 Tests that loop over globs/directories/file lists must assert the
 collection is non-empty. After moving packages, re-check relative paths

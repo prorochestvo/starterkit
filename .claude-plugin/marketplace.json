@@ -12,7 +12,7 @@
     {
       "name": "core",
       "source": "./plugins/core",
-      "description": "Shared agent tooling: plan and backlog lifecycle, development workflow, git and GitHub rules, engineering contracts, instruction writing, skill maintenance, external-model clients, the second-opinion review flow, and the code-standards-auditor agent. Required by pipeline and core-hooks.",
+      "description": "Shared agent tooling: plan and backlog lifecycle, development workflow, git and GitHub rules, engineering contracts, instruction writing, skill maintenance, external-model clients, and the code-standards-auditor agent. Required by pipeline and core-hooks.",
       "category": "workflow"
     },
     {

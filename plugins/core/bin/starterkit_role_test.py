@@ -77,6 +77,7 @@ class StarterkitRoleTest(unittest.TestCase):
     def test_no_file_gives_claude_lanes_only(self):
         self.assertEqual(self.fields("plan-review"), (0, [["opus", "claude", "opus"]]))
         self.assertEqual(self.fields("implementer"), (0, [["haiku", "claude", "haiku"]]))
+        self.assertEqual(self.fields("implementer-fallback"), (0, [["sonnet", "claude", "sonnet"]]))
         code, rows = self.fields("--list")
         self.assertEqual(code, 1)
         for row in rows:
@@ -145,16 +146,24 @@ class StarterkitRoleTest(unittest.TestCase):
         self.assertEqual(self.fields("quorum-stand-in")[0], 0)
 
     def test_seats_of_one_role_take_distinct_entries(self):
-        self.stub("openrouter-cli")
-        self.env["AI_OPENROUTER_KEY"] = "x"
-        self.write_config({"tiers": {"high": [{"model": "g-pro", "lane": "openrouter", "kinds": ["advisor"]},
-                                              {"model": "muse", "lane": "openrouter", "kinds": ["advisor"]}]}})
+        self.write_config({
+            "tiers": {"high": [{"model": "fable", "lane": "claude", "kinds": ["advisor"]},
+                               {"model": "opus", "lane": "claude", "kinds": ["advisor"]}]},
+            "roles": {"pair": [{"tier": "high", "kind": "advisor"}, {"tier": "high", "kind": "advisor"}]},
+        })
+        code, rows = self.fields("pair")
+        self.assertEqual(code, 0)
+        self.assertEqual([row[2] for row in rows], ["fable", "opus"])
+
+    def test_tie_break_is_one_claude_seat_and_one_codex_seat(self):
+        self.stub("codex")
+        (self.home / ".codex").mkdir()
+        (self.home / ".codex" / "auth.json").write_text("{}")
+        self.write_config({"tiers": {"high": [{"model": "fable", "lane": "claude", "kinds": ["advisor"]},
+                                              {"model": "astra", "lane": "codex", "kinds": ["advisor"]}]}})
         code, rows = self.fields("tie-break")
         self.assertEqual(code, 0)
-        self.assertEqual([row[2] for row in rows], ["g-pro", "muse"])
-        code, rows = self.fields("tie-break-3")
-        self.assertEqual(code, 1)
-        self.assertEqual(rows[2][0], "none")
+        self.assertEqual([row[1:] for row in rows], [["claude", "fable"], ["codex", "astra"]])
 
     def test_unknown_role(self):
         code, lines, err = self.run_role("no-such-role")

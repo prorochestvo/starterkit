@@ -1,5 +1,5 @@
-"""Tests for the scripts that get their models from starterkit-role: second-opinion.sh,
-backlog-triage.sh and codex-limits.py. Run: python3 -B role_scripts_test.py
+"""Tests for the scripts that get their models from starterkit-role: backlog-triage.sh
+and codex-limits.py. Run: python3 -B role_scripts_test.py
 
 Each test runs in a temporary HOME and CLAUDE_CONFIG_DIR. The model CLIs (claude, codex,
 openrouter-cli) are stubs that record their arguments and print a fixed answer. No test
@@ -14,10 +14,10 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SECOND_OPINION = HERE / "second-opinion.sh"
 BACKLOG = HERE / "backlog-triage.sh"
 CODEX_LIMITS = HERE / "codex-limits.py"
-CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME")
+CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME",
+           "STARTERKIT_ANTHROPIC_KEY_COMMAND")
 
 # A configuration with external lanes in every tier. The tests check the models that the
 # scripts select.
@@ -119,55 +119,6 @@ class RoleScriptsTest(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.repo)] + list(args), check=True, capture_output=True,
                        env=dict(self.env, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
                                 GIT_COMMITTER_EMAIL="t@t"))
-
-    def master_repo(self):
-        self.git("init", "-q", "-b", "master")
-        (self.repo / "a.txt").write_text("one\n")
-        self.git("add", "a.txt")
-        self.git("commit", "-q", "-m", "init")
-        self.git("checkout", "-q", "-b", "feature")
-        (self.repo / "a.txt").write_text("two\n")
-        self.git("commit", "-q", "-am", "change")
-
-    # second-opinion.sh ------------------------------------------------------------------
-
-    def test_second_opinion_claude_only_is_skipped_with_a_note(self):
-        self.stub("claude")
-        out = self.run_script(SECOND_OPINION, "-t", "-")
-        self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn("skipped", out.stderr)
-        self.assertIn("NOTHING WAS REVIEWED", out.stderr)
-        self.assertEqual(self.calls(), [])
-
-    def test_second_opinion_owner_ladder_matches_before(self):
-        self.owner()
-        self.env["STUB_ANSWER"] = json.dumps({"verdict": "approve", "summary": "ok", "findings": []})
-        expected = {2: ["g-pro", "muse"], 3: ["g-pro", "muse", "astra"], 4: ["g-pro", "muse", "astra"]}
-        for tier, aliases in expected.items():
-            self.log.unlink(missing_ok=True)
-            out = subprocess.run([str(SECOND_OPINION), "--tier", str(tier), "-t", "-"], input="diff --git a b\n+x\n",
-                                 capture_output=True, text=True, env=self.env, cwd=str(self.repo))
-            self.assertEqual(out.returncode, 0, out.stderr)
-            models = sorted(line.split(" -m ")[1].split()[0] for line in self.calls())
-            self.assertEqual(models, sorted(model_id(a, openrouter=True) for a in aliases))
-            if tier == 4:
-                self.assertIn("fable (claude lane)", out.stderr)
-
-    def test_second_opinion_branch_base_is_the_default_branch(self):
-        self.master_repo()
-        (self.config / "starterkit.json").write_text(json.dumps({"branches": {"default": "master"}}))
-        self.stub("openrouter-cli")
-        out = self.run_script(SECOND_OPINION, "--or", "x/y", "-t", "branch", cwd=self.repo)
-        self.assertNotIn("no such base ref", out.stderr)
-        self.assertIn("OpenRouter reviewer(s)", out.stderr)
-
-    def test_second_opinion_branch_without_default_names_the_reason(self):
-        self.master_repo()
-        self.stub("openrouter-cli")
-        out = self.run_script(SECOND_OPINION, "--or", "x/y", "-t", "branch", cwd=self.repo)
-        self.assertEqual(out.returncode, 1)
-        self.assertIn("no default branch", out.stderr)
-        self.assertIn("origin/HEAD", out.stderr)
 
     # backlog-triage.sh ------------------------------------------------------------------
 
