@@ -64,7 +64,8 @@ def seat(tier, kind, lane=None):
 # account can use a model above opus.
 DEFAULT_TIERS = {
     "high": [entry("opus", "claude", "advisor", "implementer")],
-    "medium": [entry("opus", "claude", "advisor", "implementer")],
+    "medium": [entry("opus", "claude", "advisor", "implementer"),
+               entry("sonnet", "claude", "implementer")],
     "low": [entry("haiku", "claude", "advisor", "implementer")],
 }
 
@@ -79,7 +80,7 @@ DEFAULT_ROLES = {
     "second-opinion": seat("medium", "advisor", EXTERNAL),
     "blocking-decision": seat("medium", "advisor", EXTERNAL),
     "implementer": seat("low", "implementer"),
-    "implementer-fallback": seat("low", "implementer", "claude"),
+    "implementer-fallback": dict(seat("medium", "implementer", "claude"), model="sonnet"),
     "tie-break": [seat("high", "advisor", "claude"), seat("high", "advisor", "codex")],
     "quorum-voter": [seat("high", "advisor", "claude"), seat("medium", "advisor", "codex")],
     "quorum-stand-in": seat("medium", "advisor", "openrouter"),

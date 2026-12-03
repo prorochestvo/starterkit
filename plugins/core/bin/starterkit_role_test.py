@@ -77,6 +77,7 @@ class StarterkitRoleTest(unittest.TestCase):
     def test_no_file_gives_claude_lanes_only(self):
         self.assertEqual(self.fields("plan-review"), (0, [["opus", "claude", "opus"]]))
         self.assertEqual(self.fields("implementer"), (0, [["haiku", "claude", "haiku"]]))
+        self.assertEqual(self.fields("implementer-fallback"), (0, [["sonnet", "claude", "sonnet"]]))
         code, rows = self.fields("--list")
         self.assertEqual(code, 1)
         for row in rows:
