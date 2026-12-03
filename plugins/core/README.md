@@ -42,7 +42,8 @@ role, or one branch key. Other keys keep the default.
   },
   "roles": {
     "second-opinion": {"tier": "medium", "kind": "advisor", "lane": "codex"},
-    "tie-break": {"tier": "high", "kind": "advisor", "lane": "openrouter"}
+    "tie-break": [{"tier": "high", "kind": "advisor", "lane": "claude"},
+                  {"tier": "high", "kind": "advisor", "lane": "codex"}]
   },
   "hooks": {"disabled": ["question-quorum"]},
   "branches": {"default": "main", "protected": ["main"], "integration": ["dev"]}

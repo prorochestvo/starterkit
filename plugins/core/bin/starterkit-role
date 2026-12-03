@@ -80,7 +80,7 @@ DEFAULT_ROLES = {
     "blocking-decision": seat("medium", "advisor", EXTERNAL),
     "implementer": seat("low", "implementer"),
     "implementer-fallback": seat("low", "implementer", "claude"),
-    "tie-break": [seat("high", "advisor", "openrouter")] * 2,
+    "tie-break": [seat("high", "advisor", "claude"), seat("high", "advisor", "codex")],
     "quorum-voter": [seat("high", "advisor", "claude"), seat("medium", "advisor", "codex")],
     "quorum-stand-in": seat("medium", "advisor", "openrouter"),
     "quorum-escalation": seat("medium", "advisor", "codex"),
