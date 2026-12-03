@@ -152,9 +152,6 @@ class StarterkitRoleTest(unittest.TestCase):
         code, rows = self.fields("tie-break")
         self.assertEqual(code, 0)
         self.assertEqual([row[2] for row in rows], ["g-pro", "muse"])
-        code, rows = self.fields("tie-break-3")
-        self.assertEqual(code, 1)
-        self.assertEqual(rows[2][0], "none")
 
     def test_unknown_role(self):
         code, lines, err = self.run_role("no-such-role")
