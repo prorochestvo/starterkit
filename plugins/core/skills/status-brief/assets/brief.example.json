@@ -1,0 +1,64 @@
+{
+ "title": "Example project status",
+ "project": "Example · API + UI",
+ "heading": "Example: status",
+ "lede": "The import feature is on staging. Login rate limiting is in review. Production is still on <code>v1.4.0</code>.",
+ "owner": "owner",
+ "projects_dir": "~/projects",
+ "utc_offset": 0,
+ "repos": {
+  "API": "example/example-api",
+  "UI": "example/example-ui"
+ },
+ "github_org": "example-org",
+ "envs_html": "envs.html",
+ "labels": {
+  "date": "Date", "id": "#", "prio": "Prio", "desc": "Description", "days": "Days",
+  "empty": "Empty.", "new": "New entry.", "gh_failed": "Not read, gh pr list failed twice: {repos}."
+ },
+ "inprogress": [
+  {
+   "date": "26.01.12",
+   "id": "plan 0042",
+   "prio": "H",
+   "label": "CODING",
+   "who": "agent",
+   "title": "CSV import of contacts",
+   "details": "Parser and validation done; the upload screen is next.",
+   "days": "2d"
+  }
+ ],
+ "inblock": [
+  {
+   "date": "26.01.12",
+   "id": "API #118",
+   "prio": "M",
+   "label": "REVIEW",
+   "who": "owner",
+   "title": "Review the login rate limit",
+   "details": "Five attempts per minute for each account and IP address.",
+   "days": "0.5d"
+  }
+ ],
+ "todo": [
+  {
+   "date": "26.01.15",
+   "id": "v1.5.0",
+   "prio": "H",
+   "label": "DEPLOYING",
+   "who": "owner + agent",
+   "title": "Release v1.5.0 to production",
+   "details": "After the import feature passes the staging check.",
+   "days": "0.5d"
+  }
+ ],
+ "backlog_top": [
+  {
+   "repo": "API",
+   "ref": "0017",
+   "text": "Add a timeout to outgoing HTTP requests",
+   "why": "A slow partner API blocks the import worker",
+   "days": "0.5d"
+  }
+ ]
+}
