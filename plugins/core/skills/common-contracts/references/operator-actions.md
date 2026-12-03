@@ -1,66 +1,71 @@
 # Owner-action contract
 
-When work requires an action the agent genuinely cannot perform, the
-handoff is a runnable script, not a scattered checklist.
+If the work needs an action that the agent cannot do, give the owner one
+runnable script, not a list of separate steps.
 
-Examples: password-gated sudo, interactive login, protected-branch
-action, license/payment action, physical access, unavailable credential,
-or an irreversible action not already authorized.
+Examples: sudo with a password, an interactive login, an action on a
+protected branch, a license or payment action, physical access, an
+unavailable credential, or an irreversible action not already
+authorized.
 
-Do not delegate work the agent can perform itself.
+Do not hand off work that the agent can do.
 
-Before running or handing off a step, check that it is still needed; for
-a delete, confirm the target exists (for example, use `git ls-remote`
-for a remote branch), since a stale local view is not evidence. Do not
-hand off an optional cleanup step that was denied, such as deleting a
-merged branch, removing a worktree, or removing replaced files; report it
-as left over.
+Before you run or hand off a step, make sure that it is still necessary.
+For a delete, confirm that the target exists (for example, use
+`git ls-remote` for a remote branch). An old local view is not evidence.
+Do not hand off an optional cleanup step that was denied, such as the
+deletion of a merged branch, a worktree, or replaced files. Report it as
+a remaining item.
 
-## Build the handoff while working
+## Build the handoff during the work
 
-As soon as an owner-only action becomes likely, start the script and
-append exact commands while context is fresh. Keep it in scratch space
-while evolving; hand it over from a stable path such as
+When an owner-only action becomes likely, start the script. Add the exact
+commands while you have the context. Keep the script in a scratch
+directory while it changes. Hand it off from a stable path, for example
 `/tmp/<task>-owner-actions.sh`.
 
-If multiple scripts are required, provide one top-level caller so the
-owner still runs one command.
+If more than one script is necessary, supply one top-level caller, so
+that the owner runs one command.
 
 ## Script contract
 
-The script must: 1. print what it will do and identify irreversible
-actions; 2. ask for confirmation once, not once per step; 3. be
-idempotent/resumable; 4. preflight host, tools, repository state, and
-credentials before mutation; 5. prepare backup and rollback before the
-first destructive action; 6. distinguish installation/action failure
-from verification failure; 7. support `DRY=1` when it writes outside the
-working tree; 8. finish by printing evidence of the resulting state.
+The script must:
 
-For remote privileged work, stage the complete privileged procedure
-securely and execute it in one TTY-backed sudo session rather than
-issuing many independent sudo calls. Use restrictive permissions and
-traps to remove staged secret-bearing files. Never place secrets in
-argv.
+1. print what it will do and identify irreversible actions;
+2. ask for confirmation one time, not for each step;
+3. be idempotent and resumable;
+4. check the host, tools, repository state, and credentials before it changes anything;
+5. prepare the backup and rollback before the first destructive action;
+6. distinguish an installation or action failure from a verification failure;
+7. support `DRY=1` when it writes outside the working tree;
+8. print evidence of the final state at the end.
 
-A probe that lacks permission to determine state reports `unknown`; it
-must not print a false healthy/success verdict.
+For remote privileged work, stage the full privileged procedure securely.
+Run it in one TTY-backed sudo session, not in many independent sudo
+calls. Use restrictive permissions, and use traps to remove staged files
+that hold secrets. Do not put secrets in argv.
+
+A probe that has no permission to find the state reports `unknown`. It
+must not print a false healthy or success verdict.
 
 ## Owner-machine portability
 
-A script handed to the owner runs on the owner's machine. Assume
-macOS/Bash 3.2 constraints unless the script explicitly executes inside
-a known Linux host. Avoid GNU-only local commands and shell features
-unavailable there, or perform those operations remotely.
+A script for the owner runs on the owner's machine. Write it for that
+machine's OS and shell. If they are not known, do not use GNU-only local
+commands or features from Bash 4 or later (macOS ships Bash 3.2). As an
+alternative, do those operations on the remote host.
 
 ## Handoff
 
-When asked what is blocked on the owner: - provide the one command to
-run; - state what it changes and whether anything is irreversible; -
-state what evidence the script prints on success.
+When someone asks what is blocked on the owner:
 
-After handing off an owner-only step, continue authorized work that does
-not depend on its result. State what you will do meanwhile; wait only
-when no such work remains.
+- give the one command to run;
+- state what it changes and whether a change is irreversible;
+- state what evidence the script prints on success.
 
-Before declaring a task blocked, prepare the owner-action script
-whenever the blocker can be made executable.
+After you hand off an owner-only step, continue the authorized work that
+does not depend on its result. State what you will do during that time.
+Wait only when no such work remains.
+
+Before you declare a task blocked, prepare the owner-action script if
+the blocker can be written as commands.

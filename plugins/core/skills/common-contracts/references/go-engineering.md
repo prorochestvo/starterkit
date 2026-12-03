@@ -162,4 +162,4 @@ layered Go services.
 
 ## Comment casing
 
-Go inline comments start with a lowercase word (user preference, not Go convention). Preserve literal casing of identifiers.
+Go inline comments start with a lowercase word (a rule of this set, not a Go convention). Preserve literal casing of identifiers.

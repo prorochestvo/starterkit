@@ -1,8 +1,9 @@
 # Release contract
 
-Standard Linux service deployment uses immutable versioned artifacts
-plus named channel symlinks. The goals are atomic switching, one-command
-rollback, and a CI account that cannot read secrets or service state.
+A standard Linux service deployment uses immutable versioned artifacts
+and named channel symlinks. The goals are an atomic switch, rollback
+with one command, and a CI account that cannot read secrets or service
+state.
 
 ## Layout
 
@@ -19,10 +20,10 @@ rollback, and a CI account that cannot read secrets or service state.
         dev     -> ../artifacts/<VERSION_ID>
 ```
 
-Mutable service state such as SQLite databases lives outside the
-CI-writable tree, typically under `/var/lib/<app>/`, owned by the
-runtime account. Remember that SQLite needs directory write access for
-WAL/SHM/journal files.
+Mutable service state, such as SQLite databases, is outside the
+CI-writable tree, usually under `/var/lib/<app>/`, and the runtime
+account owns it. SQLite needs write access to the directory for its WAL,
+SHM and journal files.
 
 ## Version IDs and channels
 
@@ -32,64 +33,73 @@ Use UTC sortable version IDs:
 <YYYYMMDDhhmmss>-<TAG>
 ```
 
-The tag starts with the channel/intent (`r`, `s`, `d`, or a
+The tag starts with the channel or intent (`r`, `s`, `d`, or a
 project-specific channel letter). Channel symlinks use relative targets
 (`../artifacts/<VERSION_ID>`).
 
-Deploy: 1. upload a new immutable artifact directory; 2. atomically
-repoint the channel symlink; 3. restart; 4. readiness-check; 5. on
-failure, repoint to the previous version and restart.
+Deploy:
 
-Promotion reuses the already-built artifact; do not rebuild between
-stage and release.
+1. Upload a new immutable artifact directory.
+2. Atomically repoint the channel symlink.
+3. Restart.
+4. Do a readiness check.
+5. On failure, repoint to the previous version and restart.
 
-Each channel is a full environment with its own service
-unit/config/state. Sharing an artifact does not mean sharing environment
-state.
+Promotion uses the artifact that is already built. Do not build again
+between stage and release.
+
+Each channel is a full environment with its own service unit, config and
+state. A shared artifact does not mean shared environment state.
 
 ## Permission boundary
 
-The CI deploy user may write only the artifact store and channel
-symlinks. It must not read `.env`, service state, or privileged
-wrappers.
+The CI deploy user can write only the artifact store and channel
+symlinks. It must not read `.env`, service state or privileged wrappers.
 
-Keep the base/config/secrets root-owned. Grant only the minimum sudo
-needed for service restart/status where CI must perform it. Validate
-sudoers syntax and scope; do not give generic shell/root access.
+Keep the base, config and secrets root-owned. Where CI must restart the
+service or read its status, grant only the minimum sudo for that.
+Validate the sudoers syntax and scope. Do not give generic shell or root
+access.
 
-A leaked CI key must hit a privilege wall before secrets or mutable
+A leaked CI key must not be sufficient to reach secrets or mutable
 state.
 
 ## Pruning
 
-Never delete: - any version currently targeted by a channel; - versions
-required by the retention policy.
+Do not delete:
 
-Prune by channel-aware artifact identity, not merely directory age.
-Preserve enough previous versions for rollback.
+- a version that a channel targets now;
+- versions that the retention policy requires.
+
+Prune by channel-aware artifact identity, not only by directory age.
+Keep sufficient previous versions for rollback.
 
 ## systemd
 
-Units execute binaries through the channel path, so deployment changes
-the symlink rather than rewriting unit files. Environment files/state
-paths remain outside the CI sandbox.
+Units execute binaries through the channel path. A deployment changes
+the symlink and does not rewrite unit files. Environment files and state
+paths stay outside the CI sandbox.
 
-Runtime root is an accepted baseline where the project requires it;
-moving to a dedicated runtime user is a separate hardening decision and
-must not be conflated with CI deploy-user confinement.
+Runtime root is an accepted baseline where the project requires it. A
+move to a dedicated runtime user is a separate hardening decision. Do
+not mix it with CI deploy-user confinement.
 
 ## Edge naming
 
-Use stable service-oriented nginx/vhost naming. Do not encode an
+Use stable, service-oriented nginx and vhost names. Do not put an
 ephemeral artifact version into the public edge identity.
 
 ## Migration
 
-When moving an existing service: 1. inventory current binaries, state,
-secrets, units, users, ports, and rollback path; 2. create the
-root-owned base and CI-writable `artifacts/` + `bin/`; 3. move mutable
-state outside the CI tree; 4. place the current release into an
-immutable version directory; 5. point the channel at it; 6. update
-systemd to the channel path; 7. constrain CI permissions/sudo; 8. deploy
-one new version through the new path; 9. readiness-check and prove
-rollback; 10. remove the legacy writable layout only after verification.
+When you move an existing service:
+
+1. Make an inventory of the current binaries, state, secrets, units, users, ports and rollback path.
+2. Create the root-owned base and the CI-writable `artifacts/` + `bin/`.
+3. Move mutable state outside the CI tree.
+4. Put the current release into an immutable version directory.
+5. Point the channel at it.
+6. Update systemd to the channel path.
+7. Constrain CI permissions and sudo.
+8. Deploy one new version through the new path.
+9. Do a readiness check and prove rollback.
+10. Remove the legacy writable layout only after verification.
