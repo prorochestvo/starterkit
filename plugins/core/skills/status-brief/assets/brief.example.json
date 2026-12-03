@@ -3,19 +3,13 @@
  "project": "Example · API + UI",
  "heading": "Example: status",
  "lede": "The import feature is on staging. Login rate limiting is in review. Production is still on <code>v1.4.0</code>.",
- "owner": "owner",
- "projects_dir": "~/projects",
- "utc_offset": 0,
  "repos": {
-  "API": "example/example-api",
-  "UI": "example/example-ui"
+  "API": "~/projects/example/example-api",
+  "UI": "~/projects/example/example-ui"
  },
  "github_org": "example-org",
  "envs_html": "envs.html",
- "labels": {
-  "date": "Date", "id": "#", "prio": "Prio", "desc": "Description", "days": "Days",
-  "empty": "Empty.", "new": "New entry.", "gh_failed": "Not read, gh pr list failed twice: {repos}."
- },
+ "columns": ["Date", "#", "Prio", "Description", "Days"],
  "inprogress": [
   {
    "date": "26.01.12",
@@ -34,7 +28,7 @@
    "id": "API #118",
    "prio": "M",
    "label": "REVIEW",
-   "who": "owner",
+   "who": "operator",
    "title": "Review the login rate limit",
    "details": "Five attempts per minute for each account and IP address.",
    "days": "0.5d"
@@ -46,7 +40,7 @@
    "id": "v1.5.0",
    "prio": "H",
    "label": "DEPLOYING",
-   "who": "owner + agent",
+   "who": "operator + agent",
    "title": "Release v1.5.0 to production",
    "details": "After the import feature passes the staging check.",
    "days": "0.5d"
