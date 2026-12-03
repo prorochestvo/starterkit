@@ -5,11 +5,11 @@ description: Apply reusable engineering and operating contracts selectively base
 
 # Common contracts
 
-Use progressive disclosure. Select contracts by applicability and task triggers. Never load all contracts by default.
+Use progressive disclosure. Select contracts by applicability and task triggers. Do not load all contracts by default.
 
 ## Naming convention
 
-Contract filenames follow `[<type>-][<language>-]<subject>.md`. `src` means service, `app` means user-facing application. Include language only for language-dependent rules. Omit type or language for rules applying more broadly. Do not infer applicability from the original project.
+Contract file names use the pattern `[<type>-][<language>-]<subject>.md`. `src` means a service, and `app` means an application for users. Include the language only for rules that depend on it. Omit the type or language for rules that apply more widely. Do not infer applicability from the original project.
 
 ## Contract map
 
@@ -27,16 +27,16 @@ Contract filenames follow `[<type>-][<language>-]<subject>.md`. `src` means serv
 | Service | `references/src-health-check.md` | Adding a new long-running service, or touching its health endpoints (`/ping`, `/health/check`) |
 | Service · Linux release | `references/src-release-linux.md` | Using versioned-artifact, systemd, and release-channel deployment; CI deploy permissions, rollback, pruning, nginx naming |
 
-Choosing a library for settings or logging in Go: R8 in `references/go-engineering.md`.
+To choose a library for settings or logging in Go, read R8 in `references/go-engineering.md`.
 
 ## Contract selection
 
 1. Identify the affected component, type, language, runtime, and deployment environment.
 2. Match both the contract scope and its task trigger.
-3. Read only matching contracts; several may apply.
-4. Apply each contract only to its affected component, not automatically to the whole repository.
+3. Read only the contracts that match. More than one contract can apply.
+4. Apply each contract only to its affected component, not automatically to the full repository.
 
-A repository may contain services, applications, libraries, and tools. Do not create empty categories or placeholder contracts.
+A repository can contain services, applications, libraries, and tools. Do not create empty categories or placeholder contracts.
 
 ## Precedence
 
@@ -45,8 +45,8 @@ A repository may contain services, applications, libraries, and tools. Do not cr
 3. Applicable common contracts.
 4. General conventions.
 
-More specific rules win. Follow deliberate project overrides without flagging them; report uncertainty when an exception is ambiguous.
+A more specific rule has precedence. Obey deliberate project overrides and do not report them. If an exception is ambiguous, report the uncertainty.
 
 ## Working principle
 
-Contracts are constraints, not ceremony. Do not add compliance-only abstractions, files, comments, or process steps. Preserve existing `R#` rules and their meanings; never silently delete or weaken them.
+Contracts are constraints, not formal procedure. Do not add abstractions, files, comments, or process steps only to show compliance. Keep the `R#` rules and their meanings. Do not delete or weaken them silently.

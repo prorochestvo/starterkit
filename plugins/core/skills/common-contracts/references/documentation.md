@@ -2,23 +2,24 @@
 
 ### `AGENTS.md` is a map, not a manual (R21)
 
-Keep a project's `AGENTS.md` concise: project map, commands, important
-local overrides, and tripwires. `CLAUDE.md` is a committed relative
-symlink to it, never a second file. Put deep reusable procedure/standards
-in on-demand skills/contracts rather than duplicating them into every
+Keep a project's `AGENTS.md` short: the project map, commands, important
+local overrides, and known hazards. `CLAUDE.md` is a committed relative
+symlink to it, not a second file. Put detailed reusable procedures and
+standards in on-demand skills and contracts. Do not copy them into each
 project.
 
 ### Comments may claim only enforced properties (R35)
 
-Security/guard comments, error text, and test messages must describe
-exactly what the code enforces, including caller/deployment assumptions.
-Avoid unjustified "any", "all", "never", "only". Narrow the claim or
-strengthen the code; do not leave a false protection claim.
+Security and guard comments, error text, and test messages must describe
+exactly what the code enforces. Include the caller and deployment
+assumptions. Do not use "any", "all", "never" or "only" without
+justification. Make the claim narrower or the code stronger. Do not keep
+a false claim of protection.
 
 ## Docs, specs, README, and code comments
 
-- Docs and specs (README, `docs/`, `.agents/specs/`) state current facts only: no possible problems, alternatives, "if X is restored", "check before relying on it", or pending work — those live in plans. An open question is settled with the owner before the spec is written; a spec is reread for months, and a speculative note there outlives its truth.
-- A doc under `docs/` is written for a person who reads it once: state the essence of the problem, question, or decision and what follows from it, as briefly as clarity allows, so the reader reaches the end. Do not describe the code (the code and specs hold that) or carry history (plans and commit bodies hold that). A doc is not a spec: where agent-facing material goes is set in `task-management` (`references/plans.md`).
-- A README says what the project is and the non-obvious specifics of using it: what breaks if a step is skipped, what an env var actually controls. No decision rationale (plans / ADRs / commit bodies own that), nothing derivable from the repo tree, no empty "Overview" filler.
-- Code comments: English, and only the non-obvious *why* — never narrate what the code plainly says. Exception: linter-mandated doc comments (godoc/dartdoc on exported identifiers) keep the language convention's form and state purpose or usage, in one brief line when the name and signature already say the rest; never implementation, history, or which callers use it. Preconditions and enforced guarantees are usage, not implementation; on security/guard comments R35 governs. Identifiers keep their literal casing everywhere.
-- Before committing a new or rewritten spec, README, or doc under `docs/`, run one review pass: `luna` rephrases it, then `opus`, `fable`, and `sol` review the result in sequence, each in a fresh context, following the `skill-tuner` review chain in steps 4 and 5 with the document in place of the skill diff. Use `skill-tuner` for the commands, verdicts, and round limit; code comments are excluded.
+- Docs and specs (README, `docs/`, `.agents/specs/`) state only current facts. They do not contain possible problems, alternatives, "if X is restored", "check before relying on it", or pending work. Plans contain those. Get the owner's decision on an open question before you write the spec. A spec is read again for months, and a speculative note stays there after it stops being true.
+- Write a doc under `docs/` for a person who reads it one time. State the core of the problem, question, or decision, and its results. Make it as short as clarity permits, so that the reader gets to the end. Do not describe the code (the code and specs do that). Do not include history (plans and commit bodies do that). A doc is not a spec: `task-management` (`references/plans.md`) sets where agent-facing material goes.
+- A README says what the project is and gives the non-obvious details of its use: what breaks if a step is skipped, and what an env var really controls. It has no decision rationale (plans, ADRs and commit bodies contain that), nothing that the repo tree shows, and no empty "Overview" text.
+- Write code comments in English, and give only the non-obvious *why*. Do not repeat what the code clearly says. Exception: doc comments that a linter requires (godoc or dartdoc on exported identifiers) keep the form of the language convention. They state the purpose or usage, in one short line when the name and signature say the rest. They do not state the implementation, history, or which callers use the identifier. Preconditions and enforced guarantees are usage, not implementation. R35 controls security and guard comments. Identifiers keep their literal casing in all text.
+- Before you commit a new or rewritten spec, README, or doc under `docs/`, do one review pass. The `drafting` role rephrases the document. The seats of the `doc-review` role review the result in sequence, each in a fresh context. Follow the `skill-tuner` review chain in steps 4 and 5, with the document in place of the skill diff. Use `skill-tuner` for the commands, verdicts, and round limit. This rule does not apply to code comments.

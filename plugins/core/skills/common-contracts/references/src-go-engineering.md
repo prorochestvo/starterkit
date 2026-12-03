@@ -2,8 +2,8 @@
 
 ### Storage stays inside the owning service's infrastructure (R45)
 
-Database/table/collection access belongs to each service's
-`infrastructure` tree. Do not create shared integration/tool packages
-that directly reach multiple services' storage. Duplication is
-acceptable here because it preserves ownership boundaries. Expose
-required behavior through consumer-local interfaces.
+Database, table and collection access belongs to the `infrastructure`
+tree of each service. Do not create shared integration or tool packages
+that directly access the storage of two or more services. Duplication is
+acceptable here because it keeps ownership boundaries. Expose the
+necessary behavior through consumer-local interfaces.
