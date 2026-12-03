@@ -102,7 +102,7 @@ key.
 
 | Work | Model |
 |---|---|
-| Main session: decisions, coordination, the questions to you | opus |
+| Main session: decisions, coordination, the questions to you | your account default; select opus with `/model` for the best coordination |
 | All subagents: plan, write the code, review, test diagnosis, standards audit | sonnet |
 | External roles (`second-opinion`, `code-review-external`, tie-break on codex) | none: skipped |
 
@@ -145,7 +145,7 @@ Keep the `env` block of Profile A for sonnet subagents.
 
 | Work | Model |
 |---|---|
-| Main session | opus |
+| Main session | your account default (set it with `/model`) |
 | All subagents | sonnet |
 | `implementer` role (writes the code) | luna (Codex) |
 | Code written when Codex has no allowance left | sonnet |
