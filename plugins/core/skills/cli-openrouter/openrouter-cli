@@ -50,8 +50,8 @@ def model_id(alias):
     return out or None
 
 
-# Verified against the live catalog on 2026-09-17. Each tier is a primary
-# model plus fallbacks; OpenRouter walks the list when a provider 429s.
+# Each tier is a primary model plus fallbacks. OpenRouter tries the next model
+# in the list when a provider answers 429.
 TIERS = {
     "free": [
         "openrouter/free",
@@ -281,8 +281,8 @@ def cmd_ask(args):
             payload["models"] = chain
     if args.max_tokens:
         payload["max_tokens"] = args.max_tokens
-    # Reasoning is dead weight on rewrite/classify work and inflates billed
-    # tokens by an order of magnitude on hybrid models.
+    # Rewrite and classify work does not need reasoning. On hybrid models,
+    # reasoning multiplies the billed tokens by approximately ten.
     payload["reasoning"] = {"effort": args.think} if args.think else {"enabled": False}
 
     for attempt in range(3):
