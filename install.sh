@@ -118,24 +118,23 @@ elif [ ! -e "$TARGET/.claude/skills" ]; then
   echo "  + .agents/skills/, .claude/skills -> ../.agents/skills"
 fi
 
-# Only stacks with a stack plugin list it in the manual install line.
-PLUGINS="pipeline@starterkit"
+# Only stacks with a stack plugin list it in the install line.
+PLUGINS="core pipeline knowledge"
 if [[ -f "$FRAGMENTS/stack-$STACK.json" ]]; then
-  PLUGINS="$PLUGINS stack-$STACK@starterkit"
+  PLUGINS="$PLUGINS stack-$STACK"
 fi
-PLUGINS="$PLUGINS knowledge@starterkit"
 
 cat <<EOF
 
-Done. Next steps:
-  1. cd $TARGET && claude
-  2. Approve the starterkit marketplace / plugin installation when prompted.
-     (If no prompt appears: /plugin marketplace add prorochestvo/starterkit
-      then /plugin install $PLUGINS)
-  3. Run /pipeline:onboard — it verifies the wiring and walks you through
-     filling the AGENTS.md placeholders.
+Done. Next steps (README "Install"):
+  1. If the plugins are not installed yet:
+       claude plugin marketplace add prorochestvo/starterkit
+       for p in $PLUGINS; do claude plugin install "\$p@starterkit"; done
+  2. cd $TARGET && claude, then accept the trust dialog.
+  3. Run /pipeline:onboard: it checks the wiring and lists the AGENTS.md
+     placeholders to fill.
   4. Use the pipeline:new-plan skill to create your first plan.
 
-Updating later: /plugin marketplace update starterkit — every project picks up
-the new agents and skills without re-running this script.
+Updating later: see README "Update". Every project gets the new agents and
+skills without a new run of this script.
 EOF

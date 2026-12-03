@@ -28,33 +28,155 @@ Agents carry only their role doctrine; stack conventions and book knowledge live
 skills that load on demand (path-scoped or description-matched), so they cost no
 context until they are relevant.
 
-## Quick start
+## Install
+
+The steps work on Linux and macOS. On Windows, run them in WSL.
+
+### 1. Requirements
+
+- [Claude Code](https://code.claude.com/docs), signed in.
+- `git`, `bash` and `python3` on `PATH`.
+- Optional: the `codex` CLI (OpenAI), an OpenRouter key, the `gh` CLI. Without them, every
+  step uses Claude. A step that needs a missing tool is skipped with a note.
+
+### 2. Get the starterkit
+
+```bash
+git clone https://github.com/prorochestvo/starterkit.git ~/starterkit
+cd ~/starterkit
+```
+
+### 3. Install the user defaults
+
+```bash
+./install-user.sh
+```
+
+The script writes to `${CLAUDE_CONFIG_DIR:-~/.claude}`:
+
+- `CLAUDE.md`: the language standard. English text uses ASD-STE100, Russian text uses
+  Simplified Technical Russian (УТР).
+- `settings.json`:
+  - `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`: every
+    subagent, the pipeline agents included, runs on `sonnet`. The main session keeps its model.
+  - `"autoCompactWindow": 200000`: the session compacts at 200k tokens, so each turn
+    sends less context.
+
+The script adds only missing keys and sections. A key that has a value keeps it, and the
+script prints the difference. To remove a default, delete its key from `settings.json`.
+
+### 4. Install the plugins
+
+```bash
+claude plugin marketplace add prorochestvo/starterkit
+for p in core pipeline knowledge; do claude plugin install "$p@starterkit"; done
+```
+
+Add the stack plugin of your project: `stack-go`, `stack-flutter` or `stack-scala`, for
+example `claude plugin install stack-go@starterkit`.
+
+`core-hooks` is opt-in. It sends commit messages and multiple-choice questions to the
+configured models (see step 6):
+
+```bash
+claude plugin install core-hooks@starterkit
+```
+
+### 5. Set up a project
+
+For a Go, Flutter or Swift project:
 
 ```bash
 ./install.sh <go|flutter|swift> /path/to/your-project
 ```
 
-`go` and `flutter` enable their stack plugin; `swift` has no stack plugin yet, so its
-template carries the Swift toolchain allowlist itself and enables only `pipeline` and
-`knowledge`.
+The script creates these files and links:
 
-This copies two files and creates one directory — everything else arrives via plugins:
+- `AGENTS.md`, with `CLAUDE.md` as a link to it: a template for the project facts (what it
+  is, layers, commands, dependencies) and the working agreement. Replace each `<...>`
+  placeholder.
+- `.claude/settings.json`: the permission allowlist of the stack and the marketplace
+  wiring.
+- `.agents/`: plans (`plans/`, `plans/completed/`, `plans/history/`, `plans/backlog/`),
+  `specs/`, `scripts/`, `skills/`.
 
-- `AGENTS.md` (with `CLAUDE.md` linking to it) — a thin template holding only project facts (what it is, layers,
-  routes, env vars, deps) and the pipeline working agreement.
-- `.claude/settings.json` — the stack's permission allowlist plus the marketplace
-  wiring (`extraKnownMarketplaces` + `enabledPlugins`).
-- `.agents/` — plans (`active` → `completed/` → `history/`, plus `backlog/`), `specs/`, `scripts/`.
+The script does not overwrite existing files. To overwrite them, add `--force`.
 
-Start `claude` in the project, approve the marketplace/plugin install when prompted,
-and run **`/pipeline:onboard`** — it walks the full checklist (wiring, permissions,
-`CLAUDE.md` placeholders, plans layout, hygiene). The script refuses to overwrite
-existing files unless you pass `--force`.
+For a project in another language, or a project that already has its own setup, skip
+`install.sh`.
 
-To migrate a project that predates the marketplace, skip `install.sh` and run
-**`/pipeline:onboard`** directly — it detects legacy agent clones, superseded
-commands, convention duplication, and stale agent memory, then hands you a punch list
-for the judgment calls.
+Then start Claude Code in the project and accept the trust dialog. Until you accept it,
+Claude Code ignores the project permissions. Run the onboarding check:
+
+```bash
+cd /path/to/your-project
+claude
+```
+
+In the session, type `/pipeline:onboard`. It checks the wiring, the permissions, the
+`AGENTS.md` placeholders and the plans layout, fixes the mechanical items and lists the
+rest.
+
+### 6. Configure models, branches and hooks (optional)
+
+Without a configuration file, every role uses a Claude model through the `claude` CLI, and
+the default branch of the repository is the protected branch. To change this, create
+`~/.claude/starterkit.json`, for example:
+
+```json
+{
+  "roles": {
+    "implementer": {"tier": "medium", "kind": "implementer", "lane": "claude", "model": "sonnet"}
+  },
+  "hooks": {"disabled": ["question-quorum"]},
+  "branches": {"default": "main", "protected": ["main"], "integration": ["dev"]}
+}
+```
+
+[`plugins/core/README.md`](./plugins/core/README.md) describes each key, the tiers and
+the lanes (`claude`, `codex`, `openrouter`).
+
+To spend Anthropic API credits instead of the Claude subscription on single-turn calls, set
+`STARTERKIT_ANTHROPIC_KEY_COMMAND` in the `env` of `~/.claude/settings.json`. The value is
+a command that prints an API key. The shell runs it, so do not put the key itself in the
+value. Without it, these calls use `claude -p`.
+
+The `core-hooks` hooks. To turn one off, put its name in `hooks.disabled`:
+
+| Hook | What it does |
+|---|---|
+| `review-commit-msg` | Before `git commit` or `gh pr merge` on a protected or integration branch, a model reviews the message. A bad message stops the command |
+| `question-quorum` | Before a multiple-choice question reaches you, advisor models answer it. An agreed answer is applied without asking |
+| `userprompt-remark-marker` | Marks a prompt that starts with `~wtf` or `~ok` for the `skill-tuner` skill |
+| `sessionstart-incubator-triggers` | At session start, lists the trial procedures of the `skill-incubator` skill |
+
+### 7. Check the setup
+
+```bash
+"$(ls -d ~/.claude/plugins/cache/starterkit/core/*/ | sort -V | tail -1)bin/starterkit-role" --list
+```
+
+Each line shows a role and its model, or `none` with the reason. Without `codex` and an
+OpenRouter key, the external seats show `none` and the command exits 1: this is the
+Claude-only setup, and those steps are skipped with a note. In a Claude Code session,
+the command `starterkit-role --list` is on the `PATH` of the Bash tool.
+
+### Update
+
+```bash
+claude plugin marketplace update starterkit
+for p in core pipeline knowledge; do claude plugin update "$p@starterkit"; done
+cd ~/starterkit && git pull && ./install-user.sh
+```
+
+Update the stack plugins and `core-hooks` the same way, then restart Claude Code.
+
+## Use
+
+[`docs/usage.md`](docs/usage.md) tells you which skill, agent or helper to use for a task
+and gives model profiles to copy: Claude only (economy or quality), and Claude with Codex.
+To make it an instruction for every session, add `@<path to the clone>/docs/usage.md` to
+`~/.claude/CLAUDE.md`.
 
 ## The pipeline
 

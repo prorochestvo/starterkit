@@ -16,12 +16,14 @@ This file provides guidance to Claude Code when working with code in this reposi
 ```bash
 make build    # builds binaries to ./build/
 make run      # runs the application
-make test     # go fmt + go vet + go test -race ./...
-make lint     # go vet + forbidden-import checks
+make test     # go test -race ./... (CGO_ENABLED=1: the race detector needs cgo)
+make lint     # gofmt check + go vet + forbidden-import checks
+make verify   # lint + test: the gate before review and commit
 ```
 
-Targeted runs: standard `go test` flags (`-run`, `-bench=. -benchmem -run=^$`,
-`-race`), prefixed with `CGO_ENABLED=0`, scoped to `./<package>/`.
+Targeted runs: standard `go test` flags (`-run`, `-bench=. -benchmem -run=^$`),
+prefixed with `CGO_ENABLED=0` and scoped to `./<package>/`. A run with `-race` needs
+`CGO_ENABLED=1`.
 
 ## Architecture
 
@@ -76,7 +78,7 @@ All non-trivial work follows the plan-first pipeline:
    architecture and performance) and the changed files. All three parallel reviewers
    are mandatory on the first review; the post-fix re-review is ONE solo reviewer scoped
    to the changed lines.
-4. **Gate** — `make test` must be green before review; a red tree goes to the
+4. **Gate** — `make verify` must be green before review; a red tree goes to the
    `testdoctor` agent first, at any stage.
 5. **Complete** — the orchestrator merges the three reports, deduplicates, resolves
    conflicting verdicts (naming what was rejected and why; the user has final say).

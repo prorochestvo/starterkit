@@ -1,7 +1,7 @@
 {
   "name": "pipeline",
   "description": "An engineering pipeline for any stack. The agents are architect, engineer, reviewer (three parallel reviewers) and testdoctor. The skills are for the plan lifecycle (new-plan, complete-plan), the canonical permission sync (sync-permissions) and project onboarding (onboard).",
-  "version": "2026.011",
+  "version": "2026.012",
   "author": {
     "name": "Seilbek"
   },
