@@ -4,7 +4,7 @@ Usage: python3 build_brief.py <dir-with-brief.json> <out.html>
 
 Sections, in order: environments, InProgress, InBlock, TODO, Done, Backlog. Every list
 is one table with the same columns: date, id, priority, description, days. The column
-names and the fixed texts come from "labels" in brief.json (English by default).
+titles come from "columns" in brief.json (short English ones when it has none).
 
 The date is yy.mm.dd: when the item entered its state (TODO: planned start, Done: merge,
 Backlog: entry date). The description is the bold title, the details on the next line,
@@ -30,15 +30,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = sys.argv[1], sys.argv[2]
 with open(os.path.join(SRC, "brief.json"), encoding="utf-8") as f:
     B = json.load(f)
-PROJECTS = os.path.expanduser(B.get("projects_dir", "~"))
-OFFSET = B.get("utc_offset", 0)
-TZ = dt.timezone(dt.timedelta(hours=OFFSET))
-NOW = dt.datetime.now(dt.timezone.utc)
+NOW = dt.datetime.now().astimezone()
 DAY = dt.timedelta(hours=24)
 PRIO = {"H": 0, "M": 1, "L": 2}
-L = {"date": "Date", "id": "#", "prio": "Prio", "desc": "Description", "days": "Days",
-     "empty": "Empty.", "new": "New entry.", "gh_failed": "Not read, gh pr list failed twice: {repos}."}
-L.update(B.get("labels", {}))
+COLUMNS = B.get("columns") or ["Date", "#", "Prio", "Description", "Days"]
 
 EXTRA_CSS = """<style>
 table.std{table-layout:fixed;width:100%}
@@ -58,7 +53,7 @@ def run(*args):
 
 
 def yymmdd(d):
-    return f"{d.astimezone(TZ):%y.%m.%d}"
+    return f"{d.astimezone():%y.%m.%d}"
 
 
 def date_key(s):
@@ -92,9 +87,15 @@ def note(text):
     return f'<tr><td colspan="5" class="d">{html.escape(text)}</td></tr>'
 
 
+def gmt(t):
+    offset = int(t.utcoffset().total_seconds()) // 60
+    h, m = divmod(abs(offset), 60)
+    return f'GMT{"-" if offset < 0 else "+"}{h}' + (f":{m:02d}" if m else "")
+
+
 def table(title, items, notes=()):
-    body = "\n".join([note(n) for n in notes] + [row(i) for i in items]) or note(L["empty"])
-    head = "".join(f"<th>{html.escape(L[k])}</th>" for k in ("date", "id", "prio", "desc", "days"))
+    body = "\n".join([note(n) for n in notes] + [row(i) for i in items]) or note("—")
+    head = "".join(f"<th>{html.escape(c)}</th>" for c in COLUMNS)
     return (f'<section>\n  <h2>{title}</h2>\n  <div class="tablebox"><table class="tasks std">\n'
             '    <colgroup><col class="c-date"><col class="c-id"><col class="c-prio"><col><col class="c-days"></colgroup>\n'
             f'    <thead><tr>{head}</tr></thead>\n'
@@ -142,7 +143,7 @@ def done():
                           "branch": f'{pr["headRefName"]} → {pr["baseRefName"]}', "days": days(merged - created)})
     items.sort(key=lambda x: x["at"], reverse=True)
     recent = [i for i in items if NOW - i["at"] <= DAY]
-    notes = [L["gh_failed"].format(repos=", ".join(failed))] if failed else []
+    notes = [f'gh pr list failed twice: {", ".join(failed)}'] if failed else []
     return (recent if len(recent) >= 10 else items[:10]), notes
 
 
@@ -164,7 +165,7 @@ NAME = re.compile(r"^(?:\d{6}\.\d{4}-)?(\d{6})\.([HML])\.(\d{4})\.")
 def backlog_entries():
     found = {}
     for label, repo in B["repos"].items():
-        root = os.path.join(PROJECTS, repo)
+        root = os.path.expanduser(repo)
         if not os.path.isdir(root):
             continue
         branch = backlog_branch(root)
@@ -198,7 +199,7 @@ def backlog():
     for key, e in entries.items():
         if NOW - e["at"] <= DAY and key not in rows:
             rows[key] = {"date": e["date"], "id": f"{key[0]} {key[1]}", "prio": e["prio"],
-                         "title": html.escape(e["title"]), "details": html.escape(L["new"]), "days": ""}
+                         "label": "NEW", "title": html.escape(e["title"]), "days": ""}
     return sorted(rows.values(), key=lambda r: (PRIO[r["prio"]], tuple(-x for x in date_key(r["date"]))))
 
 
@@ -206,11 +207,10 @@ with open(os.path.join(HERE, "..", "assets", "style.html"), encoding="utf-8") as
     style = f.read()
 with open(os.path.join(SRC, B["envs_html"]), encoding="utf-8") as f:
     envs = f.read()
-now = NOW.astimezone(TZ)
 done_items, done_notes = done()
 parts = [
     f'<meta charset="utf-8">\n<title>{html.escape(B["title"])}</title>\n{style}\n{EXTRA_CSS}\n<div class="wrap">\n',
-    f'<header style="display:flex;flex-direction:column;gap:10px">\n  <p class="eyebrow">{B["project"]} · {now:%y.%m.%d %H:%M} (GMT{OFFSET:+g})</p>\n'
+    f'<header style="display:flex;flex-direction:column;gap:10px">\n  <p class="eyebrow">{B["project"]} · {NOW:%y.%m.%d %H:%M} ({gmt(NOW)})</p>\n'
     f'  <h1>{B["heading"]}</h1>\n  <p class="lede">{B["lede"]}</p>\n</header>\n',
     envs + "\n",
     table("InProgress", by_prio(B["inprogress"])),
