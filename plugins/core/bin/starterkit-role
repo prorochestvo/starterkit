@@ -268,7 +268,7 @@ def model_ids():
 
 
 def lane_model(alias, lane, ids):
-    if lane == "claude" or alias not in ids:
+    if lane == "claude" or alias not in ids or ids[alias][1] is None:
         return alias
     model, vendor = ids[alias]
     return vendor + model if lane == "openrouter" else model

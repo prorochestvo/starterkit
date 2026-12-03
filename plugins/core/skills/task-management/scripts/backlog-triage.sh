@@ -140,7 +140,7 @@ ask() {
   local model="$1" lane="$2" effort="$3" secs="$4" out rc
   case "$lane" in
     claude)
-      bounded "$secs" claude -p --model "$model" ${effort:+--effort "$effort"} ;;
+      bounded "$secs" claude-call -m "$model" ${effort:+-e "$effort"} ;;
     codex)
       out="$(mktemp)" || return 1
       bounded "$secs" codex exec --ephemeral --skip-git-repo-check --ignore-user-config -s read-only \

@@ -84,9 +84,9 @@ def env_with_guards():
     return env
 
 
-def _run(argv, timeout):
+def _run(argv, timeout, stdin=None):
     try:
-        r = subprocess.run(argv, capture_output=True, text=True,
+        r = subprocess.run(argv, input=stdin, capture_output=True, text=True,
                            timeout=timeout, env=env_with_guards())
     except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
         return None
@@ -103,7 +103,7 @@ class Voice:
     def ask(self, block, timeout):
         prompt = PROMPT + block
         if self.lane == "claude":
-            return _run(["claude", "-p", "--model", self.model, prompt], timeout)
+            return _run(["claude-call", "-m", self.model], timeout, stdin=prompt)
         if self.lane == "codex":
             # codex prints a full transcript; the answer is at the end
             effort = ["-c", 'model_reasoning_effort="%s"' % self.effort] if self.effort else []

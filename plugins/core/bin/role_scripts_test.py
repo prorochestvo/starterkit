@@ -16,7 +16,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BACKLOG = HERE / "backlog-triage.sh"
 CODEX_LIMITS = HERE / "codex-limits.py"
-CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME")
+CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME",
+           "STARTERKIT_ANTHROPIC_KEY_COMMAND")
 
 # A configuration with external lanes in every tier. The tests check the models that the
 # scripts select.

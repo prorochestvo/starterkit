@@ -15,7 +15,7 @@ Shared agent tools that the other starterkit plugins use:
 | Kind | Items |
 |------|-------|
 | Skills | `task-management`, `workflow`, `writing-instructions`, `cli-git`, `cli-github`, `common-contracts`, `skill-tuner`, `skill-incubator`, `ai-claude`, `ai-codex`, `ai-gemini`, `cli-openrouter`, `cli-cloudflare`, `status-brief` |
-| Helpers (`bin/`, on the Bash tool's `PATH` while the plugin is enabled) | `starterkit-role`, `model-id`, `codex-limits.py`, `plan-name.sh`, `backlog-triage.sh`, `openrouter-cli`, `incubator` (the skill-incubator CLI wrapper) |
+| Helpers (`bin/`, on the Bash tool's `PATH` while the plugin is enabled) | `starterkit-role`, `model-id`, `claude-call`, `codex-limits.py`, `plan-name.sh`, `backlog-triage.sh`, `openrouter-cli`, `incubator` (the skill-incubator CLI wrapper) |
 | Agents | `code-standards-auditor` |
 
 Skills are listed as `core:<name>`. Instructions in the starterkit plugins use the bare
@@ -90,7 +90,8 @@ Exit status:
 - The `cli-openrouter` skill and its `openrouter-cli` helper send their prompts to
   OpenRouter.
 - The `ai-claude` and `ai-codex` skills call the `claude` and `codex` CLIs, which send
-  their prompts to Anthropic and OpenAI.
+  their prompts to Anthropic and OpenAI. `claude-call` sends its prompt to the Anthropic
+  Messages API when `STARTERKIT_ANTHROPIC_KEY_COMMAND` is set, and otherwise to `claude -p`.
 - The `ai-gemini` skill sends its prompts to Google Gemini models through `openrouter-cli`
   (OpenRouter).
 - Each of these runs only when a skill or a command calls it. The installation sends no
@@ -111,3 +112,10 @@ the command fails, the run stops. They look for each variable in this order:
    plugin).
 
 Each skill's `env.example` names the variables and the exact `<tool>` directory.
+
+`claude-call` reads `STARTERKIT_ANTHROPIC_KEY_COMMAND` from the environment only, for
+example from the `env` of `~/.claude/settings.json`. The value is a shell command that
+prints an Anthropic API key. With it, single-turn calls of the kit use the Messages API
+first, which spends API credits and not the Claude subscription quota. If the variable is
+unset or empty, or the API call fails for any reason, the call uses `claude -p` on the
+subscription. The `ai-claude` skill lists the options.

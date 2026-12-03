@@ -52,6 +52,7 @@ run() {
   set +e
   out="$(printf '%s' "$payload" | env -u CODEX_HOME -u CODEX_API_KEY -u AI_OPENROUTER_KEY \
     -u AI_OPENROUTER_KEY_COMMAND -u CLAUDE_PROJECT_DIR -u COMMIT_MSG_REVIEW_ACTIVE \
+    -u STARTERKIT_ANTHROPIC_KEY_COMMAND \
     HOME="$tmp/home" CLAUDE_CONFIG_DIR="$tmp/config" XDG_CONFIG_HOME="$tmp/xdg" STUB_LOG="$tmp/log" \
     PATH="$tmp/stubs:$core_bin:/usr/bin:/bin" "$hook" 2>"$tmp/err")"
   status=$?

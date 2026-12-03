@@ -8,7 +8,9 @@
 Each tool keeps its exact ids in one file. skills/ai-codex/models.json has the GPT
 models, which run through codex. skills/ai-gemini/models.json has the Gemini models,
 which run through OpenRouter. skills/cli-openrouter/models.json has the other models,
-which run only through OpenRouter, as full OpenRouter ids.
+which run only through OpenRouter, as full OpenRouter ids. skills/ai-claude/models.json
+has the Claude models, as Anthropic API ids for claude-call. They have no OpenRouter id:
+--openrouter gives exit status 2 for them.
 
 All other files (hooks, scripts, skills, agents) name a model by its alias and resolve
 it here. Thus a model upgrade changes one line in one skill. The OpenRouter id of a GPT
@@ -20,7 +22,8 @@ import os
 import sys
 
 SKILLS = os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir, "skills")
-SOURCES = (("ai-codex", "openai/"), ("ai-gemini", "google/"), ("cli-openrouter", ""))
+# The vendor prefix makes the OpenRouter id. None: the model has no OpenRouter id.
+SOURCES = (("ai-codex", "openai/"), ("ai-gemini", "google/"), ("cli-openrouter", ""), ("ai-claude", None))
 
 
 def load():
@@ -51,6 +54,9 @@ def main(argv):
         sys.stderr.write("model-id: unknown alias %r (known: %s)\n" % (alias, ", ".join(sorted(table))))
         return 2
     model, vendor = table[alias]
+    if openrouter and vendor is None:
+        sys.stderr.write("model-id: %r has no OpenRouter id\n" % alias)
+        return 2
     print(vendor + model if openrouter else model)
     return 0
 
