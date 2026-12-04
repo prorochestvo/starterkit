@@ -116,6 +116,9 @@ This does not override the storage-ownership rule (R45 in
 `src-go-engineering.md`): service storage stays inside the owning
 service's `infrastructure` tree even when it looks reusable.
 
+For other placement decisions within a module, see "Code organization
+principles" in `stack-go:conventions`.
+
 ### Shared configuration packages hold data, callers decide (R48)
 
 A configuration package shared by several services (env names, keys,

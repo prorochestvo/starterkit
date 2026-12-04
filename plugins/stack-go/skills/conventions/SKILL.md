@@ -79,7 +79,9 @@ be.**
 - Use `internal/`, not `pkg/`, unless a real consumer outside the module
   exists.
 - Do not keep code in the shared tree because it is "reusable in principle".
-  Examine which packages import it.
+  Examine which packages import it. These placement rules govern code inside one module;
+  logic with genuine cross-project value follows R10 in `common-contracts`
+  (`references/go-engineering.md`).
 
 **Deduplication is not a goal.**
 
