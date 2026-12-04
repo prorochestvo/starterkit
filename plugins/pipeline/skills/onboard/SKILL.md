@@ -30,9 +30,12 @@ the path exists. Never assume the full set or stop the run for one missing path.
 - `.claude/settings.json` exists and is committed (check that the project's
   `.gitignore` permits it) and contains `extraKnownMarketplaces.starterkit` and
   `enabledPlugins` for `pipeline@starterkit`, `knowledge@starterkit` and the stack
-  plugin of the repository (`go.mod` → `stack-go`, `pubspec.yaml` → `stack-flutter`).
+  plugin of the repository (`go.mod` → `stack-go`, `pubspec.yaml` → `stack-flutter`,
+  `build.sbt` → `stack-scala`).
 - If the file is absent, tell the owner to run `install.sh <stack> .` from the
-  starterkit repository (do not build it by hand). If keys are missing, add them.
+  starterkit repository (do not build it by hand). `install.sh` has no Scala stack.
+  For a Scala repository, put the missing file in the open-items list. If keys are
+  missing, add them.
 
 ## 2. Permissions (mechanical + report)
 
