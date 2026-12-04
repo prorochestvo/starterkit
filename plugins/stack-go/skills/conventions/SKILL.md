@@ -46,23 +46,13 @@ These checks have no linter name in `golangci.yml`:
 
 ## File declaration order
 
-Use this order in a file:
-
-1. The type declaration.
-2. The `New<Object>` constructor of the type.
-3. The methods of the type, exported before unexported.
-
-This is the order of the standard library. `bytes.Buffer`, `bufio.Reader` and
-`http.ServeMux` use it. `funcorder` enforces it by default.
+Use the declaration order of R16 in `common-contracts` (`references/go-layout.md`).
 
 - Do not apply the order to all current files in one change. The linter
   baseline applies the rule to new code only.
 - If you edit a file for a different reason, apply the order to that file.
 
-The linter does not check two parts of the order. Check them in review:
-
-- The methods in each block are in alphabetical order.
-- Decide if a file that holds two large objects should be split.
+In review, decide if a file that holds two large objects should be split.
 
 ## Style essentials
 
