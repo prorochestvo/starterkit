@@ -11,13 +11,10 @@ If a role resolves to `none`, skip the step. Say in the report that the step did
 - Commit before each reviewer: before the parallel reviewers and before the standards audit. Each reviewer has write tools and can check out other revisions, which can remove uncommitted work.
 - Where this reference and `pipeline:working-agreement` differ, this reference wins on
   exactly two clauses; everything else in the working agreement stands:
-  - **Commit cadence.** The working agreement's "Commit" step and "Branching" section ask
-    for one commit per plan. Here, a commit lands before every reviewer; the intermediate
-    commits are fine and are squashed into the plan's single commit at completion.
-  - **Standards-audit routing.** The working agreement's "Severity" section and
-    "Author-standards pass" apply the audit's grooming in-cycle at every severity. Here,
-    audit findings P0–P2 are fixed in the same pass, and P3 and "Worth a look" go to
-    `.agents/plans/backlog/` (next bullet).
+  - **Commit cadence.** A commit lands before every reviewer; the intermediate commits
+    are squashed into the plan's single commit at completion.
+  - **Standards-audit routing.** Audit findings P0–P2 are fixed in the same pass, and P3
+    and "Worth a look" go to `.agents/plans/backlog/` (next bullet).
 - Run the standards audit only after the blockers of the parallel reviewers are fixed and checked again, and their other findings are filed. Fix its P0–P2 findings in the same pass. File P3 and "Worth a look" in `.agents/plans/backlog/`: this overrides the tracker routing of the auditor. The audit is also the separate gate for the `R#` rules. You can run it on demand outside a review.
 - Fix an uncontested P0 (a confirmed leaked secret, a failed gate) in the same pass without a question to the owner, then check again. The tie-break decides only contested blockers.
 - When the blocking status of a finding is disputable, state your own position. Then read the weekly usage of both subscriptions: Codex with `codex-limits.py`, Claude in the weekly usage that your Claude Code status line or `/usage` shows. If both are below 80%, ask two tie-break advisors: the first `high` advisor on the `claude` lane and the first `high` advisor on the `codex` lane. Give them only the assembled material, never a shell in the repository.
