@@ -39,7 +39,9 @@ plugin, on which `pipeline` depends: the skills as `core:<name>`, the commands o
    blocker collectively (see **Blocking decisions**); do not stop for the owner. The
    project gate must pass before review. If the gate fails at any stage, give the
    work to the `testdoctor` agent first. Chain gate and commit with `&&`, never `;`.
-3. **Review** — three phases, in this order:
+3. **Review** — three phases, in this order. `workflow/references/review.md` is the
+   home of the review procedure and takes precedence for commit cadence and standards-audit
+   routing:
    - **Parallel reviewers** — start the `reviewer` agents in parallel in ONE
      message. Each prompt names its focus and the changed files (standard: correctness
      and tests, security and operations, architecture and performance). **Fix P0
@@ -47,16 +49,17 @@ plugin, on which `pipeline` depends: the skills as `core:<name>`, the commands o
      changed lines again.
    - **Standards audit** — when the parallel reviewers have no open finding, the
      `core:code-standards-auditor` agent checks the change against the owner's R#
-     rule set as a separate sequential pass. Apply its grooming directly: the goal
+     rule set as a separate sequential pass. Fix its P0-P2 findings in the same pass
+     and file P3 and "Worth a look" in `.agents/plans/backlog/`: the goal
      is code that reads as if the owner wrote it. The owner keeps adding rules to
      that set. Never skip this audit and never ask whether to run it.
    - **External review** — follow `workflow/references/review.md` for the
      `code-review-external` role, contested blockers (the tie-break) and escalation.
    At each phase, put a finding that does not block the implementation in
    `.agents/plans/backlog/` with its severity. Do not stop the cycle for it or drop it.
-4. **Commit** — the cycle ends in a commit. The standard shape is one commit per
-   plan and a linear history. Use a different shape only when atomicity requires a
-   split. Then remove each temporary object that the task created (scratch files,
+4. **Commit** — commit before each reviewer. At completion, squash the intermediate
+   commits into one commit per plan, with a linear history. Use a different shape only
+   when atomicity requires a split. Then remove each temporary object that the task created (scratch files,
    work branches, tags, worktrees) and move the plan with the
    `pipeline:complete-plan` skill.
 
@@ -152,7 +155,8 @@ All reviewers use one scale, because it decides routing, not tone:
 
 A focus sets *what* a reviewer looks for, not the severity: each reviewer can raise
 each of P0-P3. Do not grade a real P0 lower to avoid the fix. The standards audit is
-the exception to the backlog default: apply its grooming in-cycle.
+the exception for P0-P2: fix its P0-P2 findings in-cycle; route its P3 and "Worth a look"
+findings to the backlog (`workflow/references/review.md`).
 
 ## Plans and the backlog
 
