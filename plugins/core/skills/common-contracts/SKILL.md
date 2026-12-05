@@ -22,7 +22,7 @@ Contract file names use the pattern `[<type>-][<language>-]<subject>.md`. `src` 
 | Application · Dart | `references/app-dart-comments.md` | Writing Dart comments |
 | Go | `references/go-engineering.md` | Designing Go types, interfaces, packages, abstractions, dependencies, or tests |
 | Go | `references/go-layout.md` | Organizing Go files, tests, composition roots, or transport layers; formatting call arguments |
-| Service · Go | `references/src-go-engineering.md` | Writing or reviewing service-owned storage implementation in Go |
+| Service · Go | `references/src-go-engineering.md` | Planning, writing or reviewing service-owned storage implementation in Go |
 | Service | `references/src-configuration.md` | Working with service settings, startup validation, or shipped configuration |
 | Service | `references/src-health-check.md` | Adding a new long-running service, or touching its health endpoints (`/ping`, `/health/check`) |
 | Service · Linux release | `references/src-release-linux.md` | Using versioned-artifact, systemd, and release-channel deployment; CI deploy permissions, rollback, pruning, nginx naming |
