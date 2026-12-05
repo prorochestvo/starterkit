@@ -7,3 +7,34 @@ tree of each service. Do not create shared integration or tool packages
 that directly access the storage of two or more services. Duplication is
 acceptable here because it keeps ownership boundaries. Expose the
 necessary behavior through consumer-local interfaces.
+
+### MongoDB collection repository methods (R53)
+
+A Go repository type over one MongoDB collection exposes only the methods
+of this rule:
+
+- `List` returns documents selected by prepared filters. Let callers
+  combine filters. Require pagination. Use `Limit` and `Offset` as the
+  default form.
+- `GetByID` returns one document.
+- `Create` inserts a document and sets the first `_update_tag`.
+- `UpdateByID` compares and sets a document. Filter by `_id` and the
+  `_update_tag` value that the caller read. Write a new tag. If no
+  document matches, a different writer changed the document. Have the
+  caller read the document again and decide again.
+- `DeleteByID` deletes one document.
+
+Additional read methods are permitted. Name each by the storage fields
+that it filters on, in technical terms. Use `GetByNameAndIsEnabled`,
+not `GetActiveTeachers`.
+
+Set `_update_tag` on each document. Use a UUIDv7. Replace the tag on
+each write.
+
+If the collection has automatic or encrypted fields, set automatic
+fields and encrypt encrypted fields in `Create` and `UpdateByID`.
+Decrypt encrypted fields in read methods.
+
+Get the owner's approval before you add any other write method. Examples
+include bulk delete, delete by a field other than ID, upsert, counter,
+and aggregate. List such methods as open questions in a plan.
