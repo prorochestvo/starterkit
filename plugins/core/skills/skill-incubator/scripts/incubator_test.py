@@ -446,5 +446,66 @@ class IncubatorTest(unittest.TestCase):
         self.assertIn('unknown pattern: unknown', self.err.getvalue())
 
 
+    def test_match_scores_trial_entries_only(self):
+        self.observe('deploy-stage', trigger='Deploy the stage server')
+        self.observe('plain-observed', trigger='Deploy something else')
+        self.register('deploy-stage', approved=hashlib.sha256(b'procedure\n').hexdigest())
+        self.out.seek(0)
+        self.out.truncate()
+        self.assertEqual(self.cli('match', '--query', 'deploy stage now'), 0)
+        hits = json.loads(self.out.getvalue())
+        self.assertEqual([h['id'] for h in hits], ['deploy-stage'])
+        self.assertEqual(hits[0]['score'], 2)
+        self.out.seek(0)
+        self.out.truncate()
+        self.assertEqual(self.cli('match', '--query', 'unrelated words'), 0)
+        self.assertEqual(json.loads(self.out.getvalue()), [])
+        self.assertEqual(self.cli('match', '--query', '   '), 1)
+        self.assertIn('--query required', self.err.getvalue())
+
+    def test_close_promoted_with_approval_and_existing_target(self):
+        self.observe()
+        self.register(approved=hashlib.sha256(b'procedure\n').hexdigest())
+        target = self.home / 'skill.md'
+        target.write_text('skill')
+        self.err.seek(0)
+        self.err.truncate()
+        self.assertEqual(self.cli('close', '--id', 'trial-one', '--status', 'promoted',
+                                  '--target', str(target)), 1)
+        self.assertIn('promotion/merge requires --approved and --target', self.err.getvalue())
+        self.err.seek(0)
+        self.err.truncate()
+        self.assertEqual(self.cli('close', '--id', 'trial-one', '--status', 'promoted', '--approved',
+                                  '--target', str(self.home / 'missing.md')), 1)
+        self.assertIn('destination skill file does not exist', self.err.getvalue())
+        self.assertEqual(self.read_registry()['entries']['trial-one']['status'], 'trial')
+        self.assertEqual(self.cli('close', '--id', 'trial-one', '--status', 'promoted', '--approved',
+                                  '--target', str(target)), 0)
+        entry = self.read_registry()['entries']['trial-one']
+        self.assertEqual(entry['status'], 'promoted')
+        self.assertEqual(entry['promoted_to'], str(target))
+
+    def test_record_requires_verifier_for_success_and_unique_use_id(self):
+        self.observe()
+        self.register(approved=hashlib.sha256(b'procedure\n').hexdigest())
+        self.assertEqual(self.cli('record', '--id', 'trial-one', '--use-id', 'u1', '--project', 'p',
+                                  '--result', 'success'), 1)
+        self.assertIn('success requires --verified-by', self.err.getvalue())
+        self.assertEqual(self.cli('record', '--id', 'trial-one', '--use-id', 'u1', '--project', 'p',
+                                  '--result', 'success', '--verified-by', 'tests'), 0)
+        self.err.seek(0)
+        self.err.truncate()
+        self.assertEqual(self.cli('record', '--id', 'trial-one', '--use-id', 'u1', '--project', 'p'), 1)
+        self.assertIn('duplicate use-id', self.err.getvalue())
+        self.assertEqual(len(self.read_registry()['entries']['trial-one']['uses']), 1)
+
+    def test_invalid_ids_are_refused(self):
+        for bad in ('Upper', '1start', 'under_score', 'double--dash', 'trail-'):
+            self.err.seek(0)
+            self.err.truncate()
+            self.assertEqual(self.cli('show', '--id', bad), 1, bad)
+            self.assertIn('invalid or missing --id', self.err.getvalue())
+
+
 if __name__ == '__main__':
     unittest.main()
