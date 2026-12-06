@@ -66,29 +66,43 @@ plugin, on which `pipeline` depends: the skills as `core:<name>`, the commands o
 ## Background execution & context hygiene
 
 Pipeline work never uses the foreground. Start each stage (architect, engineer,
-parallel reviewers, standards audit, external reviewers) as background subagents.
-The main thread stays free to talk to the owner and to accept new commands. Do not
-block the conversation while you wait for a stage. Report each stage completion as it
-occurs, and handle new owner requests meanwhile.
+parallel reviewers, standards audit, external reviewers) as a background subagent, so
+that the main thread stays free for the owner. Report each completion as it occurs.
 
-A stage waits for its own work in its turn. Watch a CI run with `gh run watch`.
-Start a long gate with its output in a log, then poll that log or the PID. Each call
-has a bounded Bash timeout and repeats until the result is in. A stage never
-ends its turn while a process or subagent that it started still runs. It hands back
-only when its task is done or blocked by someone else.
+A stage waits in its turn only for local work that it started (a gate, a build,
+Codex). Wait for the process to exit, not for text in a log. Set one deadline for the
+whole wait, retries included. At the deadline, stop the process and hand back. A loop
+that stops only on a match is forbidden. Hand back every other wait: CI, a remote job,
+a deploy, another agent, or the owner. A local command that watches remote work
+(`gh run watch`, `ssh`) is such a wait. Do not poll, watch or sleep for it.
 
-A stage that still reports a wait for background work names a handle: a PID, a job
-id or a log path. A claim without a handle is not started: send the stage back
-immediately. Check the handle when the claim arrives, and again each time the stage
-is silent for 15 minutes, not continuously. A live process whose log does not change
-is still running. Never restart work before you check its state. If only the watcher
-stopped (for example after a dropped connection to a remote job), connect again and
-reconcile the state of the job first.
-A long-running watcher touches a heartbeat file each minute and names it in its
-handle. A heartbeat older than 5 minutes means a dead watcher.
+Hand back once per run. Stop each local monitor for handed-back work, including its
+child processes, before you report. For other local work, wait only until its deadline.
+At the deadline, stop the command and its child processes. Check that the processes have
+exited. If a process remains, give its identifier to the coordinator in the report.
+The last line of the report is exactly one of `STATE: DONE`,
+`STATE: WAITING <handle> next=<action>`, `STATE: BLOCKED <reason>`,
+`STATE: FAILED <reason>`. A handle is a thing that the coordinator can check: a pull
+request, a run id, or a remote job id.
 
-Each stage hands back once per run. Act on a coordinator message as it says; by
-default, continue the work. Never resend a report. Put scratch files in your own subdirectory of the session scratchpad
+The coordinator owns each wait and the step after it. Set a deadline for each stage
+and each `WAITING` (usual duration plus 50%). Start one background `sleep <seconds to the deadline>`;
+a stage notification can end the wait sooner. When it exits, read the state at the handle; a stage that has not reported is a stall
+(below). An exit or a notification is not the state. If a `WAITING` has no result, or you
+cannot read its state, do not do `next`. Set the deadline again, and tell the owner at the
+second miss. Do `next` only if the state agrees with the report (for example, the same head commit). If
+not, resume the stage.
+
+When a stage reports, check for live background commands and their child processes. Treat
+any remaining background process, missing or invalid `STATE` line, or missed stage
+deadline as a stall. Check the stage processes and the state of its work immediately.
+Identify each process before
+you stop it, and stop only waits that are obsolete. After a dropped connection, a
+compaction or a session resume, list the stages and read the state of each open
+handle first. Never restart or repeat work before you check its state.
+
+Act on a coordinator message as it says; by default, continue the work. Never resend
+a report. Put scratch files in your own subdirectory of the session scratchpad
 (`workflow`, Scratch files), never in a repository worktree. Report a denied action
 in the hand-back as left over. Never give it to the coordinator or another agent to
 run.
