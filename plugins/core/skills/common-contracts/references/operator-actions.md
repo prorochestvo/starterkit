@@ -55,6 +55,14 @@ machine's OS and shell. If they are not known, do not use GNU-only local
 commands or features from Bash 4 or later (macOS ships Bash 3.2). As an
 alternative, do those operations on the remote host.
 
+## Interactive commands
+
+If an owner-run command prompts, run `set -o pipefail` before it. End the
+command line with `2>&1 | tee <log>`. Do not pipe the output to `tail`:
+`tail` prints only at end of input and hides the prompt. Without
+`pipefail`, the pipeline returns the exit status of `tee`, not of the
+command.
+
 ## Handoff
 
 When someone asks what is blocked on the owner:
