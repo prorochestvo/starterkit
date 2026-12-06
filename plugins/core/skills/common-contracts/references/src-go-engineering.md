@@ -22,7 +22,10 @@ of this rule:
   `_update_tag` value that the caller read. Write a new tag. If no
   document matches, a different writer changed the document. Have the
   caller read the document again and decide again.
-- `DeleteByID` deletes one document.
+- `DeleteByID` compares and deletes a document. Filter by `_id` and the
+  `_update_tag` value that the caller read. If no document matches,
+  a different writer changed the document. Return `ErrConflict`. Have
+  the caller read the document again and decide again.
 
 Additional read methods are permitted. Name each by the storage fields
 that it filters on, in technical terms. Use `GetByNameAndIsEnabled`,
