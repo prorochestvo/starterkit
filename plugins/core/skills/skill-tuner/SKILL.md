@@ -181,26 +181,29 @@ task first, then tune, then log. Everything below happens in the same turn.
    Draft-only targets (see Authority) and larger rewrites are shown in chat instead, status `drafted`; skip
    step 6.
 6. **Commit one change per remark** in the repository that holds the skill:
-   - public skills (starterkit plugins): a branch in a starterkit clone, never `main`;
-     push only after `public-gate.sh --range "<remote branch or base>..HEAD"` reports 0
+   - public skills (starterkit plugins): cut a branch from `origin/dev` in a starterkit clone, never `main`;
+     push only after `public-gate.sh --range "<remote work branch or origin/dev>..HEAD"` reports 0
      failing; write the PR title and body to files, gate each with `public-gate.sh --text`,
-     then open the PR with `gh pr create --body-file`. Never edit `version`: the plugin
+     then open the PR with `gh pr create --base dev --body-file`. Never edit `version`: the plugin
      version workflow stamps it. Once `gh pr checks --watch` shows no failing or pending
-     check ("no checks reported" counts as passed), merge it yourself with
+     check ("no checks reported" counts as passed), merge it yourself into `dev` with
      `gh pr merge --squash --subject <subject> --body <body>` (the `cli-git` commit rules).
-     The change takes effect once the hosts update the marketplace; log the PR URL in
-     `note`, rollback is a revert PR;
+     Promotion of `dev` into `main` follows `cli-git` (`references/branches.md` for the
+     promotion, `references/push.md` for the owner's approval). The change takes effect once
+     `dev` is promoted to `main` and the hosts update the marketplace; log the PR URL in
+     `note`, rollback is a revert PR into `dev`;
    - private skills: the configuration repository that holds the skill — stage only the
      skill's own paths, never `git add -A`; other uncommitted files there belong to other
      sessions;
    - project skills (`.agents/skills/`): that project's repository, under its branch rules.
 
    Message `docs(<skill>): <subject>`, body one sentence of why, in plain
-   prose: no remark id, tags, or marker (the store row links the remark to the sha). Rollback is `git -C <repo> revert <sha>`. Backing up the repository that holds the
+   prose: no remark id, tags, or marker (the store row links the remark to the sha). For private and project skills, rollback is `git -C <repo> revert <sha>`. Backing up the repository that holds the
    skill is the owner's sync, not this skill's step.
 7. **Log the remark** in the store (below) with its triage, status, and commit sha.
 8. **Report** in chat, one short block: triage, skill, what changed, and for `applied` the
-   sha and the revert command (`drafted`: "not applied"). Then run the `skill-tuner-notify` step if that skill is available.
+   sha and the rollback of step 6 (`drafted`: "not applied"); for a public skill, also that the
+   change waits for the `dev`-to-`main` promotion. Then run the `skill-tuner-notify` step if that skill is available.
 
 ## Remark store
 
