@@ -1,6 +1,6 @@
 ---
 name: common-contracts
-description: Apply reusable engineering and operating contracts selectively based on the task, affected component, programming language, and deployment environment. Covers Go code (types, interfaces, packages, layout, tests), new dependencies and dependency-update bots, services, configuration and secrets, health checks (/ping and /health/check), Linux releases and deployment, documentation (README, docs, specs, comments, AGENTS.md), and owner-only actions (password, sudo, login, protected action, credential).
+description: Apply reusable engineering and operating contracts selectively based on the task, affected component, programming language, and deployment environment. Covers Go code (types, interfaces, packages, layout, tests), bug fixes and their regression tests, new dependencies and dependency-update bots, services, configuration and secrets, health checks (/ping and /health/check), Linux releases and deployment, documentation (README, docs, specs, comments, AGENTS.md), and owner-only actions (password, sudo, login, protected action, credential).
 ---
 
 # Common contracts
