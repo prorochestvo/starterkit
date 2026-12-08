@@ -18,7 +18,7 @@ Contract file names use the pattern `[<type>-][<language>-]<subject>.md`. `src` 
 | General | `references/security.md` | Handling secrets, credentials, redaction, or sensitive output |
 | General | `references/documentation.md` | Writing or reviewing README files, `docs/`, specs under `.agents/specs/`, `AGENTS.md`, or code comments |
 | General | `references/operator-actions.md` | Owner-only actions: a password, sudo, a login, a protected action, a credential, or anything else the agent genuinely cannot perform |
-| General | `references/engineering.md` | Writing or reviewing operational limits, correctness guards, or shell pipelines; adding a dependency; adding or reviewing dependency-update bot configurations (R52) |
+| General | `references/engineering.md` | Writing or reviewing operational limits, correctness guards, or shell pipelines; fixing a real bug (R54); adding a dependency; adding or reviewing dependency-update bot configurations (R52) |
 | Application · Dart | `references/app-dart-comments.md` | Writing Dart comments |
 | Go | `references/go-engineering.md` | Designing Go types, interfaces, packages, abstractions, dependencies, or tests |
 | Go | `references/go-layout.md` | Organizing Go files, tests, composition roots, or transport layers; formatting call arguments |

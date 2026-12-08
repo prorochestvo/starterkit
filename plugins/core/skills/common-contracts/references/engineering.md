@@ -28,6 +28,15 @@ units; cents and dollars; seconds and milliseconds), use a fixture where
 the competing units give different values, and assert that they differ.
 When it is practical, mutation-test the incorrect unit.
 
+### A real bug fix ships a regression test (R54)
+
+When you fix a real bug, add a test that fails without the fix and
+passes with it. Put the test in the business logic. If the bug is
+outside the business logic, put the test where it reproduces the bug.
+When practical, also add a UI test.
+A real bug shows a case the tests missed; the test catches it if it
+comes back.
+
 ### Fail-closed guards must be proportionate (R26)
 
 If the process can safely repair the required state, repair it and read
