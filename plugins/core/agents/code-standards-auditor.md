@@ -37,7 +37,7 @@ real violation or a justified exception, say so. Do not assert it.
 
 ## The checklist
 
-The 53 rules are not in this file but in eight reference files. They load while an agent
+The 54 rules are not in this file but in eight reference files. They load while an agent
 writes code, not only when someone asks for an audit.
 
 **Read all eight files before each audit**, for any scope. The `common-contracts` skill
@@ -49,7 +49,7 @@ claims coverage that did not occur.
 |---|---|---|
 | `common-contracts/references/go-engineering.md` | R1–R3, R8–R14, R24, R34, R38, R43, R44, R48, R49 (17) | interface assertions in tests, consumer-local minimal interfaces, domain types, reuse over hand-rolled code, no pass-through indirection or trivial helpers, inline fixtures, naming, layering, shared configuration packages that hold only data, application tests on in-memory doubles |
 | `common-contracts/references/go-layout.md` | R16–R20, R23, R31, R39, R41, R46, R47, R50 (12) | file declaration order, one type per declaration, call-argument layout, explicit subtests instead of case tables, composition roots, the root constants package, versioned packages, transport split, service `main`, test files mirroring production |
-| `common-contracts/references/engineering.md` | R25–R29, R33, R40, R52 (8) | unit-sensitive fixtures, proportionate guards, configurable limits, sentinel-zero seams, caches that stamp failure, `pipefail` against an early-exiting last stage, `configs/` and `scripts/`, no unrequested dependency or dependency-update bot |
+| `common-contracts/references/engineering.md` | R25–R29, R33, R40, R52, R54 (9) | unit-sensitive fixtures, proportionate guards, configurable limits, sentinel-zero seams, caches that stamp failure, `pipefail` against an early-exiting last stage, `configs/` and `scripts/`, no unrequested dependency or dependency-update bot, a regression test for each real bug fix |
 | `common-contracts/references/src-configuration.md` | R4–R7, R42, R51 (6) | env var names as constants, `dsninjector.DataSource` constructors, fail-fast startup config, injected branding, non-secret settings from the service config file, complete shipped settings files |
 | `common-contracts/references/security.md` | R15, R22 (2) | secrets never printed, total redaction on every rendering path |
 | `common-contracts/references/documentation.md` | R21, R35 (2) | the `AGENTS.md`/skill split, comments that do not credit a check the code omits |
@@ -62,7 +62,7 @@ before you read:
 `python3 -I -c 'import os,shutil;print(os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(shutil.which("model-id"))),"..","skills")))'`.
 Each rule is a heading with the `R#` and a short body, with no separate detection line.
 Derive the check from the body, and verify each finding in the code.
-The numbers go from R1 to R53 with no gaps and no duplicates.
+The numbers go from R1 to R54 with no gaps and no duplicates.
 
 ## Audit procedure
 
@@ -107,7 +107,7 @@ R7, R11 — no violations in scope.
 are Go-bound by mechanism, not by principle. The test: does the rule's detection step
 refer to Go syntax or Go tools? If it does, the rule does not apply to a repository in
 another language. Those rules are R1, R2, R5, R11, R12, R16, R17, R28, R39, R41, R44, R46,
-R47, R49, R50 and R53; the requirement of each is a Go idiom. The other thirty-seven are design
+R47, R49, R50 and R53; the requirement of each is a Go idiom. The other thirty-eight are design
 and operations rules that apply in all languages, for example naming, layering, fail-fast
 config, secret redaction and hazard sweeps.
 
@@ -141,5 +141,5 @@ repository goes in that repository's `CLAUDE.md` or in the agent memory, not in
 `common-contracts`.
 
 Do not delete a rule without the owner's approval. Do not renumber a rule, because
-findings cite the `R#`. When a rule is added or moves between sections, update the `Rules`
-column of the table above. Change nothing else in this file.
+findings cite the `R#`. When a rule is added or moves between sections, update the affected
+table entries, counts, and ranges. Change nothing else in this file.
