@@ -1,8 +1,9 @@
 # Stamps plugin versions (YYYY.NNN) inside pull requests, so the squash merge carries the
 # version and main gets no extra commit. See .github/scripts/plugin-version.sh.
 #
-# - pull_request: stamp every changed plugin on the PR branch and push one commit; a PR from
-#   a fork cannot be pushed to, so it only gets the check.
+# - pull_request into main: stamp every changed plugin on the PR branch and push one commit; a
+#   PR from a fork cannot be pushed to, so it only gets the check. Pull requests into dev are
+#   not stamped: the dev-to-main promotion pull request stamps them once.
 # - push to main: re-stamp the open same-repository PRs, because a merge may have taken the
 #   number they carry. The base is merged into the PR branch first.
 #
@@ -12,6 +13,7 @@ name: plugin-version
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    branches: [main]
     paths: ["plugins/**"]
   push:
     branches: [main]
