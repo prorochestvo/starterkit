@@ -1,6 +1,6 @@
 ---
 name: task-management
-description: The single source of the rules for project plans, owner feedback, and the project backlog under .agents/plans/ across every project. Load when discovering or executing an owner-feedback-YYYYMMDD.md file (earlier: review-YYYYMMDD.*); starting any new task while owner feedback is open; capturing a side-question, idea, or deferred concern that surfaced mid-task; deferring a review finding out of a cycle; naming a plan or backlog file (plan-name.sh, backlog-triage.sh --name); creating, reviewing, agreeing, completing, abandoning, or superseding a plan; turning an accepted backlog entry into a plan; listing the backlog ("что в беклоге", backlog-triage.sh --list); triaging the backlog ("разберём беклог", "triage the backlog", picking work with no instruction); or grooming it ("груминг беклога", "groom the backlog"). pipeline:working-agreement, pipeline:new-plan, and pipeline:complete-plan defer to this skill.
+description: The single source of the rules for project plans, owner feedback, and the project backlog under .agents/plans/ across every project. Load when discovering or executing an owner-feedback-YYYYMMDD.md file (earlier: review-YYYYMMDD.*); starting any new task while owner feedback is open; capturing a side-question, idea, or deferred concern that surfaced mid-task; deferring a review finding out of a cycle; naming a plan or backlog file (plan-name.sh, backlog-triage.sh --name); creating, reviewing, agreeing, completing, abandoning, or superseding a plan; turning an accepted backlog entry into a plan; listing the backlog ("что в беклоге", backlog-triage.sh --list); or triaging the backlog ("разберём беклог", "triage the backlog", picking work with no instruction). pipeline:working-agreement, pipeline:new-plan, and pipeline:complete-plan defer to this skill.
 ---
 
 # Task management
@@ -18,12 +18,11 @@ rules.
   `owner-feedback-YYYYMMDD.md` files that the owner writes (earlier `review-YYYYMMDD.*`),
   completion of all items, the new-task gate, progress records, and the archive step. Load
   it before you select or start new work, and when owner feedback is present.
-- [references/backlog.md](references/backlog.md): the list of open entries; the gate that
-  decides if an entry is written; capture of side-questions, ideas, deferred concerns and
-  deferred review findings; priorities; the filename and its origin-plan prefix; triage
-  and grooming; the assessment before an entry becomes work; the accepted and dropped
-  endings. Load it when something that is not the task comes up during a task, when a
-  review finding is deferred, or when the backlog is triaged or groomed.
+- [references/backlog.md](references/backlog.md): the list of open entries; capture of
+  side-questions, ideas, deferred concerns and deferred review findings; priorities; the
+  filename and its origin-plan prefix; triage; the accepted and dropped endings. Load it
+  when something that is not the task comes up during a task, when a review finding is
+  deferred, or when the backlog is triaged.
 
 This skill manages task records and their lifecycle. The `workflow` skill controls
 engineering execution, which includes preflight, review and verification.

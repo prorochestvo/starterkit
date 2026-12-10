@@ -100,8 +100,7 @@ plan-name.sh -t '<title>'
    the plan. Fill the `backlog:` header line, and `origin plan:` if the entry's filename has
    a plan-id prefix. **Delete the backlog file**: accepted work is tracked as a plan, not in
    both places. Stage the deletion with the new plan, so that one commit holds the
-   handover. A `rename_to` from the entry's assessment has no effect after the deletion:
-   the plan header cites the entry by its name at acceptance.
+   handover. The plan header cites the entry by its name at acceptance.
 4. Report the created path, the plan id, and the backlog entry that the plan took in, if
    any.
 
