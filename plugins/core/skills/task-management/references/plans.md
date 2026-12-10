@@ -172,7 +172,8 @@ work branches, tags, worktrees). `pipeline:complete-plan` runs this procedure:
    plan only after the owner has seen it.
 6. **Verify that the plan is true.** Compare the plan's acceptance criteria with the
    implementation. If the implementation differs, record the deviation in the plan, then continue.
-7. Move the file **unchanged**, to keep its history:
+7. Stage the plan first: `git add .agents/plans/<file>`. `git mv` does not stage
+   working-tree edits. Then move the file **unchanged**, to keep its history:
    `git mv .agents/plans/<file> .agents/plans/completed/<file>`. If the destination already
    exists, stop and ask. Two plans cannot have the same number, so a collision means that
    the plan was already completed or a number was used again.
