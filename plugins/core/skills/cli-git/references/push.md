@@ -1,6 +1,6 @@
 # Push and history safety
 
-- You can push an unprotected branch without approval; this overrides a default of a push only on explicit request.
+- You can push an unprotected branch without approval.
 - Before you commit or push to a protected branch, get explicit approval from the owner in the current conversation. Get the same approval before you merge into that branch or close a pull request into it. This rule applies to force-pushes and to all command and API routes. Also get approval before you open a pull request into `main` or the configured default branch. You can open a pull request into `stage` or another protected branch without this branch-specific approval. The owner must name the action and the branch. A standing rule or documented workflow cannot supply this approval. Use a pull request to land approved changes unless the owner asks for a direct push.
 - Only the owner can create, move, delete, or push a production release tag. Do not create, move, or delete any other tag that uses a release index. You can create and push tags that deploy only to a stage or test environment and use no release index.
 - A force-push and a rewrite of pushed history need explicit approval. The exceptions are an unprotected integration branch, and your own work branch whose pull request targets such a branch. Rewrite and force-push these without approval, and pin the lease (`--force-with-lease=<branch>:<pushed-tip>`).
