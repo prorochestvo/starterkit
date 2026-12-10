@@ -8,16 +8,17 @@ used one-time migration artifacts in either directory.
 
 ## Dependencies
 
-### No new dependency or dependency-update bot unless the user asks (R52)
+### No new dependency or dependency-update bot after planning (R52)
 
-Unless the user asks for it or an agreed plan names it, do not add a
-library, module, or package to a manifest (`go.mod`, `pubspec.yaml`,
-`package.json`, and equivalent files). On the same condition, do not add
-Dependabot, Renovate, or another automated dependency-update
+Discuss new dependencies with the owner at the start of work, in the plan.
+After that, do not add a library, module, or package to a manifest
+(`go.mod`, `pubspec.yaml`, `package.json`, and equivalent files). Do not
+add Dependabot, Renovate, or another automated dependency-update
 configuration. If a repository already has such a configuration, propose
 its removal; do not ask whether to keep it. Use the standard library and
-the dependencies that the repository already has. If only a new
-dependency can do the work, propose it and wait.
+the dependencies that the repository already has. If a task needs a new
+dependency, stop only that task and ask the owner. Continue the other
+tasks.
 
 ## Correctness and verification
 
