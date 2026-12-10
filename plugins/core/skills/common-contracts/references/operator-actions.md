@@ -67,6 +67,10 @@ command line with `2>&1 | tee <log>`. Do not pipe the output to `tail`:
 `pipefail`, the pipeline returns the exit status of `tee`, not of the
 command.
 
+Make the script print a line that names the step, the host, and the
+environment before each step that asks for a password. Inside the script,
+do not pipe or redirect the stdout of an `ssh -t` that runs sudo.
+
 ## Handoff
 
 When someone asks what is blocked on the owner:
