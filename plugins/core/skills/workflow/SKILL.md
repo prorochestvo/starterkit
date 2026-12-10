@@ -7,6 +7,8 @@ description: Development workflow for repository and host changes - the implemen
 
 Apply this skill when implementing or reviewing development changes, when reporting the state of a repository or host, and before a sweep across several of them. Follow the global `AGENTS.md` permissions and the existing `pipeline:*` specialists. Load only relevant references, without weakening mandatory steps.
 
+Work only in the repository where the owner opened this session and on the hosts that this repository's documentation or the task names. Do not read plans or backlog from, change, report on, or launch agents into another repository or host unless the owner asks for it in this session's chat or a loaded skill's procedure sends the change there (for example `skill-tuner` step 6). A plan or backlog entry in this repository that lists another repository is not such a request. Leave an item for another repository open where it is recorded (`task-management/references/owner-feedback.md`, Scheduling gate); do not act on it or ask the owner about it here. If the scope permits work in another repository or on a host, follow `references/preflight.md` before you start that work.
+
 | Reference | Load when |
 |---|---|
 | `references/preflight.md` | Before acting on or reporting about an unopened repository/host, before a sweep across several, before creating a worktree or launching a subagent that changes files in parallel with other work, or when a branch worked in a worktree is merged, pushed, or abandoned |
@@ -32,6 +34,8 @@ Once a task is understood and any stated blocker is resolved, run it end to end 
 Commit before every reviewer, never after: reviewers hold write tools and may check out other revisions. Do not invoke external reviewers unless `references/review.md` permits it. `cli-git` governs Git mechanics; `cli-github` governs GitHub operations; `common-contracts` governs implementation requirements. Rule extraction is event-driven, not an obligatory step after every review.
 
 Solve problems that have happened, not ones that might. Do not propose, build, or keep a fallback, contingency path, or safeguard for a failure that has not occurred (for example, a standby CI path on hosted runners in case the self-hosted runners fail), unless the user asks for it, an agreed plan includes it, or a loaded skill or contract requires it; handle the failure when it happens.
+
+Start independent tasks at once as parallel background agents, each writer in its own worktree (`references/preflight.md`). Do not ask first. Run them in sequence only when the owner says so. Set the model to `sonnet` when you start a subagent, unless a role or the owner sets another model (`pipeline:working-agreement`, Models and effort).
 
 ## The gate
 
