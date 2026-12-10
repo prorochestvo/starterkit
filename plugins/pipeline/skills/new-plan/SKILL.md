@@ -14,7 +14,6 @@ missing, stop and report: install core@starterkit.
 Before the steps of that section:
 
 1. If a root `plans/` directory exists, stop and run `pipeline:onboard` first.
-2. If the title is empty or does not describe the intent, stop and ask for a title.
 
 Report the created path, the plan id, and the backlog entry that the plan used, if any.
 Do not write production code.

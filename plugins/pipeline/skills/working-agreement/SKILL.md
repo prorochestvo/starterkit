@@ -1,6 +1,6 @@
 ---
 name: working-agreement
-description: The canonical plan-first pipeline - plan with its own review cycle (parallel reviewers, then codex), implement, gate, staged review (parallel reviewers, standards audit, external reviewers), one-commit completion with cleanup - plus per-role model/effort assignments, and the decision log. Load before planning, implementing, reviewing, or completing non-trivial work in a repo whose CLAUDE.md carries a "Working agreement" block - writing or reading a .agents/plans/YYMMDD.NNNN.slug.md, recording or triaging a side-question in .agents/plans/backlog/ (the plan and backlog rules themselves live in the task-management skill), invoking pipeline:new-plan or pipeline:complete-plan, launching architect / engineer / reviewer / testdoctor agents, running the project gate before review, or deciding how many parallel reviewers to run.
+description: The canonical plan-first pipeline - plan with its own review cycle (parallel reviewers, then codex), implement, gate, staged review (parallel reviewers, standards audit, external reviewers), one-commit completion with cleanup - plus per-role model/effort assignments, and the decision log. Load before planning, implementing, reviewing, or completing non-trivial work in a repo whose AGENTS.md carries a "Working agreement" block - writing or reading a .agents/plans/YYMMDD.NNNN.slug.md, recording or triaging a side-question in .agents/plans/backlog/ (the plan and backlog rules themselves live in the task-management skill), invoking pipeline:new-plan or pipeline:complete-plan, launching architect / engineer / reviewer / testdoctor agents, running the project gate before review, or deciding how many parallel reviewers to run.
 ---
 
 # Working agreement
@@ -14,12 +14,11 @@ on the `PATH`). If they are absent, install core@starterkit.
 
 ## The pipeline
 
-1. **Plan** — a plan is necessary for 2+ tasks, a data migration, a public contract
-   change, or on request (`task-management`, `plans.md`). The `architect` agent writes
+1. **Plan** — a plan is necessary and agreed under `task-management` `references/plans.md`.
+   The `architect` agent writes
    `.agents/plans/YYMMDD.NNNN.slug.md` (create it with the `pipeline:new-plan` skill).
    Do not edit source files for work that needs a plan before the plan is agreed.
-   "Agreed" means the plan passed plan review, or the owner agreed in any form (quote it
-   in the plan) until a mandate exists. The plan must be executable without a wait for
+   The plan must be executable without a wait for
    the owner: take each decision that it needs, and record its reason and reversal path.
    When the plan is ready and has no open implementation questions, review it in two
    rounds:
@@ -42,22 +41,20 @@ on the `PATH`). If they are absent, install core@starterkit.
    to the `testdoctor` agent only when the cause is unclear. If the project has no gate,
    proceed and report it. Record a deviation from the plan in the plan. Chain gate and
    commit with `&&`, never `;`.
-3. **Review** — three phases, in this order. `workflow/references/review.md` is the
-   home of the review procedure and takes precedence for commit cadence and standards-audit
-   routing:
+3. **Review** — three phases, in this order. `workflow/references/review.md` holds the
+   review procedure:
    - **Parallel reviewers** — start the `reviewer` agents in parallel in ONE
      message. Each prompt names its focus and the changed files (standard: correctness
      and tests, security and operations, architecture and performance). **Fix P0
      findings immediately, without a question.** Then one reviewer alone checks the
      changed lines again. A reviewer does not re-run the linter or the tests: the gate
      did.
-   - **Standards audit** — when the diff has code or instruction files and the parallel
-     reviewers have no open finding, the `core:code-standards-auditor` agent checks the
-     change against the owner's R# rule set as a separate sequential pass. Do not ask
-     whether to run it. Route its findings by **Severity**.
+   - **Standards audit** — the `core:code-standards-auditor` agent checks the
+     change against the owner's R# rule set as a separate sequential pass. The start
+     condition is in `workflow/references/review.md`. Do not ask whether to run it.
    - **External review** — follow `workflow/references/review.md` for the
      `code-review-external` role and escalation.
-   At each phase, route a finding by **Severity**. Do not stop the cycle for it.
+   At each phase, route a finding as `workflow/references/review.md` says. Do not stop the cycle for it.
 4. **Commit** — commit before each reviewer. At completion, squash the intermediate
    commits into one commit per plan, with a linear history. Use a different shape only
    when atomicity requires a split. Then remove each temporary object that the task created (scratch files,
@@ -139,30 +136,27 @@ Do not stop for the owner on a blocker. Take the decision, and record the choice
 reason and the reversal path in the plan. A question that is the owner's by nature
 (scope, preference, business context, money) goes to the owner directly.
 
-When a finding's validity or severity is contested, the agent decides: fix, backlog, or
-drop with a reason. If the decision is not clear-cut, ask the owner. Record each such
-decision in the `## Decision log` section at the end of the plan.
+A contested finding follows `workflow/references/review.md`.
 
 ## Severity
 
 All reviewers use one scale, because it decides routing, not tone:
 
-| | | Action |
-|---|---|---|
-| **P0** | unsafe or broken now: data loss, secret disclosure, a failed gate, production breakage | fix in the cycle, never ask |
-| **P1** | violates a standing rule, or fails on a reachable input | backlog |
-| **P2** | a real defect with a limited effect | backlog |
-| **P3** | a judgement call, a preference, a decision of the owner | end-of-task report only |
+| | |
+|---|---|
+| **P0** | unsafe or broken now: data loss, secret disclosure, a failed gate, production breakage |
+| **P1** | violates a standing rule, or fails on a reachable input |
+| **P2** | a real defect with a limited effect |
+| **P3** | a judgement call, a preference, a decision of the owner |
 
-A focus sets *what* a reviewer looks for, not the severity: each reviewer can raise
-each of P0-P3. Do not grade a real P0 lower to avoid the fix. The standards audit
-follows the same table.
+Routing by severity: `workflow/references/review.md`. A focus sets *what* a reviewer looks for, not the severity: each reviewer can raise
+each of P0-P3. Do not grade a real P0 lower to avoid the fix.
 
 ## Plans and the backlog
 
 The rules for plans and the backlog are in the `task-management` skill (references
 `plans.md` and `backlog.md`). Load it for each of them; this skill does not repeat them.
-Backlog severity: P0/P1 → H, P2 → M. The `.agents/` layout is in `pipeline:onboard`.
+The `.agents/` layout is in `pipeline:onboard`.
 
 ## Branching, the standard model
 

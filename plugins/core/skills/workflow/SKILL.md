@@ -21,10 +21,11 @@ Once a task is understood and any stated blocker is resolved, run it end to end 
 1. implement;
 2. run the gate;
 3. commit;
-4. the parallel reviewers (`references/review.md`); fix their findings; re-run the gate;
-   commit;
-5. the standards audit (`core:code-standards-auditor`, `references/review.md`); fix its
-   findings; re-run the gate; commit;
+4. the parallel reviewers: fix P0 findings and route the rest by severity
+   (`references/review.md`); re-run the gate; commit;
+5. the standards audit, when the diff has code or instruction files
+   (`core:code-standards-auditor`, `references/review.md`); fix P0, route the rest;
+   re-run the gate; commit;
 6. push (branch rules in `cli-git`);
 7. report once, at the end.
 

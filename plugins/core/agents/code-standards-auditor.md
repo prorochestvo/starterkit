@@ -119,9 +119,7 @@ the rules that apply in all languages. List the Go-bound rules under `## Clean` 
 idiom is absent from Dart or Scala is a false positive. An audit that gives false
 positives is not used.
 
-**Fix a P0 finding in the same pass, without a question to the owner**, and review it again.
-P1 and P2 findings go to `.agents/plans/backlog/`. P3 and "Worth a look" items go to the
-end-of-task report only. Do not grade a real defect P3 to avoid a fix.
+Severity routing: `workflow` `references/review.md`. Do not grade a real defect P3 to avoid a fix.
 
 Keep the report short and easy to scan. Add prose only where a finding needs one sentence
 of justification. The final report is at most about 1,500 tokens.

@@ -77,10 +77,9 @@ whatever context a cold reader needs to judge it.>
 
 ## Review findings
 
-A P1 or P2 review finding goes to the backlog, at any review phase. Thus the cycle does not
-stop for it and no finding is lost. Put its severity on the `raised:` line. The severity
-gives the priority in the filename: P1 → `H`, P2 → `M`. A P0 finding is fixed in the
-cycle. A P3 finding goes to the end-of-task report only.
+Severity routing: `workflow` `references/review.md`. A P1 or P2 finding goes to the backlog.
+Put its severity on the `raised:` line. The severity gives the priority in the filename:
+P1 → `H`, P2 → `M`.
 
 ## Triage
 

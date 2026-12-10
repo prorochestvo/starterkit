@@ -135,10 +135,8 @@ Side tasks and details that do not block the work go to the backlog: one file ea
 this plan's id as prefix (see [backlog.md](backlog.md)). Then continue the work. Record
 each decision made during the plan in the plan, with its reason and reversal path.
 
-A review finding gets a severity. P0: fix it in the cycle. P1 and P2: write a backlog
-entry (see [backlog.md](backlog.md)). P3: put it in the end-of-task report only. When the
-validity or severity of a finding is contested, the agent decides and records the decision
-in the plan's `## Decision log`.
+Route a review finding as `workflow` `references/review.md` says. Record each contested
+finding decision in the plan's `## Decision log`.
 
 Before you complete the plan, write into it everything that it leaves open: deferred work,
 findings refuted and not fixed, and decisions that the owner must make. This is the last
@@ -168,13 +166,12 @@ work branches, tags, worktrees). `pipeline:complete-plan` runs this procedure:
    Do not use `rm -r`. List the items that remain, with their sizes, for the owner.
 4. **Verify completion gates.** Run the project's test and lint commands as its
    `AGENTS.md`/`CLAUDE.md` documents them (the project gate, for example `make verify`,
-   `make test`, `flutter analyze && flutter test`). If they are not documented, ask; do
-   not guess. If a command fails, stop and report. Do **not** move the file.
+   `make test`, `flutter analyze && flutter test`). If the project documents no gate, proceed and
+   report it. If a command fails, stop and report. Do **not** move the file.
 5. **Show the decision log.** Show the plan's `## Decision log` to the owner. Complete the
    plan only after the owner has seen it.
 6. **Verify that the plan is true.** Compare the plan's acceptance criteria with the
-   implementation. If the implementation is different, ask the owner to update the plan
-   file first, then run the procedure again.
+   implementation. If the implementation differs, record the deviation in the plan, then continue.
 7. Move the file **unchanged**, to keep its history:
    `git mv .agents/plans/<file> .agents/plans/completed/<file>`. If the destination already
    exists, stop and ask. Two plans cannot have the same number, so a collision means that
