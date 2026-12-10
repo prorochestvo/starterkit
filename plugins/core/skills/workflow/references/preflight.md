@@ -18,6 +18,15 @@ What you find decides how you work, not whether you work:
 - When the change does touch files someone else has in flight, defer it; report what is in
   flight and the command that re-runs the change once the tree is clean.
 
-Remove each worktree you or your subagents created, with `git worktree add` or an Agent run
-with `isolation: "worktree"`, once its branch is merged, pushed, or abandoned and its tree
-is clean: `git worktree remove <path>`. Never use `--force` or recursive `rm`. If the harness denies a removal, report the worktree as a remaining item.
+Give each subagent that needs its own checkout a worktree in your scratch directory
+(`workflow` SKILL.md, Scratch files): `git worktree add -b <branch> <scratch-dir>/wt-<name> <base-ref>`.
+Pass the absolute worktree path to the subagent and tell it to use absolute paths under
+it in every file tool call, to run Git as `git -C <path> <command>`, and to start every
+other Bash command with `cd <path> &&`. Never launch an Agent with
+`isolation: "worktree"`: Claude Code puts that worktree under `<repo>/.claude/worktrees/`,
+a protected path where each file write needs owner approval, and allow rules cannot
+pre-approve it.
+
+Remove each worktree you or your subagents created once its branch is merged, pushed, or
+abandoned and its tree is clean: `git worktree remove <path>`. Never use `--force` or
+recursive `rm`. If the harness denies a removal, report the worktree as a remaining item.
