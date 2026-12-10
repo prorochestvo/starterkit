@@ -9,7 +9,7 @@ Apply this skill when implementing or reviewing development changes, when report
 
 | Reference | Load when |
 |---|---|
-| `references/preflight.md` | Before acting on or reporting about an unopened repository/host, before a sweep across several, or when a branch worked in a worktree is merged, pushed, or abandoned |
+| `references/preflight.md` | Before acting on or reporting about an unopened repository/host, before a sweep across several, before creating a worktree or launching a subagent that changes files in parallel with other work, or when a branch worked in a worktree is merged, pushed, or abandoned |
 | `references/verification.md` | Implementing or verifying code changes |
 | `references/review.md` | Running the mandatory review cycle or a requested review |
 | `references/standards-extraction.md` | User feedback or review yields reusable rules |
@@ -21,10 +21,11 @@ Once a task is understood and any stated blocker is resolved, run it end to end 
 1. implement;
 2. run the gate;
 3. commit;
-4. the parallel reviewers (`references/review.md`); fix their findings; re-run the gate;
-   commit;
-5. the standards audit (`core:code-standards-auditor`, `references/review.md`); fix its
-   findings; re-run the gate; commit;
+4. the parallel reviewers: fix P0 findings and route the rest by severity
+   (`references/review.md`); re-run the gate; commit;
+5. the standards audit, when the diff has code or instruction files
+   (`core:code-standards-auditor`, `references/review.md`); fix P0, route the rest;
+   re-run the gate; commit;
 6. push (branch rules in `cli-git`);
 7. report once, at the end.
 

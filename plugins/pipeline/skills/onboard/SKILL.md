@@ -100,9 +100,27 @@ the path exists. Never assume the full set or stop the run for one missing path.
   pointer line says "where this file contradicts the skill, this file wins", and each
   override names what it overrides (for example, stdlib-only testing, no testify).
   A later session can revert a silent override to the canon.
-- The file has the **Working agreement** section (pipeline stages, gates, P0-P3, plan
-  lifecycle). For an older pipeline (a different number of parallel reviewers,
-  single-reviewer flows, Blocker/Major scales): ⚠️ recommend the standard block. Keep
+- The file has the **Working agreement** section in the delta form below. It must not
+  repeat the pipeline: no step lists, agent names, focus definitions, severity tables or
+  `.agents/plans/` layout. Replace such text with the form. Keep the heading exactly
+  `## Working agreement`.
+
+  ```markdown
+  ## Working agreement
+
+  Plan-first pipeline; the canonical procedure is the `pipeline:working-agreement` skill — load it
+  before starting non-trivial work. Project delta:
+
+  - **Gate:** <the project's exact gate command>
+  - **Review focus:** standard staged set — see `pipeline:working-agreement`.  |  OR:
+    override / escalation — <focus name>: <what it hunts>
+  - **Branching:** standard — `dev` is the integration branch  |  OR: <the project's model>
+  ```
+
+  The bullets hold only the real delta: the gate command with its caveats, focus
+  overrides, and the branching model with its consequences. When the delta is standard,
+  keep the block: it shows that the repository uses the pipeline. For an older pipeline
+  (a different number of parallel reviewers, single-reviewer flows, Blocker/Major scales): ⚠️ recommend the standard block. Keep
   deliberate project overrides (for example a domain-specific reviewer focus) as named
   overrides.
 - The build, test and lint gates are documented and **pass**: run them. A failed gate

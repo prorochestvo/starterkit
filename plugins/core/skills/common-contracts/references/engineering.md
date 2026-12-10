@@ -8,16 +8,17 @@ used one-time migration artifacts in either directory.
 
 ## Dependencies
 
-### No new dependency or dependency-update bot unless the user asks (R52)
+### No new dependency or dependency-update bot after planning (R52)
 
-Unless the user asks for it or an agreed plan names it, do not add a
-library, module, or package to a manifest (`go.mod`, `pubspec.yaml`,
-`package.json`, and equivalent files). On the same condition, do not add
-Dependabot, Renovate, or another automated dependency-update
+Discuss new dependencies with the owner at the start of work, in the plan.
+After that, do not add a library, module, or package to a manifest
+(`go.mod`, `pubspec.yaml`, `package.json`, and equivalent files). Do not
+add Dependabot, Renovate, or another automated dependency-update
 configuration. If a repository already has such a configuration, propose
 its removal; do not ask whether to keep it. Use the standard library and
-the dependencies that the repository already has. If only a new
-dependency can do the work, propose it and wait.
+the dependencies that the repository already has. If a task needs a new
+dependency, stop only that task and ask the owner. Continue the other
+tasks.
 
 ## Correctness and verification
 
@@ -27,6 +28,14 @@ If a contract distinguishes units (for example bytes, runes and UTF-16
 units; cents and dollars; seconds and milliseconds), use a fixture where
 the competing units give different values, and assert that they differ.
 When it is practical, mutation-test the incorrect unit.
+
+### Cover each bug fix with a regression test (R54)
+
+When you fix a confirmed bug, use a test that fails without the fix and passes
+with it. If the bug affects business logic, test it in that layer. Otherwise,
+test the affected behavior where you can reproduce the bug. If no existing
+test meets these requirements, add one. When practical, also cover the bug
+with a user interface (UI) test.
 
 ### Fail-closed guards must be proportionate (R26)
 

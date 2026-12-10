@@ -108,8 +108,8 @@ class StarterkitRoleTest(unittest.TestCase):
         (self.home / ".codex" / "auth.json").write_text("{}")
         self.write_config({"tiers": {"medium": [{"model": "sol", "lane": "codex", "kinds": ["advisor"]},
                                                 {"model": "opus", "lane": "claude", "kinds": ["advisor"]}]}})
-        self.assertEqual(self.fields("backlog-assess-escalation"), (0, [["opus", "claude", "opus"]]))
-        code, rows = self.fields("blocking-decision")
+        self.assertEqual(self.fields("code-review"), (0, [["opus", "claude", "opus"]]))
+        code, rows = self.fields("second-opinion")
         self.assertEqual(code, 1)
         self.assertEqual(rows[0][0], "none")
         self.assertIn("codex not found on PATH", rows[0][1])
@@ -117,11 +117,11 @@ class StarterkitRoleTest(unittest.TestCase):
     def test_missing_codex_credential(self):
         self.stub("codex")
         self.write_config({"tiers": {"medium": [{"model": "sol", "lane": "codex", "kinds": ["advisor"]}]}})
-        code, rows = self.fields("blocking-decision")
+        code, rows = self.fields("second-opinion")
         self.assertEqual(code, 1)
         self.assertIn("codex has no credential", rows[0][1])
         self.env["CODEX_API_KEY"] = "x"
-        self.assertEqual(self.fields("blocking-decision")[0], 0)
+        self.assertEqual(self.fields("second-opinion")[0], 0)
 
     def test_missing_openrouter_key_and_no_key_command_run(self):
         if (HERE.parent / "skills" / "cli-openrouter" / ".env").exists():
@@ -154,16 +154,6 @@ class StarterkitRoleTest(unittest.TestCase):
         code, rows = self.fields("pair")
         self.assertEqual(code, 0)
         self.assertEqual([row[2] for row in rows], ["fable", "opus"])
-
-    def test_tie_break_is_one_claude_seat_and_one_codex_seat(self):
-        self.stub("codex")
-        (self.home / ".codex").mkdir()
-        (self.home / ".codex" / "auth.json").write_text("{}")
-        self.write_config({"tiers": {"high": [{"model": "fable", "lane": "claude", "kinds": ["advisor"]},
-                                              {"model": "astra", "lane": "codex", "kinds": ["advisor"]}]}})
-        code, rows = self.fields("tie-break")
-        self.assertEqual(code, 0)
-        self.assertEqual([row[1:] for row in rows], [["claude", "fable"], ["codex", "astra"]])
 
     def test_unknown_role(self):
         code, lines, err = self.run_role("no-such-role")

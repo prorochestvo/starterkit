@@ -1,14 +1,27 @@
 # Owner-action contract
 
-If the work needs an action that the agent cannot do, give the owner one
-runnable script, not a list of separate steps.
+If the work needs an action that the agent cannot do, give the owner the
+exact command, not a list of separate steps. Use the full script
+contract below only for a destructive step.
 
 Examples: sudo with a password, an interactive login, an action on a
 protected branch, a license or payment action, physical access, an
 unavailable credential, or an irreversible action not already
 authorized.
 
-Do not hand off work that the agent can do.
+Do not hand off work that the agent can do, and do not ask the owner to
+approve a step that is already authorized. A step is owner-only only if
+it is an action that the agent cannot do (see the examples above) or the
+system denies the action itself. A hook that blocks only part of the
+output does not block the step. For example, a privacy hook blocks
+output that shows the owner's private data. Do the same work in a form
+that the hook allows: read the value into a variable inside the command,
+use it there, and do not print it. If a permission or classifier denies
+the action itself, do not change the command form to get past the
+denial (global `AGENTS.md`, Autonomy). Hand off a necessary step only
+if the applicable rules permit the handoff and the owner can perform
+it. Otherwise, report the blocker. Report a denied optional step as a
+remaining item (below).
 
 Before you run or hand off a step, make sure that it is still necessary.
 For a delete, confirm that the target exists (for example, use
@@ -17,19 +30,10 @@ Do not hand off an optional cleanup step that was denied, such as the
 deletion of a merged branch, a worktree, or replaced files. Report it as
 a remaining item.
 
-## Build the handoff during the work
-
-When an owner-only action becomes likely, start the script. Add the exact
-commands while you have the context. Keep the script in a scratch
-directory while it changes. Hand it off from a stable path, for example
-`/tmp/<task>-owner-actions.sh`.
+## Script contract for a destructive step
 
 If more than one script is necessary, supply one top-level caller, so
-that the owner runs one command.
-
-## Script contract
-
-The script must:
+that the owner runs one command. The script must:
 
 1. print what it will do and identify irreversible actions;
 2. ask for confirmation one time, not for each step;
@@ -74,6 +78,3 @@ When someone asks what is blocked on the owner:
 After you hand off an owner-only step, continue the authorized work that
 does not depend on its result. State what you will do during that time.
 Wait only when no such work remains.
-
-Before you declare a task blocked, prepare the owner-action script if
-the blocker can be written as commands.

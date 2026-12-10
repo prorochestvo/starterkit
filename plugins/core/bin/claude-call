@@ -4,7 +4,7 @@
     claude-call [-m MODEL] [-e EFFORT] [-s SYSTEM_FILE] [--max-tokens N] [--api-timeout SECS] < PROMPT
 
 Reads the prompt from stdin and prints the answer text on stdout. Use it for single-turn
-calls that have all their material in the prompt (reviews, verdicts, tie-breaks): the
+calls that have all their material in the prompt (reviews, verdicts): the
 call has no tools.
 
 Routes:

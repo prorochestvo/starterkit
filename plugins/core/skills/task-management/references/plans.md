@@ -1,8 +1,9 @@
 # Plans
 
 A plan is the agreed step-by-step approach to one concern. It states the goal, divides the
-work into tasks with acceptance criteria, and defines verification. Each non-trivial change
-starts with a plan. Do not edit source files before a plan exists.
+work into tasks with acceptance criteria, and defines verification. A change needs a plan
+when it has 2 or more tasks, migrates data, changes a public contract, or when the owner
+asks for one. Do not edit source files for such a change before its plan is agreed.
 
 ## The `.agents/` tree
 
@@ -55,7 +56,8 @@ plan-name.sh -t '<title>'
 
 ## Creating a plan
 
-1. Get the filename from `plan-name.sh`, as above.
+1. Get the filename from `plan-name.sh`, as above. If the title is empty or does not
+   describe the intent, ask for a title.
 2. Write the file with this template:
 
 ```markdown
@@ -94,14 +96,17 @@ plan-name.sh -t '<title>'
 ## Trade-offs
 
 - <trade-off>
+
+## Decision log
+
+<!-- one line per agent decision on a contested finding: finding, decision, reason -->
 ```
 
 3. If the plan comes from a `.agents/plans/backlog/` entry, move the entry's content into
    the plan. Fill the `backlog:` header line, and `origin plan:` if the entry's filename has
    a plan-id prefix. **Delete the backlog file**: accepted work is tracked as a plan, not in
    both places. Stage the deletion with the new plan, so that one commit holds the
-   handover. A `rename_to` from the entry's assessment has no effect after the deletion:
-   the plan header cites the entry by its name at acceptance.
+   handover. The plan header cites the entry by its name at acceptance.
 4. Report the created path, the plan id, and the backlog entry that the plan took in, if
    any.
 
@@ -116,7 +121,9 @@ directly.
 
 ## Review and agreement
 
-A plan is reviewed and agreed before implementation. When the plan is ready and has no
+A plan is reviewed and agreed before implementation. A plan is agreed when it passed its
+review. Until the project has a standing mandate, owner agreement in any form also counts,
+including a chat statement that covers the plan's scope. Quote it in the plan. When the plan is ready and has no
 open implementation questions, run its review cycle. The pipeline defines the reviewers,
 rounds and models: `pipeline:working-agreement`, or the `workflow` skill where that
 pipeline does not apply. Put the findings into the plan until it is approved. Record a
@@ -127,6 +134,9 @@ rejected recommendation in the plan with the reason.
 Side tasks and details that do not block the work go to the backlog: one file each, with
 this plan's id as prefix (see [backlog.md](backlog.md)). Then continue the work. Record
 each decision made during the plan in the plan, with its reason and reversal path.
+
+Route a review finding as `workflow` `references/review.md` says. Record each contested
+finding decision in the plan's `## Decision log`.
 
 Before you complete the plan, write into it everything that it leaves open: deferred work,
 findings refuted and not fixed, and decisions that the owner must make. This is the last
@@ -156,21 +166,22 @@ work branches, tags, worktrees). `pipeline:complete-plan` runs this procedure:
    Do not use `rm -r`. List the items that remain, with their sizes, for the owner.
 4. **Verify completion gates.** Run the project's test and lint commands as its
    `AGENTS.md`/`CLAUDE.md` documents them (the project gate, for example `make verify`,
-   `make test`, `flutter analyze && flutter test`). If they are not documented, ask; do
-   not guess. If a command fails, stop and report. Do **not** move the file.
-5. **Verify that the plan is true.** Compare the plan's acceptance criteria with the
-   implementation. If the implementation is different, ask the owner to update the plan
-   file first, then run the procedure again.
-6. Move the file **unchanged**, to keep its history:
+   `make test`, `flutter analyze && flutter test`). If the project documents no gate, proceed and
+   report it. If a command fails, stop and report. Do **not** move the file.
+5. **Show the decision log.** Show the plan's `## Decision log` to the owner. Complete the
+   plan only after the owner has seen it.
+6. **Verify that the plan is true.** Compare the plan's acceptance criteria with the
+   implementation. If the implementation differs, record the deviation in the plan, then continue.
+7. Move the file **unchanged**, to keep its history:
    `git mv .agents/plans/<file> .agents/plans/completed/<file>`. If the destination already
    exists, stop and ask. Two plans cannot have the same number, so a collision means that
    the plan was already completed or a number was used again.
-7. **Update path links.** A link with the directory path (`.agents/plans/<file>` in a
+8. **Update path links.** A link with the directory path (`.agents/plans/<file>` in a
    README index, another plan, a decision record) must point at `completed/`. Search the
    repository for the filename and update each link, and each text that describes the plan
    as active (an index row, another plan's status line). If the project has a check for
    dangling plan references, run it.
-8. Report the move, the new path, the removed and remaining items with their sizes, and
+9. Report the move, the new path, the removed and remaining items with their sizes, and
    the space freed.
 
 Do not refactor or change the plan's content during the move.
@@ -180,7 +191,7 @@ Do not refactor or change the plan's content during the move.
 A plan that will not be executed, or that another plan replaces, moves to
 `.agents/plans/history/` in the same way: `git mv` under its unchanged name. First add a
 line to the plan that records why it was abandoned and, if it is superseded, the id of the
-plan that replaces it. Update path links as in step 7.
+plan that replaces it. Update path links as in step 8.
 
 ## Legacy shapes — never rename history
 
@@ -200,4 +211,4 @@ history to match a new rule breaks the links that point at it.
 
 *To reverse the fixed id:* the reason would be a project that gives one number to two
 plans, or uses numbers again across `.agents/plans/history/`. Such a project still needs
-the collision guard in step 6.
+the collision guard in step 7.

@@ -52,7 +52,7 @@ Helpers on the Bash `PATH` (from `core`):
 | `starterkit-role --list` | shows which model and lane each role uses |
 | `model-id ALIAS` | prints the exact model id of an alias |
 | `plan-name.sh` | gives the next plan file name |
-| `backlog-triage.sh` | lists, names and triages backlog entries |
+| `backlog-triage.sh` | names and lists backlog entries |
 | `codex-limits.py` | shows the remaining Codex allowance |
 | `claude-call` | one headless Claude call, for scripts and hooks |
 
@@ -105,7 +105,7 @@ key.
 |---|---|
 | Main session: decisions, coordination, the questions to you | your account default; select opus with `/model` for the best coordination |
 | All subagents: plan, write the code, review, test diagnosis, standards audit | sonnet |
-| External roles (`second-opinion`, `code-review-external`, tie-break on codex) | none: skipped |
+| External roles (`second-opinion`, `code-review-external`) | none: skipped |
 
 Trade-off: the reviewers run on sonnet instead of opus. The subscription limit lasts
 longer, and the review finds fewer subtle defects. To get opus reviewers back, remove
@@ -150,8 +150,7 @@ Keep the `env` block of Profile A for sonnet subagents.
 | All subagents | sonnet |
 | `implementer` role (writes the code) | luna (Codex) |
 | Code written when Codex has no allowance left | sonnet |
-| External code review, second opinion, blocking decisions | sol (Codex) |
-| Tie-break on a contested blocker (`tie-break` role) | opus and astra |
+| External code review, second opinion | sol (Codex) |
 
 Check the Codex allowance with `codex-limits.py`. When it is empty, the engineer writes
 the code with the `implementer-fallback` model.
