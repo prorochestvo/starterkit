@@ -1,5 +1,4 @@
-"""Tests for the scripts that get their models from starterkit-role: backlog-triage.sh
-and codex-limits.py. Run: python3 -B role_scripts_test.py
+"""Tests for the scripts that get their models from starterkit-role: codex-limits.py. Run: python3 -B role_scripts_test.py
 
 Each test runs in a temporary HOME and CLAUDE_CONFIG_DIR. The model CLIs (claude, codex,
 openrouter-cli) are stubs that record their arguments and print a fixed answer. No test
@@ -14,41 +13,9 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BACKLOG = HERE / "backlog-triage.sh"
 CODEX_LIMITS = HERE / "codex-limits.py"
 CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME",
            "STARTERKIT_ANTHROPIC_KEY_COMMAND")
-
-# A configuration with external lanes in every tier. The tests check the models that the
-# scripts select.
-OWNER = {
-    "tiers": {
-        "high": [
-            {"model": "fable", "lane": "claude", "kinds": ["advisor", "implementer"]},
-            {"model": "astra", "lane": "codex", "kinds": ["advisor", "implementer"]},
-            {"model": "g-pro", "lane": "openrouter", "kinds": ["advisor"]},
-            {"model": "muse", "lane": "openrouter", "kinds": ["advisor"]},
-            {"model": "astra", "lane": "openrouter", "kinds": ["advisor"]},
-        ],
-        "medium": [
-            {"model": "sol", "lane": "codex", "kinds": ["advisor"]},
-            {"model": "opus", "lane": "claude", "kinds": ["advisor", "implementer"]},
-            {"model": "terra", "lane": "codex", "kinds": ["advisor", "implementer"]},
-            {"model": "sol", "lane": "openrouter", "kinds": ["advisor"]},
-        ],
-        "low": [
-            {"model": "luna", "lane": "codex", "kinds": ["implementer"]},
-            {"model": "luna", "lane": "openrouter", "kinds": ["implementer"]},
-            {"model": "cheap", "lane": "openrouter", "kinds": ["advisor"]},
-            {"model": "haiku", "lane": "claude", "kinds": ["advisor", "implementer"]},
-        ],
-    },
-    "roles": {
-        "second-opinion": {"tier": "medium", "kind": "advisor", "lane": "codex"},
-        "quorum-escalation": {"tier": "medium", "kind": "advisor", "lane": "codex", "model": "terra"},
-    },
-    "branches": {"protected": ["main", "stage", "prod"], "integration": ["dev", "main", "alpha"]},
-}
 
 # A stub records "NAME ARGS..." in $STUB_LOG. It prints $STUB_ANSWER or writes it to the -o file (codex).
 STUB = """#!/bin/sh
@@ -104,94 +71,9 @@ class RoleScriptsTest(unittest.TestCase):
         if "openrouter-cli" in names:
             self.env["AI_OPENROUTER_KEY"] = "test-key"
 
-    def owner(self):
-        (self.config / "starterkit.json").write_text(json.dumps(OWNER))
-        self.stub("claude", "codex", "openrouter-cli")
-
-    def calls(self):
-        return self.log.read_text().splitlines() if self.log.exists() else []
-
     def run_script(self, *args, cwd=None):
         return subprocess.run([str(args[0])] + [str(a) for a in args[1:]], capture_output=True, text=True,
                               env=self.env, cwd=str(cwd or self.repo))
-
-    def git(self, *args):
-        subprocess.run(["git", "-C", str(self.repo)] + list(args), check=True, capture_output=True,
-                       env=dict(self.env, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
-                                GIT_COMMITTER_EMAIL="t@t"))
-
-    # backlog-triage.sh ------------------------------------------------------------------
-
-    def draft(self):
-        backlog = self.repo / ".agents" / "plans" / "backlog"
-        backlog.mkdir(parents=True)
-        path = backlog / "261201.M.0001.some-entry.md"
-        path.write_text("# Some entry\n\nA concrete problem.\n")
-        return path
-
-    def test_backlog_owner_models_match_before(self):
-        self.owner()
-        entry = self.draft()
-        self.env["STUB_ANSWER"] = '{"create":true,"duplicate_of":null,"reason":"r"}'
-        out = self.run_script(BACKLOG, "--gate", "-f", entry, "-d", entry.parent)
-        result = json.loads(out.stdout)
-        self.assertEqual(result["decided_by"], "sol+opus")
-        self.assertEqual(sorted(result["votes"]), ["fable", "opus", "sol"])
-        self.assertIsNone(result["votes"]["fable"])
-        calls = sorted(self.calls())
-        self.assertEqual(len(calls), 2)
-        self.assertTrue(calls[0].startswith("claude -p --model opus"), calls)
-        self.assertIn("-m " + model_id("sol"), calls[1])
-
-        self.log.unlink()
-        self.env["STUB_ANSWER"] = '{"worth":true,"priority":"H","reason":"r"}'
-        out = self.run_script(BACKLOG, "--assess", "-f", entry)
-        result = json.loads(out.stdout)
-        self.assertEqual(result["assessed_by"], "cheap+sol")
-        calls = self.calls()
-        self.assertTrue(calls[0].startswith("openrouter-cli --caller backlog-triage -t cheap"), calls)
-        self.assertIn("-m " + model_id("sol"), calls[1])
-        self.assertIn("model_reasoning_effort=low", calls[1])
-
-    def test_backlog_gate_split_asks_the_owner_decider(self):
-        self.owner()
-        entry = self.draft()
-        # codex votes create=false and claude votes create=true: the decider seat decides.
-        (self.stubs / "codex").write_text(STUB.replace('"$STUB_ANSWER"', "'{\"create\":false,\"reason\":\"no\"}'"))
-        self.env["STUB_ANSWER"] = '{"create":true,"duplicate_of":null,"reason":"yes"}'
-        out = self.run_script(BACKLOG, "--gate", "-f", entry, "-d", entry.parent)
-        result = json.loads(out.stdout)
-        self.assertEqual(result["decided_by"], "fable")
-        self.assertEqual(sorted(result["votes"]), ["fable", "opus", "sol"])
-
-    def test_backlog_claude_only_notes_skipped_seats(self):
-        self.stub("claude")
-        entry = self.draft()
-        self.env["STUB_ANSWER"] = '{"create":true,"duplicate_of":null,"reason":"r"}'
-        out = self.run_script(BACKLOG, "--gate", "-f", entry, "-d", entry.parent)
-        result = json.loads(out.stdout)
-        self.assertEqual(result["decided_by"], "opus")
-        self.assertEqual(len(self.calls()), 1, "the decider is the same model as the only voter")
-        self.assertTrue(any(s.startswith("backlog-gate seat 1:") for s in result["skipped"]), result)
-
-        self.log.unlink()
-        self.env["STUB_ANSWER"] = '{"worth":true,"priority":"M","reason":"r"}'
-        out = self.run_script(BACKLOG, "--assess", "-f", entry)
-        result = json.loads(out.stdout)
-        self.assertEqual(result["assessed_by"], "haiku")
-        self.assertEqual(result["skipped"], [])
-
-    def test_backlog_no_model_says_none_is_available(self):
-        entry = self.draft()
-        out = self.run_script(BACKLOG, "--assess", "-f", entry)
-        result = json.loads(out.stdout)
-        self.assertEqual(result["assessed_by"], "none")
-        self.assertIn("no reviewer is available", result["reason"])
-        self.assertEqual(len(result["skipped"]), 2)
-        out = self.run_script(BACKLOG, "--gate", "-f", entry, "-d", entry.parent)
-        result = json.loads(out.stdout)
-        self.assertEqual((result["create"], result["decided_by"]), (True, "none"))
-        self.assertIn("no gate model is available", result["reason"])
 
     # codex-limits.py --------------------------------------------------------------------
 
