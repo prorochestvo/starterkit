@@ -51,8 +51,8 @@ There are two modes: **Write** (create or change instructions) and **Optimize** 
 ## Per file type
 
 - **`AGENTS.md`** — follows R21 (`common-contracts/references/documentation.md`) and
-  `pipeline:onboard`. The global `~/.claude/AGENTS.md` is draft only: propose
-  the change; the owner applies it.
+  `pipeline:onboard`. For the global `~/.claude/AGENTS.md`, `skill-tuner` (Authority)
+  states who applies a change.
 - **`SKILL.md`** — frontmatter `name` equals the directory name; `description` says what
   the skill does and when to use it, with the trigger phrases the owner actually uses (in
   the owner's language), and what it is not for when a neighbouring skill is easy to confuse. The
