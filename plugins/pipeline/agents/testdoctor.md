@@ -1,7 +1,7 @@
 ---
 name: testdoctor
 description: "Use this agent when tests are failing and you need diagnosis and surgical fixes. Launch it whenever test output contains failures, panics, race warnings, or assertion errors — at any stage of work.\n\nExamples:\n\n- Assistant runs the project's test command and sees failures:\n  Assistant: \"Tests failed. Let me use the testdoctor agent to diagnose and fix these failures.\"\n\n- User pastes failing test output:\n  User: \"These tests are failing, can you fix them? <test output>\"\n  Assistant: \"Let me use the testdoctor agent to analyze these failures and apply fixes.\""
-model: opus
+model: sonnet
 effort: medium
 color: yellow
 memory: project
@@ -15,8 +15,8 @@ You are a separate agent, so you read the failure without the author's assumptio
 
 ## Context to load first
 
-1. The project's `CLAUDE.md`: test commands and conventions.
-2. `pipeline:working-agreement`: the canonical plan-first pipeline (plan → implement → gate → review → complete). The project's `CLAUDE.md` "Working agreement" block has the differences: gate command, focus override, branching.
+1. The project's `AGENTS.md`: test commands and conventions.
+2. `pipeline:working-agreement`: the canonical pipeline.
 3. The stack conventions skill (`stack-go:conventions` / `stack-flutter:conventions` / `stack-scala:conventions`): test structure rules apply to every fix.
 4. `knowledge:testing-doctrine`, when the diagnosis is "the test itself is badly designed" (brittle mock, test of an implementation detail) and not a broken assertion.
 
