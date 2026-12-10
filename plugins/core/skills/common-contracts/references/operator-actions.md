@@ -9,7 +9,19 @@ protected branch, a license or payment action, physical access, an
 unavailable credential, or an irreversible action not already
 authorized.
 
-Do not hand off work that the agent can do.
+Do not hand off work that the agent can do, and do not ask the owner to
+approve a step that is already authorized. A step is owner-only only if
+it is an action that the agent cannot do (see the examples above) or the
+system denies the action itself. A hook that blocks only part of the
+output does not block the step. For example, a privacy hook blocks
+output that shows the owner's private data. Do the same work in a form
+that the hook allows: read the value into a variable inside the command,
+use it there, and do not print it. If a permission or classifier denies
+the action itself, do not change the command form to get past the
+denial (global `AGENTS.md`, Autonomy). Hand off a necessary step only
+if the applicable rules permit the handoff and the owner can perform
+it. Otherwise, report the blocker. Report a denied optional step as a
+remaining item (below).
 
 Before you run or hand off a step, make sure that it is still necessary.
 For a delete, confirm that the target exists (for example, use
