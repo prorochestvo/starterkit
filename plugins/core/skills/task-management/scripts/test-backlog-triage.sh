@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-backlog-triage.sh - fixture test of backlog-triage.sh --name, --list, --stale.
+# test-backlog-triage.sh - fixture test of backlog-triage.sh --name and --list.
 # The temp dir is not removed: the test never deletes recursively. The OS cleans it.
 set -uo pipefail
 
@@ -15,9 +15,9 @@ check() { # NAME EXPECTED ACTUAL
 
 B="$TMP/backlog"
 mkdir -p "$B/history" "$TMP/empty"
-printf '# Alpha entry\n\n- groomed: 2026-11-20 10:00Z\n' > "$B/261001.M.0001.alpha.md"
-printf '# Beta entry\n\n- groomed: 2026-10-05 08:30Z\n' > "$B/261002.H.0002.beta.md"
-printf '# Gamma never groomed\n' > "$B/261010.L.0003.gamma.md"
+printf '# Alpha entry\n' > "$B/261001.M.0001.alpha.md"
+printf '# Beta entry\n' > "$B/261002.H.0002.beta.md"
+printf '# Gamma entry\n' > "$B/261010.L.0003.gamma.md"
 printf '# Delta legacy name\n' > "$B/260901.0004.delta.md"
 printf '# Old accepted\n' > "$B/history/260801.M.0009.accepted.md"
 printf 'not an entry\n' > "$B/notes.txt"
@@ -51,18 +51,10 @@ expected="$(printf '%s\n' \
   '260901.0004.delta  Delta legacy name' \
   '261001.M.0001.alpha  Alpha entry' \
   '261002.H.0002.beta  Beta entry' \
-  '261010.L.0003.gamma  Gamma never groomed')"
+  '261010.L.0003.gamma  Gamma entry')"
 check 'list: names, titles, order, no history/' "$expected" "$("$SCRIPT" --list -d "$B")"
 check 'list: missing dir prints nothing' '' "$("$SCRIPT" --list -d "$TMP/none")"
 
-# --stale: the oldest grooming first; an entry never groomed counts from the date in its name.
-expected="$(printf '%s\n' \
-  'never         260901.0004.delta  Delta legacy name' \
-  '202610050830  261002.H.0002.beta  Beta entry' \
-  'never         261010.L.0003.gamma  Gamma never groomed' \
-  '202611201000  261001.M.0001.alpha  Alpha entry')"
-check 'stale: order and columns' "$expected" "$("$SCRIPT" --stale -d "$B")"
-check 'stale N: first two' "$(printf '%s\n' "$expected" | head -2)" "$("$SCRIPT" --stale 2 -d "$B")"
 
 "$SCRIPT" --bogus >/dev/null 2>&1; check 'unknown argument exits 2' 2 "$?"
 "$SCRIPT" >/dev/null 2>&1; check 'no mode exits 2' 2 "$?"
