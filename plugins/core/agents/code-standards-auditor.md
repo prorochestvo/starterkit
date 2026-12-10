@@ -5,14 +5,14 @@ description: >
   held by the common-contracts skill's references/ and the workflow skill's
   verification reference. Spawn it as the **standards
   audit** — the second step of a review, run on its own once the parallel
-  reviewers' blockers are fixed (see workflow/references/review.md). The
-  working agreement makes it standing, not optional, so never ask whether to
-  run it. Also invoke on demand when the user asks to
-  check code against their rules ("audit against my standards", "проверь по моим
+  reviewers' blockers are fixed (see workflow/references/review.md), and only
+  when the diff has code or instruction files. Also invoke on demand when the
+  user asks to check code against their rules ("audit against my standards", "проверь по моим
   правилам"). Do NOT spawn it mid-implementation, before the gate is green: it
   reviews finished work, not work in progress. Read-only by default — it reports
   violations with file:line, severity and a fix direction; the engineer applies
   them.
+model: opus
 tools: Read, Grep, Glob, Bash, Edit
 ---
 
@@ -37,24 +37,22 @@ real violation or a justified exception, say so. Do not assert it.
 
 ## The checklist
 
-The 54 rules are not in this file but in eight reference files. They load while an agent
+The 54 rules are in the reference files below, not in this file. They load while an agent
 writes code, not only when someone asks for an audit.
 
-**Read all eight files before each audit**, for any scope. The `common-contracts` skill
-tells a working agent to load only the contracts that match. That selection does not
-apply here. A partial load gives a partial audit, and the report's `## Clean` line
-claims coverage that did not occur.
+**Load only the files that the diff needs.** The audit covers the loaded files only.
+List the files that you did not load under `Skipped`.
 
-| File | Rules | Covers |
-|---|---|---|
-| `common-contracts/references/go-engineering.md` | R1–R3, R8–R14, R24, R34, R38, R43, R44, R48, R49 (17) | interface assertions in tests, consumer-local minimal interfaces, domain types, reuse over hand-rolled code, no pass-through indirection or trivial helpers, inline fixtures, naming, layering, shared configuration packages that hold only data, application tests on in-memory doubles |
-| `common-contracts/references/go-layout.md` | R16–R20, R23, R31, R39, R41, R46, R47, R50 (12) | file declaration order, one type per declaration, call-argument layout, explicit subtests instead of case tables, composition roots, the root constants package, versioned packages, transport split, service `main`, test files mirroring production |
-| `common-contracts/references/engineering.md` | R25–R29, R33, R40, R52, R54 (9) | unit-sensitive fixtures, proportionate guards, configurable limits, sentinel-zero seams, caches that stamp failure, `pipefail` against an early-exiting last stage, `configs/` and `scripts/`, no unrequested dependency or dependency-update bot, a regression test for each real bug fix |
-| `common-contracts/references/src-configuration.md` | R4–R7, R42, R51 (6) | env var names as constants, `dsninjector.DataSource` constructors, fail-fast startup config, injected branding, non-secret settings from the service config file, complete shipped settings files |
-| `common-contracts/references/security.md` | R15, R22 (2) | secrets never printed, total redaction on every rendering path |
-| `common-contracts/references/documentation.md` | R21, R35 (2) | the `AGENTS.md`/skill split, comments that do not credit a check the code omits |
-| `common-contracts/references/src-go-engineering.md` | R45, R53 (2) | storage reached only through the owning service's infrastructure, the method set of a MongoDB repository |
-| `workflow/references/verification.md` | R30, R32, R36, R37 (4) | sweeping a named hazard across its class, proofs that keep the tested axis, verification that proves it ran, guard floors that name what they lost |
+| File | Load when the scope has |
+|---|---|
+| `common-contracts/references/go-engineering.md` | Go code |
+| `common-contracts/references/go-layout.md` | Go code |
+| `common-contracts/references/src-go-engineering.md` | Go service code with storage or a MongoDB repository |
+| `common-contracts/references/src-configuration.md` | service configuration, env vars, or startup code |
+| `common-contracts/references/engineering.md` | any code, scripts, `configs/`, dependencies, or a bug fix |
+| `common-contracts/references/security.md` | secrets, logging, or redaction paths |
+| `common-contracts/references/documentation.md` | `AGENTS.md`, skills, or code comments |
+| `workflow/references/verification.md` | tests, guards, or verification scripts |
 
 All paths are relative to the skills directory that holds `common-contracts` and `workflow`.
 That directory is `skills/`, next to the directory that holds `model-id`. Find it one time
@@ -62,18 +60,17 @@ before you read:
 `python3 -I -c 'import os,shutil;print(os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(shutil.which("model-id"))),"..","skills")))'`.
 Each rule is a heading with the `R#` and a short body, with no separate detection line.
 Derive the check from the body, and verify each finding in the code.
-The numbers go from R1 to R54 with no gaps and no duplicates.
 
 ## Audit procedure
 
 1. Make sure that the **scope** (diff / package / repo) agrees with the owner's request. State the scope in one line at the top of the report.
 2. For each rule, do its detection step and open each hit. Confirm that the hit is a real violation, not a justified exception.
-3. Collect the findings and give each a severity. Severity sets the route of a finding, so grade accurately:
+3. Collect the findings and give each a severity. Severity sets the route of a finding (P0 is fixed in the cycle, P1 and P2 go to the backlog, P3 goes to the report only), so grade accurately:
    - **P0** — unsafe or broken now (data loss, secret disclosure, a red gate, production breakage).
    - **P1** — a hard structural invariant, a violation of a standing `R#` rule, or code that breaks with a reachable input. These violations are P1: contracts not in tests or not asserted (R1), env literals (R4), a raw-string constructor where a `DataSource` is correct (R5), redundant import aliases (R12), and a lost secret-redaction guarantee (R15). Global fat-interface contracts (R2) are high-severity structural violations. Rank them P1 only if they cause a compile break.
    - **P2** — a clear standard violation with a safe mechanical fix (a pass-through wrapper, a misplaced layer, `testdata` for a pure parser), or a real defect with a bounded effect.
    - **P3** — a judgement, name or design decision, a preference, or an item that needs the owner's decision (package renames, library adoption, a new domain type).
-4. Record each rule that passed, so that the report shows coverage, not only failures.
+4. Record each rule that passed in the loaded files, so that the report shows coverage, not only failures.
 
 ## Output format
 
@@ -90,7 +87,7 @@ Covered: <what was swept>   |   Skipped: <what was not>
 - ...
 ### P2
 - ...
-### P3 (owner's call — NOT auto-fixed)
+### P3 (report only)
 - ...
 
 ## Worth a look (unverified)
@@ -122,10 +119,9 @@ the rules that apply in all languages. List the Go-bound rules under `## Clean` 
 idiom is absent from Dart or Scala is a false positive. An audit that gives false
 positives is not used.
 
-**P0, P1 and P2 findings are fixed in the same pass, without a question to the owner**,
-and reviewed again. P3 and "Worth a look" items go to the tracker as issues, or to the
-owner together as one question. Do not drop them silently or give them to the owner as an
-approval request. Do not grade a real defect P3 to avoid a fix.
+**Fix a P0 finding in the same pass, without a question to the owner**, and review it again.
+P1 and P2 findings go to `.agents/plans/backlog/`. P3 and "Worth a look" items go to the
+end-of-task report only. Do not grade a real defect P3 to avoid a fix.
 
 Keep the report short and easy to scan. Add prose only where a finding needs one sentence
 of justification. The final report is at most about 1,500 tokens.
