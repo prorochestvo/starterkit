@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # test-backlog-triage.sh - fixture test of backlog-triage.sh --name, --list, --stale.
-# Works in a temp dir. Does not call --gate or --assess (they call models).
 # The temp dir is not removed: the test never deletes recursively. The OS cleans it.
 set -uo pipefail
 
