@@ -1,12 +1,9 @@
-"""Tests for the scripts that get their models from starterkit-role: codex-limits.py. Run: python3 -B role_scripts_test.py
+"""Tests for codex-limits.py. Run: python3 -B role_scripts_test.py
 
-Each test runs in a temporary HOME and CLAUDE_CONFIG_DIR. The model CLIs (claude, codex,
-openrouter-cli) are stubs that record their arguments and print a fixed answer. No test
-uses the network.
+Each test runs in a temporary HOME and CLAUDE_CONFIG_DIR, with a PATH that has no codex CLI.
+No test uses the network.
 """
-import json
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -17,39 +14,18 @@ CODEX_LIMITS = HERE / "codex-limits.py"
 CLEARED = ("AI_OPENROUTER_KEY", "AI_OPENROUTER_KEY_COMMAND", "CODEX_API_KEY", "CODEX_HOME",
            "STARTERKIT_ANTHROPIC_KEY_COMMAND")
 
-# A stub records "NAME ARGS..." in $STUB_LOG. It prints $STUB_ANSWER or writes it to the -o file (codex).
-STUB = """#!/bin/sh
-# One write per call, so parallel stubs do not interleave their lines.
-line="$(basename "$0")"
-for a in "$@"; do line="$line $a"; done
-printf '%s\\n' "$line" >> "$STUB_LOG"
-cat > /dev/null
-out=""
-while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
-if [ -n "$out" ]; then printf '%s\\n' "$STUB_ANSWER" > "$out"; else printf '%s\\n' "$STUB_ANSWER"; fi
-"""
 
-
-def model_id(alias, openrouter=False):
-    args = [str(HERE / "model-id")] + (["--openrouter"] if openrouter else []) + [alias]
-    return subprocess.run(args, capture_output=True, text=True, check=True).stdout.strip()
-
-
-class RoleScriptsTest(unittest.TestCase):
+class CodexLimitsTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.home = self.tmp / "home"
         self.config = self.tmp / "config"
-        self.stubs = self.tmp / "stubs"
-        for path in (self.home, self.config, self.stubs):
+        for path in (self.home, self.config):
             path.mkdir()
-        self.log = self.tmp / "stub.log"
         self.env = {k: v for k, v in os.environ.items() if k not in CLEARED}
         self.env.update(HOME=str(self.home), CLAUDE_CONFIG_DIR=str(self.config),
-                        XDG_CONFIG_HOME=str(self.tmp / "xdg"), STUB_LOG=str(self.log), STUB_ANSWER="",
-                        PATH=os.pathsep.join([str(self.stubs), str(HERE), "/usr/bin", "/bin"]))
-        self.repo = self.tmp / "repo"
-        self.repo.mkdir()
+                        XDG_CONFIG_HOME=str(self.tmp / "xdg"),
+                        PATH=os.pathsep.join([str(HERE), "/usr/bin", "/bin"]))
 
     def tearDown(self):
         files = sorted(self.tmp.rglob("*"), key=lambda p: len(p.parts), reverse=True)
@@ -60,25 +36,9 @@ class RoleScriptsTest(unittest.TestCase):
                 path.rmdir()
         self.tmp.rmdir()
 
-    def stub(self, *names):
-        for name in names:
-            path = self.stubs / name
-            path.write_text(STUB)
-            path.chmod(0o755)
-        if "codex" in names:
-            (self.home / ".codex").mkdir(exist_ok=True)
-            (self.home / ".codex" / "auth.json").write_text("{}")
-        if "openrouter-cli" in names:
-            self.env["AI_OPENROUTER_KEY"] = "test-key"
-
-    def run_script(self, *args, cwd=None):
-        return subprocess.run([str(args[0])] + [str(a) for a in args[1:]], capture_output=True, text=True,
-                              env=self.env, cwd=str(cwd or self.repo))
-
-    # codex-limits.py --------------------------------------------------------------------
-
     def test_codex_limits_without_codex_exits_0_with_a_note(self):
-        out = self.run_script(CODEX_LIMITS)
+        out = subprocess.run([str(CODEX_LIMITS)], capture_output=True, text=True,
+                             env=self.env, cwd=str(self.tmp))
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("not installed", out.stdout)
         self.assertEqual(out.stderr, "")

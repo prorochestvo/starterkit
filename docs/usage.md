@@ -52,7 +52,7 @@ Helpers on the Bash `PATH` (from `core`):
 | `starterkit-role --list` | shows which model and lane each role uses |
 | `model-id ALIAS` | prints the exact model id of an alias |
 | `plan-name.sh` | gives the next plan file name |
-| `backlog-triage.sh` | lists, names and triages backlog entries |
+| `backlog-triage.sh` | names and lists backlog entries |
 | `codex-limits.py` | shows the remaining Codex allowance |
 | `claude-call` | one headless Claude call, for scripts and hooks |
 
