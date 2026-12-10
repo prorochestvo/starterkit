@@ -38,6 +38,6 @@ If the collection has automatic or encrypted fields, set automatic
 fields and encrypt encrypted fields in `Create` and `UpdateByID`.
 Decrypt encrypted fields in read methods.
 
-Get the owner's approval before you add any other write method. Examples
+Add any other write method only when an agreed plan names it. Examples
 include bulk delete, delete by a field other than ID, upsert, counter,
-and aggregate. List such methods as open questions in a plan.
+and aggregate.
