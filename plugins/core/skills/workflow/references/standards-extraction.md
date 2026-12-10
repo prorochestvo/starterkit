@@ -9,7 +9,7 @@ change that merges it into `common-contracts` or `verification.md` — the next 
 the highest in the `core:code-standards-auditor` agent's table, re-read at merge — and replace
 every `R?` in that change. When the owner
 corrects something, states a preference, or confirms an approach as standard, route it by
-scope: the owner's global `AGENTS.md` (draft only — the owner applies it), a
+scope: the owner's global `AGENTS.md` (`skill-tuner`, Authority, states who applies it), a
 `common-contracts` or `verification.md` rule, a public skill (a starterkit pull request,
 `skill-tuner` step 6), a private or project skill, the project's
 `AGENTS.md`, or agent memory for a machine-only fact. Never delete an existing rule

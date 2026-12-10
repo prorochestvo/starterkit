@@ -47,7 +47,8 @@ update), and removing or weakening any `R#` rule in `common-contracts`. Public s
 of the starterkit plugins (`core:*`, `pipeline:*` and the others), are edited only through a
 starterkit pull request (step 6); private skills stay in the owner's configuration
 repository.
-`AGENTS.md`/`CLAUDE.md`: draft only: propose the change; the owner applies it.
+`AGENTS.md`/`CLAUDE.md`: draft only: propose the change; the owner applies it. Exception:
+when the owner asks in this conversation for the agent to apply the change, the agent applies it.
 
 ## Explicit markers
 
@@ -95,7 +96,7 @@ task first, then tune, then log. Everything below happens in the same turn.
    looks like a secret.
 2. **Triage the target** — exactly one of:
    - `skill:<name>` — an existing skill gave or allowed the behaviour the owner corrected;
-   - `general` — agent behaviour not owned by any skill (candidate for `AGENTS.md`: draft only);
+   - `general` — agent behaviour not owned by any skill (candidate for `AGENTS.md`; see Authority);
    - `none` — a one-off correction of this task; no rule follows from it. **Most remarks are this.**
      A preference about one project's own output (its message format, naming, layout) is
      `none` here: it belongs in that project's `AGENTS.md`, never in a global skill.
