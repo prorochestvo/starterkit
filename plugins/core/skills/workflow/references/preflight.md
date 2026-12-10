@@ -20,5 +20,4 @@ What you find decides how you work, not whether you work:
 
 Remove each worktree you or your subagents created, with `git worktree add` or an Agent run
 with `isolation: "worktree"`, once its branch is merged, pushed, or abandoned and its tree
-is clean: `git worktree remove <path>`. Never use `--force` or recursive `rm`. A removal the
-harness denies is owner-only: follow `common-contracts/references/operator-actions.md`.
+is clean: `git worktree remove <path>`. Never use `--force` or recursive `rm`. If the harness denies a removal, report the worktree as a remaining item.
