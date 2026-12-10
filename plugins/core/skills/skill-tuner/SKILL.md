@@ -20,13 +20,12 @@ If the `skill-tuner-notify` skill is available, load it at the start of a run (p
 
 The permissions in the global `AGENTS.md` govern this skill:
 
-- Only this skill may change an existing skill's instructions (`SKILL.md`, reference
-  documents) without a separate approval, within existing permissions and the target
-  skill's own constraints.
-- Executable code, scripts, and other executable assets: draft only, apply after the
-  owner's explicit approval.
-- Never create, merge, promote, or remove a skill (route new procedures to
-  `skill-incubator`).
+- The agent edits facts in a skill directly and commits without this skill: hosts, paths,
+  names, table rows, dead references.
+- A behaviour change and every `~wtf`/`~ok` remark go through this skill.
+- A skill script changes when a task needs it, in a separate commit.
+- Never create, merge, promote, or remove a skill without the owner's approval (route new
+  procedures to `skill-incubator`).
 
 Models, by step (`starterkit-role ROLE` prints the model and lane of each seat):
 
