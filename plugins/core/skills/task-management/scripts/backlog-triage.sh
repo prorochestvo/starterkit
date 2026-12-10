@@ -61,6 +61,21 @@ for _, _, names in os.walk(dirpath):
         m = re.match(r"^(?:(?:\d{6}\.\d{4}|\d{3})-)?\d{6}\.(?:[HML]\.)?(\d{4})\.", n)
         if m:
             used.add(int(m.group(1)))
+# An accepted entry is deleted, and its plan records it in a 'backlog:' line. Those
+# lines in the plans next to the backlog (active, completed/, history/) count as used,
+# so the index of a deleted highest entry is not reused.
+plans = os.path.dirname(os.path.abspath(dirpath))
+for root, _, names in os.walk(plans):
+    if os.path.abspath(root) == os.path.abspath(dirpath) or os.path.abspath(root).startswith(os.path.abspath(dirpath) + os.sep):
+        continue
+    for n in names:
+        if not n.endswith(".md"):
+            continue
+        with open(os.path.join(root, n), errors="replace") as f:
+            for line in f:
+                m = re.match(r"^\W*backlog:\s*(?:(?:\d{6}\.\d{4}|\d{3})-)?\d{6}\.(?:[HML]\.)?(\d{4})\b", line)
+                if m:
+                    used.add(int(m.group(1)))
 idx = max(used, default=0) + 1
 print("%s%s.%s.%04d.%s.md" % (prefix, datetime.datetime.now(datetime.timezone.utc).strftime("%y%m%d"), priority, idx, slug))
 PY
