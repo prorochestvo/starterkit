@@ -87,8 +87,6 @@ DEFAULT_ROLES = {
     "drafting": seat("low", "implementer"),
     "drafting-review": [seat("medium", "advisor", "claude"), seat("high", "advisor", "claude"),
                         seat("medium", "advisor", EXTERNAL)],
-    "doc-review": [seat("medium", "advisor", "claude"), seat("high", "advisor", "claude"),
-                   seat("medium", "advisor", EXTERNAL)],
     "orchestrator": seat("medium", "advisor", "claude"),
     "utility": seat("medium", "advisor", "claude"),
 }
