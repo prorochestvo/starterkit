@@ -53,3 +53,5 @@ Do not create a per-task build or package cache (for example `GOCACHE`, `GOMODCA
 ## Reporting
 
 One report at the end of the sequence: what changed, the gate's result (or that no gate exists and what was run instead), the review outcome, the commits and the push, backlog entries filed, and any proposal (gate target, follow-ups). Steps only the owner can run are handed over as one runnable command (`common-contracts`, owner-only actions), never as a prose blocker list.
+
+Before you report completion or answer what is done or left, verify this session's results. Check that each decision from this session took effect. Where applicable, check the actual installed or deployed state. For repository checks, fetch first as directed by `references/preflight.md`. Verify the commits, pushes, and merges that the task requires under `cli-git`. Finish and verify this session's authorized, in-scope work in the same turn. Include other sessions in the report only if the owner asks. Follow the Autonomy section of the global `AGENTS.md` for questions, approvals, and handoffs.
