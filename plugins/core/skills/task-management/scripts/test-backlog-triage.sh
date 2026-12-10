@@ -46,6 +46,15 @@ check 'name: empty dir starts at 0001' "$today.M.0001.x.md" \
 "$SCRIPT" --name -p M -d "$B" >/dev/null 2>&1; check 'name: missing title exits 2' 2 "$?"
 "$SCRIPT" --name -t x -p Z -d "$B" >/dev/null 2>&1; check 'name: bad priority exits 2' 2 "$?"
 
+# --name: an accepted entry is deleted from the backlog; its plan's backlog: line keeps the index used.
+P="$TMP/plans"
+mkdir -p "$P/backlog" "$P/completed" "$P/history"
+printf '# Kept\n' > "$P/backlog/261001.M.0001.kept.md"
+printf '# Plan\n\n- backlog: 261010.L.0012.accepted-entry (raised 2026-10-10)\n' > "$P/completed/261011.0001.done-plan.md"
+printf '# Plan\n\nbacklog: 261012.H.0015 (raised 2026-10-12)\n' > "$P/261012.0002.active-plan.md"
+check 'name: backlog: lines of plans count' "$today.M.0016.x.md" \
+  "$("$SCRIPT" --name -t x -p M -d "$P/backlog")"
+
 # --list: top-level entries only, sorted by name, "name  title"; history/ is not read.
 expected="$(printf '%s\n' \
   '260901.0004.delta  Delta legacy name' \
