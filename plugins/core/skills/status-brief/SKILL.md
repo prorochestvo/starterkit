@@ -1,6 +1,6 @@
 ---
 name: status-brief
-description: Build an HTML status brief of a project - environments, InProgress, InBlock, TODO, Done, Backlog - from a brief.json with the bundled build_brief.py, open it in the browser and publish it as an artifact. Use when the operator asks for the brief ("бриф", "html бриф", "обнови бриф", "что у нас происходит", "план на неделю", "где я нужен", "status brief"), or after a state change worth showing.
+description: Build an HTML status brief of a project - environments, InProgress, InBlock, TODO, Done, Backlog - from a brief.json with the bundled build_brief.py, and open it in the browser. Use when the operator asks for the brief ("бриф", "html бриф", "обнови бриф", "что у нас происходит", "план на неделю", "где я нужен", "status brief"), or after a state change worth showing.
 ---
 
 # Status brief
@@ -17,8 +17,8 @@ list rules hold on every build.
 2. Update `brief.json` from the current state; facts only, no narration of who said what.
    Write all texts, the column titles included, in the reader's language.
 3. `python3 scripts/build_brief.py <data dir> <out.html>` (on Windows: `py -3`).
-4. `python3 -m webbrowser file://<out.html>`. If the session has the Artifact tool, publish
-   the same file to the project's brief artifact (same URL every time).
+4. `python3 -m webbrowser file://<out.html>`. Publish the file as an artifact only when the operator asks;
+   then publish it to the project's brief artifact (same URL every time).
 
 ## Layout (fixed order, no captions under section titles)
 
