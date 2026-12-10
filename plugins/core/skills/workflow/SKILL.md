@@ -35,6 +35,8 @@ Commit before every reviewer, never after: reviewers hold write tools and may ch
 
 Solve problems that have happened, not ones that might. Do not propose, build, or keep a fallback, contingency path, or safeguard for a failure that has not occurred (for example, a standby CI path on hosted runners in case the self-hosted runners fail), unless the user asks for it, an agreed plan includes it, or a loaded skill or contract requires it; handle the failure when it happens.
 
+Start independent tasks at once as parallel background agents, each writer in its own worktree (`references/preflight.md`). Do not ask first. Run them in sequence only when the owner says so. Set the model to `sonnet` when you start a subagent, unless a role or the owner sets another model (`pipeline:working-agreement`, Models and effort).
+
 ## The gate
 
 The gate is `make verify` (linters, static analysis, tests). A repository without that target does not stop the work:
