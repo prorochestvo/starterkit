@@ -16,8 +16,15 @@ list rules hold on every build.
    `assets/style.html` of this skill.
 2. Update `brief.json` from the current state; facts only, no narration of who said what.
    Write all texts, the column titles included, in the reader's language.
-3. `python3 scripts/build_brief.py <data dir> <out.html>` (on Windows: `py -3`).
-4. `python3 -m webbrowser file://<out.html>`. Publish the file as an artifact only when the operator asks;
+3. Before the build, check every InProgress, InBlock and TODO row against live state.
+   Hand-written rows can go stale after context compaction.
+   Use `gh` to verify each related PR’s state and checks.
+   Read the plan file for its recorded status.
+   Verify plan completion against the code as specified in `task-management/references/plans.md`.
+   Verify the relevant tags and environments.
+   Fix or drop each stale row in `brief.json`.
+4. `python3 scripts/build_brief.py <data dir> <out.html>` (on Windows: `py -3`).
+5. `python3 -m webbrowser file://<out.html>`. Publish the file as an artifact only when the operator asks;
    then publish it to the project's brief artifact (same URL every time).
 
 ## Layout (fixed order, no captions under section titles)
