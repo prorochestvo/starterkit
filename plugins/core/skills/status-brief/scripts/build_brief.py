@@ -43,6 +43,7 @@ table.std td.desc .t{display:block}
 table.std td.desc .d{display:block;margin-top:3px}
 table.std td.desc .br{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
 table.std td.n{white-space:nowrap}
+table.std td.id{white-space:normal;overflow-wrap:anywhere}
 .who{font-family:var(--f-mono);font-size:.68rem;padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
 @media (max-width:640px){table.std col.c-id{width:5.2rem} table.std col.c-days{width:3.4rem}}
 </style>"""
@@ -79,7 +80,7 @@ def row(item):
         branch = f'<span class="br-name">{html.escape(item["branch"])}</span>' if item.get("branch") else ""
         desc += f'<span class="br">{meta}{branch}</span>'
     prio = f'<span class="tag {item["prio"]}">{item["prio"]}</span>' if item.get("prio") in PRIO else ""
-    return (f'<tr><td class="n">{item["date"]}</td><td class="n">{html.escape(item["id"])}</td><td>{prio}</td>'
+    return (f'<tr><td class="n">{item["date"]}</td><td class="id">{html.escape(item["id"])}</td><td>{prio}</td>'
             f'<td class="desc">{desc}</td><td class="n">{html.escape(item.get("days") or "—")}</td></tr>')
 
 
