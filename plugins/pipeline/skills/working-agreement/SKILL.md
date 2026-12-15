@@ -117,10 +117,19 @@ active tasks are done, never mid-stage. Background subagents keep their own cont
 | reviewer | medium | `code-review-external` + high |
 | testdoctor | medium | — |
 
-The Claude model of each agent is the `model:` in its frontmatter: `opus` for the
-architect and the reviewers, `sonnet` for the engineer and the testdoctor. Medium is
+The default Claude model of each agent is the `model:` in its frontmatter: `opus` for
+the architect and the reviewers, `sonnet` for the engineer and the testdoctor. Medium is
 the default effort. Raise one role in its agent frontmatter when a project needs it.
 The `implementer-fallback` writes only when the `implementer` cannot run.
+Each `reviewer` agent, in plan review and in code review, has the `code-review` role.
+Before you start the reviewers, run `starterkit-role code-review` once. If its first
+output line is a seat on the `claude` lane, give the first field of that line to the
+`model` parameter of the Agent tool for each reviewer. In all other cases (the command
+is absent, exits with status 2, or the line is `none` or another lane), set `model` to
+the frontmatter model of the reviewer. If a reviewer fails with the role model (the
+tool rejects the value, or the account cannot use the model), start it again with the
+frontmatter model. To select the reviewer model, set `roles.code-review` in your
+`starterkit.json` to a seat that matches a `claude` entry of `tiers`.
 
 Roles on the `codex` lane (external roles and the `implementer`) use one weekly Codex
 allowance. When no allowance remains, the `implementer-fallback`
