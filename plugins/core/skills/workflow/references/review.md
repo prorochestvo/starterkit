@@ -2,7 +2,7 @@
 
 A `review` is the three steps below, in this order:
 
-1. **Parallel reviewers**: start three `pipeline:reviewer` agents in one message: one for correctness and tests, one for security and operations, and one for architecture and performance.
+1. **Parallel reviewers**: start three `pipeline:reviewer` agents in one message: one for correctness and tests, one for security and operations, and one for architecture and performance. Set the model of each reviewer as `pipeline:working-agreement` says (the `code-review` role). A `none` for that role does not skip this step.
 2. **Standards audit**: the `core:code-standards-auditor` agent checks the change against the `R#` rules. Run it only when the diff has code or instruction files.
 3. **External reviewers**: the `code-review-external` role (through `ai-codex` when its lane is `codex`), only when the conditions at the end of this file hold.
 
