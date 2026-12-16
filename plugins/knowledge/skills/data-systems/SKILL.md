@@ -1,6 +1,7 @@
 ---
 name: data-systems
 description: Data systems fundamentals - transactions and isolation levels, replication and replication lag, exactly-once myths and idempotent consumers, outbox pattern, event logs vs queues, partitioning, and storage engine trade-offs. Load when choosing storage/messaging, designing cross-service data flows, or debugging consistency issues.
+disable-model-invocation: true
 ---
 
 # Data systems fundamentals

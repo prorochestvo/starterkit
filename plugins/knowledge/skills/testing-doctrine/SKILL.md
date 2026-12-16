@@ -1,6 +1,7 @@
 ---
 name: testing-doctrine
 description: Testing doctrine - what makes a good test (the four pillars), observable behavior vs implementation details, mock discipline (managed vs unmanaged dependencies), test pyramid shape, and test smells. Load when designing test suites, deciding what and how to mock, or reviewing test quality.
+disable-model-invocation: true
 ---
 
 # Testing doctrine

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backlog-triage.sh - runs the task-management skill's scripts/backlog-triage.sh,
+# backlog-triage.sh - runs the dev-flow skill's scripts/backlog-triage.sh,
 # so callers can use the command name on PATH.
 # The target is relative to the real path of this file (bin/ next to skills/). This holds
 # in the plugin and in any checkout of the repository. Not every system has realpath.
@@ -11,4 +11,4 @@ while [ -L "$src" ]; do
   case "$src" in /*) ;; *) src="$dir/$src" ;; esac
 done
 here="$(cd -P "$(dirname "$src")" && pwd)"
-exec "$here/../skills/task-management/scripts/backlog-triage.sh" "$@"
+exec "$here/../skills/dev-flow/scripts/backlog-triage.sh" "$@"

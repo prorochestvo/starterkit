@@ -1,6 +1,7 @@
 ---
 name: software-design
 description: Software design doctrine - complexity as the enemy, deep vs shallow modules, information hiding, when to duplicate vs abstract, define-errors-out-of-existence, strategic vs tactical programming, and comment discipline. Load when designing module boundaries, APIs, abstractions, or judging whether an abstraction pays its rent.
+disable-model-invocation: true
 ---
 
 # Software design

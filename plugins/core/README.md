@@ -14,12 +14,12 @@ Shared agent tools that the other starterkit plugins use:
 
 | Kind | Items |
 |------|-------|
-| Skills | `task-management`, `workflow`, `writing-instructions`, `cli-git`, `cli-github`, `common-contracts`, `skill-tuner`, `skill-incubator`, `ai-claude`, `ai-codex`, `ai-gemini`, `cli-openrouter`, `cli-cloudflare`, `status-brief` |
+| Skills | `dev-flow`, `engineering`, `agents` (groups: a `SKILL.md` router and leaves under `references/`), `cli-cloudflare` (called by name). The old skill names are stubs that point to their leaves for one release. |
 | Helpers (`bin/`, on the Bash tool's `PATH` while the plugin is enabled) | `starterkit-role`, `model-id`, `claude-call`, `codex-limits.py`, `plan-name.sh`, `backlog-triage.sh`, `openrouter-cli`, `incubator` (the skill-incubator CLI wrapper) |
 | Agents | `code-standards-auditor` |
 
 Skills are listed as `core:<name>`. Instructions in the starterkit plugins use the bare
-name (`task-management`). It resolves to `core:<name>` if no skill with that name is
+name (`dev-flow`). It resolves to `core:<name>` if no skill with that name is
 installed outside the plugin.
 
 This directory is the only copy of these files. Make changes through a pull request against
@@ -85,12 +85,12 @@ Exit status:
 
 ## Data sent to external services
 
-- The `cli-openrouter` skill and its `openrouter-cli` helper send their prompts to
+- The `agents` leaf `openrouter.md` and its `openrouter-cli` helper send their prompts to
   OpenRouter.
-- The `ai-claude` and `ai-codex` skills call the `claude` and `codex` CLIs, which send
+- The `agents` leaves `claude.md` and `codex.md` call the `claude` and `codex` CLIs, which send
   their prompts to Anthropic and OpenAI. `claude-call` sends its prompt to the Anthropic
   Messages API when `STARTERKIT_ANTHROPIC_KEY_COMMAND` is set, and otherwise to `claude -p`.
-- The `ai-gemini` skill sends its prompts to Google Gemini models through `openrouter-cli`
+- Gemini requests (the Gemini section of `openrouter.md`) go through `openrouter-cli`
   (OpenRouter).
 - Each of these runs only when a skill or a command calls it. The installation sends no
   data.

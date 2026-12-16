@@ -83,7 +83,7 @@ If the project runs scalafmt, scalafmt controls the layout. If config-style argu
 - Write two methods, not one method with a `Boolean` flag parameter (`enable` / `disable`, not `setStatus(enabled: Boolean)`).
 - Pass the full config or model object, not a selected subset of its fields. If parameters are always passed together, group them into one case class.
 - Keep the private helpers of an `Impl` class in that class, not in its companion object.
-- For the names of values, read and apply R13 in `common-contracts` (`references/go-engineering.md`). R13 applies to Scala also, although the scope of the contract is Go.
+- For the names of values, read and apply R13 in `core:engineering` (leaf `contract-go-engineering.md`). R13 applies to Scala also, although the scope of the contract is Go.
 
 ## Duplication and hygiene
 

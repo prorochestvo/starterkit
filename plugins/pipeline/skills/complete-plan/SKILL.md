@@ -1,30 +1,7 @@
 ---
 name: complete-plan
-description: Move a finished plan from .agents/plans/ to .agents/plans/completed/ under its unchanged YYMMDD.NNNN.slug.md name (git mv, no rename), after verifying the project's test and lint gates pass and the plan matches what was built. Use when all acceptance criteria of an active plan are met.
+description: Move a finished plan from .agents/plans/ to .agents/plans/completed/ under its unchanged name, after the gates pass and the plan matches what was built.
 argument-hint: <YYMMDD.NNNN | NNNN | slug | filename>
+disable-model-invocation: true
 ---
-
-Move the active plan that `$ARGUMENTS` identifies from `.agents/plans/` to
-`.agents/plans/completed/`.
-
-Follow the `task-management` skill, reference `plans.md`, section "Completing a plan":
-cleanup, gates, the unchanged plan id, legacy shapes. If you cannot load it, stop and
-report: install core@starterkit.
-
-Steps:
-
-0. If a root `plans/` directory exists, stop and run `pipeline:onboard` first.
-1. Resolve `$ARGUMENTS` (plan id, number, slug, or filename) to exactly one file in
-   `.agents/plans/`. If no file or more than one file matches, ask the owner to choose.
-2. Do the cleanup and the gates of "Completing a plan". If a gate fails, stop and report;
-   do not move the file.
-3. Verify that the plan is true, as `plans.md` says.
-4. Show the plan's `## Decision log` to the owner. Move the file only after the owner
-   has seen it.
-5. `git mv .agents/plans/<file> .agents/plans/completed/<file>` unchanged. If the
-   destination exists, stop and ask.
-6. Update each link with the old directory path to `completed/`.
-7. Report as in `plans.md`.
-
-Write what the plan leaves open (deferred work, refuted findings, decisions for the
-owner) into the plan **before** you run this skill. Do not change the plan during the move.
+Complete the plan that `$ARGUMENTS` names. Load skill `core:dev-flow`, then read the `Complete plan` section of its `references/plan-commands.md` and `references/plans.md`, section "Completing a plan". If `core:dev-flow` is missing, stop and report: install core@starterkit.

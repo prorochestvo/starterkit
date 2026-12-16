@@ -124,7 +124,7 @@ class StarterkitRoleTest(unittest.TestCase):
         self.assertEqual(self.fields("second-opinion")[0], 0)
 
     def test_missing_openrouter_key_and_no_key_command_run(self):
-        if (HERE.parent / "skills" / "cli-openrouter" / ".env").exists():
+        if (HERE.parent / "skills" / "agents" / "scripts" / ".env").exists():
             self.skipTest("a skill-directory .env exists in this checkout")
         self.stub("openrouter-cli")
         self.write_config({"tiers": {"medium": [{"model": "sol", "lane": "openrouter", "kinds": ["advisor"]}]}})
