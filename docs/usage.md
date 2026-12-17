@@ -33,6 +33,7 @@ Say the task in plain words. The skill loads when the task matches its descripti
 | Review a change | "review" | three `reviewer` agents in parallel, then the `code-standards-auditor` agent |
 | Get an independent opinion | "ask codex", "second opinion" | `core:agents` leaf `codex.md` (needs the `codex` CLI) |
 | Finish a plan | "complete the plan" | `pipeline:complete-plan` checks the gates and moves the plan to `plans/completed/` |
+| Prepare a handoff | `/pipeline:handshake [topic]` | `pipeline:handshake` writes a self-contained handoff file to `logs/` |
 | Keep a side question for later | "put it in the backlog" | `core:dev-flow` leaf `backlog.md` writes `.agents/plans/backlog/` |
 | See the backlog | "what is in the backlog" | `core:dev-flow` with `backlog-triage.sh --list` |
 | Commit, branch, push | "commit", "push" | `core:dev-flow` leaves `git-*.md`; leaf `workflow.md` gives the sequence |
