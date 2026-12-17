@@ -22,7 +22,10 @@ state="/tmp/claude-usage-$(id -u)"
 # own cache, lock and snapshot. The default path stays the same for readers of
 # the snapshot.
 if [ -n "$CLAUDE_CONFIG_DIR" ]; then
-    state="$state-$(printf '%s' "$CLAUDE_CONFIG_DIR" | cksum | cut -d' ' -f1)"
+    # Hash the resolved path: a relative value or a trailing slash must not
+    # merge or split the caches of different directories.
+    d=$(cd "$CLAUDE_CONFIG_DIR" 2>/dev/null && pwd -P) || d=$CLAUDE_CONFIG_DIR
+    state="$state-$(printf '%s' "$d" | cksum | cut -d' ' -f1)"
 fi
 mkdir -p "$state" 2>/dev/null
 # /tmp is shared: another user can create this path first. Use the directory
