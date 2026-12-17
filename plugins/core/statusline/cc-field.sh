@@ -17,7 +17,7 @@ R=$'\033[0m'
 
 # green(low) -> red(high) ramp for a 0-100 fullness percent
 fill_color() {
-    local p=$1
+    local p=${1%.*}
     if   [ "$p" -ge 90 ]; then printf '\033[38;5;196m'   # red
     elif [ "$p" -ge 80 ]; then printf '\033[38;5;208m'   # orange
     elif [ "$p" -ge 70 ]; then printf '\033[38;5;214m'   # amber
