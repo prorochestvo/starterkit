@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "lines": [
+    [
+      {
+        "id": "1",
+        "type": "model",
+        "color": "brightBlue",
+        "rawValue": true
+      },
+      {
+        "id": "2",
+        "type": "custom-text",
+        "color": "brightBlue",
+        "customText": " "
+      },
+      {
+        "id": "3",
+        "type": "custom-command",
+        "color": "brightBlue",
+        "commandPath": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cc-field.sh\" effort",
+        "timeout": 500
+      },
+      {
+        "id": "4",
+        "type": "custom-text",
+        "color": "hex:8e8e8e",
+        "customText": ": "
+      },
+      {
+        "id": "5",
+        "type": "custom-command",
+        "preserveColors": true,
+        "commandPath": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cc-field.sh\" ctx",
+        "timeout": 500
+      },
+      {
+        "id": "6",
+        "type": "custom-text",
+        "color": "hex:8e8e8e",
+        "customText": " | "
+      },
+      {
+        "id": "7",
+        "type": "custom-command",
+        "preserveColors": true,
+        "commandPath": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cc-usage.sh\" d",
+        "timeout": 800
+      },
+      {
+        "id": "8",
+        "type": "custom-text",
+        "color": "hex:8e8e8e",
+        "customText": " | "
+      },
+      {
+        "id": "9",
+        "type": "custom-command",
+        "preserveColors": true,
+        "commandPath": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cc-usage.sh\" w",
+        "timeout": 800
+      }
+    ],
+    [
+      {
+        "id": "11",
+        "type": "custom-command",
+        "preserveColors": true,
+        "commandPath": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cc-field.sh\" git",
+        "timeout": 500
+      },
+      {
+        "id": "12",
+        "type": "custom-text",
+        "color": "hex:8e8e8e",
+        "customText": " | "
+      },
+      {
+        "id": "13",
+        "type": "custom-command",
+        "color": "hex:8e8e8e",
+        "commandPath": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/cc-field.sh\" cwd",
+        "timeout": 500
+      }
+    ],
+    []
+  ],
+  "flexMode": "full",
+  "compactThreshold": 60,
+  "colorLevel": 3,
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "gitCacheTtlSeconds": 5,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  }
+}
