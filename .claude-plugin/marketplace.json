@@ -12,13 +12,13 @@
     {
       "name": "core",
       "source": "./plugins/core",
-      "description": "Shared agent tooling: plan and backlog lifecycle, development workflow, git and GitHub rules, engineering contracts, instruction writing, skill maintenance, external-model clients, and the code-standards-auditor agent. Required by pipeline and core-hooks.",
+      "description": "Shared agent tooling in three skill groups: dev-flow (plans, backlog, workflow, git and GitHub rules), engineering (contracts, Go rules, production stability, MongoDB modeling), agents (external-model clients, instruction writing, skill maintenance), and the code-standards-auditor agent. Required by pipeline and core-hooks.",
       "category": "workflow"
     },
     {
       "name": "core-hooks",
       "source": "./plugins/core-hooks",
-      "description": "Opt-in hooks that need core: commit-message review on integration branches and an advisory quorum for multiple-choice questions (both send data to OpenAI, Anthropic and OpenRouter), plus the skill-tuner remark marker.",
+      "description": "Opt-in hooks that need core: commit-message review on integration branches and an advisory quorum for multiple-choice questions (both send data to OpenAI, Anthropic and OpenRouter), plus the remark marker for the `core:agents` skill-tuner leaf.",
       "category": "workflow"
     },
     {
@@ -30,7 +30,7 @@
     {
       "name": "stack-go",
       "source": "./plugins/stack-go",
-      "description": "Go conventions (style, declaration order, test structure, error contract, code organization) and Go engineering knowledge (common mistakes, concurrency, performance).",
+      "description": "Go performance doctrine. Go conventions, mistakes, concurrency and lint rules moved to core:engineering; the old skill names are stubs for one release.",
       "category": "stack"
     },
     {
@@ -48,7 +48,7 @@
     {
       "name": "knowledge",
       "source": "./plugins/knowledge",
-      "description": "Distilled engineering doctrine from foundational books: DDD, SQL antipatterns, PostgreSQL performance, MongoDB modeling, testing, production stability, data systems, software design.",
+      "description": "Distilled engineering doctrine from foundational books: DDD, SQL antipatterns, PostgreSQL performance, testing, data systems, software design, forecasting. MongoDB modeling and production stability moved to core:engineering.",
       "category": "knowledge"
     }
   ]

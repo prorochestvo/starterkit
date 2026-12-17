@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the skill-incubator CLI from the core plugin.
+# Runs the skill-incubator CLI (core:agents) from the core plugin.
 set -euo pipefail
 src="${BASH_SOURCE[0]}"
 while [ -L "$src" ]; do
@@ -8,4 +8,4 @@ while [ -L "$src" ]; do
   case "$src" in /*) ;; *) src="$dir/$src" ;; esac
 done
 here="$(cd -P "$(dirname "$src")" && pwd)"
-exec "$here/../skills/skill-incubator/scripts/incubator" "$@"
+exec "$here/../skills/agents/scripts/incubator" "$@"

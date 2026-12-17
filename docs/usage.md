@@ -31,18 +31,19 @@ Say the task in plain words. The skill loads when the task matches its descripti
 | Do the plan | "implement the plan" | `pipeline:working-agreement`: the `engineer` agent implements, the gate runs (`make verify`), then the review |
 | Fix failing tests | paste the failure | the `testdoctor` agent finds the cause and fixes it |
 | Review a change | "review" | three `reviewer` agents in parallel, then the `code-standards-auditor` agent |
-| Get an independent opinion | "ask codex", "second opinion" | `ai-codex` (needs the `codex` CLI) |
+| Get an independent opinion | "ask codex", "second opinion" | `core:agents` leaf `codex.md` (needs the `codex` CLI) |
 | Finish a plan | "complete the plan" | `pipeline:complete-plan` checks the gates and moves the plan to `plans/completed/` |
-| Keep a side question for later | "put it in the backlog" | `task-management` writes `.agents/plans/backlog/` |
-| See the backlog | "what is in the backlog" | `task-management` with `backlog-triage.sh --list` |
-| Commit, branch, push | "commit", "push" | `cli-git` rules; `workflow` gives the sequence |
-| Pull requests, issues | "open a PR" | `cli-github` |
-| Correct how a skill works | start the message with `~wtf` (wrong) or `~ok` (right) | `skill-tuner` changes the skill |
-| Make a repeated procedure a skill | "this repeats" | `skill-incubator` records it and proposes a skill |
-| Write agent instructions | "edit AGENTS.md", "write a skill" | `writing-instructions` |
-| Engineering rules (config, health checks, releases, docs) | applies by itself | `common-contracts` |
+| Keep a side question for later | "put it in the backlog" | `core:dev-flow` leaf `backlog.md` writes `.agents/plans/backlog/` |
+| See the backlog | "what is in the backlog" | `core:dev-flow` with `backlog-triage.sh --list` |
+| Commit, branch, push | "commit", "push" | `core:dev-flow` leaves `git-*.md`; leaf `workflow.md` gives the sequence |
+| Pull requests, issues | "open a PR" | `core:dev-flow` leaves `github-*.md` |
+| Correct how a skill works | start the message with `~wtf` (wrong) or `~ok` (right) | `core:agents` leaf `skill-tuner.md` changes the skill |
+| Make a repeated procedure a skill | "this repeats" | `core:agents` leaf `skill-incubator.md` records it and proposes a skill |
+| Write agent instructions | "edit AGENTS.md", "write a skill" | `core:agents` leaf `writing-instructions.md` |
+| Engineering rules (config, health checks, releases, docs) | applies by itself | `core:engineering` contract leaves |
 | Update permissions after a kit update | `/pipeline:sync-permissions` | merges the kit allow and deny lists into `.claude/settings.json` |
-| Domain knowledge (SQL, PostgreSQL, MongoDB, DDD, testing, stability) | applies by itself | the `knowledge` plugin skills |
+| Domain knowledge (SQL, PostgreSQL, DDD, testing, software design, data systems, forecasting) | name the skill, for example "use `knowledge:ddd-tactical`", or type `/knowledge:ddd-tactical` (these skills do not load by themselves) | the `knowledge` plugin skills |
+| MongoDB modeling, production stability (timeouts, retries, shutdown) | applies by itself | `core:engineering` leaves `mongodb-modeling.md`, `production-stability.md` |
 | Language rules (Go, Flutter, Scala) | applies by itself | the `stack-*` plugin skills |
 
 Helpers on the Bash `PATH` (from `core`):

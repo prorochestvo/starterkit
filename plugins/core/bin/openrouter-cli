@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# openrouter-cli - runs the cli-openrouter skill's openrouter-cli,
+# openrouter-cli - runs the openrouter-cli script of the core:agents skill,
 # so callers can use the command name on PATH.
 # The target is relative to the real path of this file (bin/ next to skills/). This holds
 # in the plugin and in any checkout of the repository. Not every system has realpath.
@@ -11,4 +11,4 @@ while [ -L "$src" ]; do
   case "$src" in /*) ;; *) src="$dir/$src" ;; esac
 done
 here="$(cd -P "$(dirname "$src")" && pwd)"
-exec "$here/../skills/cli-openrouter/openrouter-cli" "$@"
+exec "$here/../skills/agents/scripts/openrouter-cli" "$@"

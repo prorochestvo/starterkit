@@ -204,7 +204,7 @@ def load_config():
 def openrouter_env_files():
     """The .env files that openrouter-cli reads, in its order."""
     xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return [Path(xdg) / "cli-openrouter" / ".env", BIN.parent / "skills" / "cli-openrouter" / ".env"]
+    return [Path(xdg) / "cli-openrouter" / ".env", BIN.parent / "skills" / "agents" / "scripts" / ".env"]
 
 
 def env_file_names(path):

@@ -1,6 +1,7 @@
 ---
 name: data-systems
 description: Data systems fundamentals - transactions and isolation levels, replication and replication lag, exactly-once myths and idempotent consumers, outbox pattern, event logs vs queues, partitioning, and storage engine trade-offs. Load when choosing storage/messaging, designing cross-service data flows, or debugging consistency issues.
+disable-model-invocation: true
 ---
 
 # Data systems fundamentals
@@ -34,7 +35,7 @@ Summary of *Designing Data-Intensive Applications* (Martin Kleppmann). Main them
 
 - **B-tree** (Postgres/MySQL): read-optimized, in-place updates. **LSM** (RocksDB/Cassandra/ClickHouse-ish): write-optimized, compaction cost later. B-trees are a bad fit for high-ingest workloads, and LSMs for read-heavy point lookups.
 - **OLTP vs OLAP**: use row stores for transactional point access, column stores to scan aggregates over millions of rows. Reporting queries on the OLTP primary cause database failure: replicate/ETL to a replica or warehouse.
-- **Derived data is rebuildable**: caches, search indexes, materialized views and read models are projections of a source of truth. For each, answer: how is it invalidated/updated, how stale may it be, how do we rebuild it from zero? A cache without an invalidation plan causes an incident later (see the dogpile note in `knowledge:production-stability`).
+- **Derived data is rebuildable**: caches, search indexes, materialized views and read models are projections of a source of truth. For each, answer: how is it invalidated/updated, how stale may it be, how do we rebuild it from zero? A cache without an invalidation plan causes an incident later (see the dogpile note in `core:engineering` leaf `production-stability.md`).
 - Schema evolution: producers and consumers deploy independently, so formats must be backward/forward compatible (additive fields, no repurposed tags/names). This applies to APIs, events and stored blobs.
 
 ## Partitioning (sharding)

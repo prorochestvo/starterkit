@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""UserPromptSubmit: if a prompt starts with ~wtf or ~ok, tell the agent to load skill-tuner.
+"""UserPromptSubmit: if a prompt starts with ~wtf or ~ok, tell the agent to run skill-tuner.
 
-Without this hook, skill-tuner loads only if the agent matches the prompt to the skill.
+Without this hook, skill-tuner (leaf of core:agents) loads only if the agent matches the prompt to it.
 On any error the hook prints nothing and exits 0, so it does not block a prompt.
 """
 import json
@@ -22,9 +22,10 @@ def main() -> None:
     kind = "~ok" if m.group(1).lower() == "ok" else "~WTF"
     context = (
         f"This prompt carries the owner's {kind} remark marker. After handling the request "
-        "itself, invoke the `skill-tuner` skill with the Skill tool and run its full "
+        "itself, invoke the `core:agents` skill with the Skill tool, read its leaf "
+        "`references/skill-tuner.md`, and run its full "
         "procedure: triage, edit, commit, log, chat report. Do not edit any skill without "
-        "loading skill-tuner first."
+        "reading skill-tuner first."
     )
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit", "additionalContext": context}}))
