@@ -15,7 +15,7 @@ Shared agent tools that the other starterkit plugins use:
 
 | Kind | Items |
 |------|-------|
-| Skills | `dev-flow`, `engineering`, `agents` (groups: a `SKILL.md` router and leaves under `references/`), `cli-cloudflare` (called by name). The old skill names are stubs that point to their leaves for one release. |
+| Skills | `dev-flow`, `engineering`, `agents` (groups: a `SKILL.md` router and leaves under `references/`), `cli-cloudflare` (called by name). |
 | Helpers (`bin/`, on the Bash tool's `PATH` while the plugin is enabled) | `starterkit-role`, `model-id`, `claude-call`, `codex-limits.py`, `plan-name.sh`, `backlog-triage.sh`, `openrouter-cli`, `incubator` (the skill-incubator CLI wrapper) |
 | Agents | `code-standards-auditor` |
 
