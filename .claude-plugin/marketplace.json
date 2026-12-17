@@ -24,7 +24,7 @@
     {
       "name": "pipeline",
       "source": "./plugins/pipeline",
-      "description": "Stack-agnostic engineering pipeline: architect, engineer, reviewer (three parallel reviewers), testdoctor agents plus the plan lifecycle skills.",
+      "description": "Stack-agnostic engineering pipeline: architect, engineer, reviewer (three parallel reviewers), testdoctor agents plus plan lifecycle, handoff, permission sync, and onboarding skills.",
       "category": "workflow"
     },
     {
