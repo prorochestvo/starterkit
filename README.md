@@ -14,13 +14,13 @@ starterkit` instead of re-copying files.
 
 | Plugin | Contents |
 |--------|----------|
-| `core` | Shared agent tooling the other plugins build on: plan and backlog lifecycle (`task-management`), development workflow, git and GitHub rules, engineering contracts, instruction writing, skill maintenance, external-model clients, and the `code-standards-auditor` agent. `openrouter-cli` sends prompts to external models through OpenRouter; see [its README](./plugins/core/README.md) for what is sent where and where keys are looked up |
+| `core` | Shared agent tooling the other plugins build on, in three skill groups: `core:dev-flow` (plans, backlog, workflow, git and GitHub rules), `core:engineering` (contracts, Go rules, production stability, MongoDB modeling), and `core:agents` (external-model clients, instruction writing, skill maintenance), and the `code-standards-auditor` agent. `openrouter-cli` sends prompts to external models through OpenRouter; see [its README](./plugins/core/README.md) for what is sent where and where keys are looked up |
 | `core-hooks` | **Opt-in**, never enabled by `install.sh` or the templates. A commit-message review on integration branches and an advisory quorum that answers multiple-choice questions before they reach you, both sending that text to OpenAI, Anthropic and OpenRouter; answers the quorum agrees on are applied without asking. See [its README](./plugins/core-hooks/README.md), including how to disable it |
 | `pipeline` | Four stack-agnostic agents — `architect` (planning), `engineer` (implementation), `reviewer` (three parallel reviewers, one focus each), `testdoctor` (red-test triage) — plus the plan-lifecycle, permission-sync, and onboarding skills |
-| `stack-go` | Go conventions (style, declaration order, code organization, error contract, test structure) and Go knowledge distilled from *100 Go Mistakes*, *Effective Concurrency in Go*, and *Efficient Go* |
+| `stack-go` | Go performance doctrine from *Efficient Go*. The Go conventions, mistakes, concurrency and lint rules moved to `core:engineering` (`go-*.md` leaves); the old skill names are stubs for one release |
 | `stack-flutter` | Flutter/Dart conventions: forbidden constructs, state-management discipline, test structure, error contract |
 | `stack-scala` | Scala/ZIO conventions: expression style, call and constructor form, declarations, duplication and hygiene |
-| `knowledge` | Cross-stack doctrine: DDD (strategic/tactical), SQL antipatterns, PostgreSQL performance, MongoDB modeling, testing, production stability, data systems, software design, and forecasting |
+| `knowledge` | Cross-stack doctrine: DDD (strategic/tactical), SQL antipatterns, PostgreSQL performance, testing, data systems, software design, and forecasting. MongoDB modeling and production stability moved to `core:engineering`. |
 
 `pipeline` and `core-hooks` declare `core` as a dependency, so installing either installs `core` too.
 
@@ -158,8 +158,8 @@ The `core-hooks` hooks. To turn one off, put its name in `hooks.disabled`:
 |---|---|
 | `review-commit-msg` | Before `git commit` or `gh pr merge` on a protected or integration branch, a model reviews the message. A bad message stops the command |
 | `question-quorum` | Before a multiple-choice question reaches you, advisor models answer it. An agreed answer is applied without asking |
-| `userprompt-remark-marker` | Marks a prompt that starts with `~wtf` or `~ok` for the `skill-tuner` skill |
-| `sessionstart-incubator-triggers` | At session start, lists the trial procedures of the `skill-incubator` skill |
+| `userprompt-remark-marker` | Marks a prompt that starts with `~wtf` or `~ok` for `core:agents` leaf `skill-tuner.md` |
+| `sessionstart-incubator-triggers` | At session start, lists the trial procedures of `core:agents` leaf `skill-incubator.md` |
 
 ### 7. Check the setup
 

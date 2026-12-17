@@ -1,6 +1,6 @@
 ---
 name: scala-conventions
-description: Scala 2.13 / ZIO 2 code style conventions - expression-oriented bodies, match over if chains, Option pipelines, lambda and for-comprehension form, named and one-per-line arguments for constructors and for calls with 3 or more arguments, no logic inside argument lists, no default field values, no Boolean flag parameters, reuse of project combinators, dead-code hygiene. Load before writing or reviewing any Scala code. Not for logic or language-agnostic rules; those live in common-contracts.
+description: Scala 2.13 / ZIO 2 code style conventions - expression-oriented bodies, match over if chains, Option pipelines, lambda and for-comprehension form, named and one-per-line arguments for constructors and for calls with 3 or more arguments, no logic inside argument lists, no default field values, no Boolean flag parameters, reuse of project combinators, dead-code hygiene. Load before writing or reviewing any Scala code. Not for logic or language-agnostic rules; those live in `core:engineering`.
 paths:
   - "**/*.scala"
   - "**/build.sbt"
@@ -87,7 +87,7 @@ If the project runs scalafmt, scalafmt controls the layout. If config-style argu
 
 ## Duplication and hygiene
 
-- If the same lookup fails with the same domain error in several places, extract one helper. Call the helper in each of those places. This helper holds one decision that occurs in several places. Thus it is not the trivial helper that R9 in `common-contracts` prohibits (`references/go-engineering.md`; R9 applies to all languages).
+- If the same lookup fails with the same domain error in several places, extract one helper. Call the helper in each of those places. This helper holds one decision that occurs in several places. Thus it is not the trivial helper that R9 in `core:engineering` prohibits (leaf `references/contract-go-engineering.md`; R9 applies to all languages).
 - For other duplication, obey `knowledge:software-design` (Duplication vs abstraction).
 - Remove the imports, methods and commented-out code that a change makes unused.
 - End each `.scala` file with a newline.

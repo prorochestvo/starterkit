@@ -1,4 +1,4 @@
-Leaf of `core:agents` (was skill `ai-claude`). Covers: Invoke a fresh headless Claude (`claude-call`, or `claude -p` when the call needs tools) for utility LLM calls and fresh-context checks - distill a transcript or log, review a text against rules, look at a question without this session's assumptions. Use when the user says "спроси свежего клода", "прогони через haiku", or when a script/hook needs an embedded Claude call. Not a second opinion - same model family; Codex and Gemini run only where `ai-codex` and `ai-gemini` say.
+Leaf of `core:agents` (was skill `ai-claude`). Covers: Invoke a fresh headless Claude (`claude-call`, or `claude -p` when the call needs tools) for utility LLM calls and fresh-context checks - distill a transcript or log, review a text against rules, look at a question without this session's assumptions. Use when the user says "спроси свежего клода", "прогони через haiku", or when a script/hook needs an embedded Claude call. Not a second opinion - same model family; Codex and Gemini run only where `core:agents` leaves `codex.md` and `openrouter.md` say.
 
 # Headless Claude calls
 

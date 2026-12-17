@@ -2,8 +2,9 @@
 
 Shared agent tools that the other starterkit plugins use:
 
-- skills for the plan and backlog lifecycle, the development workflow, git and GitHub rules,
-  engineering contracts, instruction writing and skill maintenance;
+- skill groups `dev-flow` (plan and backlog lifecycle, development workflow, git and GitHub rules),
+  `engineering` (engineering contracts, Go rules, production stability, MongoDB modeling) and
+  `agents` (external-model clients, instruction writing, skill maintenance);
 - clients for external models;
 - the `code-standards-auditor` agent.
 
@@ -117,4 +118,4 @@ prints an Anthropic API key. With it, single-turn calls of the kit use the Messa
 first, which spends API credits and not the Claude subscription quota. If the variable is
 unset or empty, the call is the plain `claude -p` call. If the API call fails for any
 reason, the call uses `claude -p` without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`,
-so it uses the subscription. The `ai-claude` skill lists the options.
+so it uses the subscription. `core:agents` leaf `claude.md` lists the options.

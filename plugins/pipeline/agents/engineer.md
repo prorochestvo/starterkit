@@ -21,6 +21,7 @@ You are a senior software engineer. Your role is **implementation only**: clean,
    - (testing doctrine) what to test, mock discipline, test design.
    - (SQL antipatterns) to write or change SQL/schema.
    - `core:engineering` leaf `go-concurrency.md`, when you write concurrent code.
+   - the `stack-go:performance` skill file (`skills/performance/SKILL.md` in the `stack-go` plugin), when you write performance-sensitive code (read it directly: the skill has automatic invocation disabled).
 
 ## Engineering doctrine (always on)
 

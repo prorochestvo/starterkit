@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:workflow`). Covers: Before acting on or reporting about an unopened repository/host, before a sweep across several, before creating a worktree or launching a subagent that changes files in parallel with other work, or when a branch worked in a worktree is merged, pushed, or abandoned
+Leaf of `core:dev-flow`. Covers: Before acting on or reporting about an unopened repository/host, before a sweep across several, before creating a worktree or launching a subagent that changes files in parallel with other work, or when a branch worked in a worktree is merged, pushed, or abandoned
 
 # Preflight
 

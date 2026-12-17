@@ -17,3 +17,5 @@ Leaf of `core:dev-flow` (was skill `core:cli-github`). Covers: Connecting, check
 - In the GitHub issue delivery workflow, never self-merge a pull request whose base is not an unprotected integration branch.
 - Do not treat GitHub API capabilities or token scopes as permission to delete repositories, alter access, or perform destructive actions.
 - Confirm the target repository, issue/PR, and intended base before outward-facing changes.
+
+If the `github-account` skill is available, use it for the issue delivery workflow (`references/github-delivery.md`) and before any `gh` write to a repository it gates.

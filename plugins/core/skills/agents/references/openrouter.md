@@ -131,7 +131,7 @@ openrouter-cli models SUBSTRING
 
 `models.toml` holds the curated list of models, grouped by developer country and vendor. Each entry has destination tags and an approximate cost tier. Look there first when you must select an OpenRouter model and the request does not name one. Examples: a review, a comparison, a fallback, or a task that the `free` tier cannot do. The file is **not** the live provider catalog or a verified benchmark. A Claude model in the list does not change the routing: Claude models run through Claude Code.
 
-`models.json` holds only the aliases that other skills resolve with `model-id --openrouter` (`muse`). It is not a full OpenRouter catalog. Do not copy quality rankings or fixed prices into this skill: quality depends on the evaluation task, and cost depends on tokens and prices. The curated estimates are only in `models.toml`.
+`${CLAUDE_SKILL_DIR}/models/openrouter.json` holds only the aliases that other skills resolve with `model-id --openrouter` (`muse`). It is not a full OpenRouter catalog. Do not copy quality rankings or fixed prices into this skill: quality depends on the evaluation task, and cost depends on tokens and prices. The curated estimates are only in `models.toml`.
 
 Use `openrouter-cli -m ALIAS` (the table name of the entry, for example `muse`) for an entry with a verified ID. Use `-m provider/model` for any valid live OpenRouter ID. An entry with an empty `id` is documentation only until the ID is verified and filled. Do not guess IDs. Catalog aliases need Python 3.11+ (`tomllib`); on an older `python3` only the `model-id` aliases resolve.
 
@@ -202,5 +202,14 @@ Gemini on OpenRouter requires reasoning: without `--think` the call answers 400.
 timeout of 310000 ms or more. The aliases are in `${CLAUDE_SKILL_DIR}/models/gemini.json`:
 `g-pro` (default, `--think high`), `g-flash` (quick checks, `--think low`).
 
+`<scratch>` is the literal path of your scratch subdirectory (`core:dev-flow` leaf `references/workflow.md`, Scratch files).
+
+Writing the prompt:
+
+- Gemini sees only the prompt. Put the question, the decision and the applicable code, diff or plan in it. Remove the parts that are not necessary.
+- Ask for a specific verdict or a ranked recommendation, not an essay.
+- For an independent check, do not give your own conclusion first.
+
 Quote the position of Gemini or summarize it accurately, and label it as the position of
-Gemini. State your own position. Never show the output of Gemini as your own analysis.
+Gemini. State your own position. If you disagree, say why and give a recommendation. Never
+show the output of Gemini as your own analysis.

@@ -1,4 +1,4 @@
-Leaf of `core:engineering` (was `common-contracts` `references/security.md`). Covers: Handling secrets, credentials, redaction, or sensitive output.
+Leaf of `core:engineering`. Covers: Handling secrets, credentials, redaction, or sensitive output.
 
 # Security
 

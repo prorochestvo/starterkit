@@ -1,7 +1,7 @@
 # cli-openrouter
 
 This skill is part of the `core` plugin. Catalog aliases from `models.toml` need Python
-3.11+ (`tomllib`). Explicit IDs and the `model-id` aliases in `models.json` work on older
+3.11+ (`tomllib`). Explicit IDs and the `model-id` aliases in `../models/openrouter.json` work on older
 Python.
 
 - `openrouter-cli -m muse "..."` resolves the curated alias.
