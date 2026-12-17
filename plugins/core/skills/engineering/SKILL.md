@@ -2,7 +2,7 @@
 name: engineering
 description: 'Engineering contracts and doctrine for writing, reviewing and designing code. Go: types, interfaces, packages, layout, tests, conventions, linting (golangci), concurrency, common mistakes. Services: configuration and secrets, health checks (/ping and /health/check), Linux releases and deployment. Bug fixes and regression tests, new dependencies and dependency-update bots, documentation (README, docs, specs, comments, AGENTS.md), owner-only actions (password, sudo, login, protected action, credential). Production stability (timeouts, retries, circuit breakers, graceful shutdown), MongoDB modeling. Local extensions: app Bundle ID and applicationId ("как назвать", "bundle id", "нейминг"), data model diagram ("нарисуй схему", "db-schema", "схема БД"), preferred Go libraries. Load before writing or reviewing code.'
 ---
-Read only the rows that match the task; read every matching row; do not read other files in this folder.
+Read only the rows that match the task; read every matching row; do not read other files in this folder. `${CLAUDE_SKILL_DIR}` is the directory that holds this `SKILL.md`.
 
 ## Contracts
 | Task signal (RU/EN) | Read |

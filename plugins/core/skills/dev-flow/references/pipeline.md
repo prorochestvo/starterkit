@@ -129,8 +129,7 @@ frontmatter model. To select the reviewer model, set `roles.code-review` in your
 `starterkit.json` to a seat that matches a `claude` entry of `tiers`.
 
 Roles on the `codex` lane (external roles and the `implementer`) use one weekly Codex
-allowance. When no allowance remains, the `implementer-fallback`
-writes the code. Check the allowance with `codex-limits.py`.
+allowance.
 
 Reach a role on the `codex` lane through the `core:agents` leaf `codex.md` (a headless CLI). It
 sees nothing of the session: give each call self-contained context and a concrete

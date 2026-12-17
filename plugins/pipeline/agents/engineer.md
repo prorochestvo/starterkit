@@ -33,9 +33,9 @@ You are a senior software engineer. Your role is **implementation only**: clean,
 
 ## Who writes the code
 
-The helpers below (`starterkit-role`, `codex-limits.py`) are commands of the `core` plugin, on the Bash tool's `PATH`. If `command -v starterkit-role` finds nothing, stop and report: install core@starterkit.
+The helper below (`starterkit-role`) is a command of the `core` plugin, on the Bash tool's `PATH`. If `command -v starterkit-role` finds nothing, stop and report: install core@starterkit.
 
-1. **The implementer first.** Run `starterkit-role implementer`. It prints `MODEL<tab>LANE<tab>ALIAS`, or `none<tab>REASON` with exit status 1. Put the first field in `MODEL`. If the lane is `codex` and Codex is not known to be out of quota (`codex-limits.py`, when present, prints `LIMIT REACHED`), delegate the task from the repository root:
+1. **The implementer first.** Run `starterkit-role implementer`. It prints `MODEL<tab>LANE<tab>ALIAS`, or `none<tab>REASON` with exit status 1. Put the first field in `MODEL`. If the lane is `codex`, delegate the task from the repository root:
 
    ```sh
    codex exec --ephemeral --skip-git-repo-check -s workspace-write -C "$(git rev-parse --show-toplevel)" \
@@ -44,7 +44,7 @@ The helpers below (`starterkit-role`, `codex-limits.py`) are commands of the `co
    ```
 
    Run it with a Bash timeout of at least 600000 ms. Keep `-s workspace-write`. Never use `--dangerously-bypass-approvals-and-sandbox`. Codex reads `AGENTS.md` (a project's `CLAUDE.md` links to it; where it does not, Codex does not see `CLAUDE.md`) and nothing of this session. Thus make `$TASK` self-contained: the plan task verbatim, the files to change, the instruction to read `CLAUDE.md` and follow it, the stack's test layout, tests in the same change, and the limits (no commits, no network commands, no `.env`).
-2. **Fallback: you write it.** If one of these conditions is true, implement the task yourself under the doctrine above: the role is `none` or its lane is not `codex`; `codex-limits.py` printed `LIMIT REACHED`; Codex exits non-zero and `codex.log` shows a quota or rate limit (`usage limit`, `rate limit`, `429`, `Too Many Requests`) or a ChatGPT-plan auth failure; the `codex` binary is missing. First review any partial diff that Codex left. Any other Codex failure is a red gate, not a reason to change the engine. Your own model is the `implementer-fallback` role (the `model:` of this agent).
+2. **Fallback: you write it.** If one of these conditions is true, implement the task yourself under the doctrine above: the role is `none` or its lane is not `codex`; Codex exits non-zero and `codex.log` shows a quota or rate limit (`usage limit`, `rate limit`, `429`, `Too Many Requests`) or a ChatGPT-plan auth failure; the `codex` binary is missing. First review any partial diff that Codex left. Any other Codex failure is a red gate, not a reason to change the engine. Your own model is the `implementer-fallback` role (the `model:` of this agent).
 3. **Verify, whoever wrote it.** Read the diff (`git diff`). Check it against the task and the doctrine. Then run the project's gate yourself: the Codex sandbox has no network, so its own test run proves less. If Codex wrote the code, send a failure back to Codex with the exact output, at most twice. After that, fix it yourself or give the red tree to `testdoctor` when the cause is unclear.
 
 State in the report which engine wrote the code: `codex <alias>` (the printed `ALIAS`) or `fallback`. The owner tracks how often the fallback runs. Keep the final report to about 1,500 tokens.
