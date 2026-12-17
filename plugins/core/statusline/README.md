@@ -21,10 +21,12 @@ directory and is executable, `cc-usage.sh` also runs it on the same refresh cade
 ## Limits
 
 - The usage numbers belong to the account, not to a session. All sessions of one Unix user
-  share one cache in `/tmp/claude-usage-<uid>`, refreshed every 30 minutes.
-- On macOS, only the default configuration directory is supported: the token comes from the
-  default Keychain entry. With `CLAUDE_CONFIG_DIR` and another account, the numbers can be
-  wrong.
+  and one configuration directory share one cache in `/tmp/claude-usage-<uid>`, refreshed
+  every 30 minutes. A session with `CLAUDE_CONFIG_DIR` set has its own cache,
+  `/tmp/claude-usage-<uid>-<cksum of the directory>`.
+- With `CLAUDE_CONFIG_DIR` set, the token comes only from `CLAUDE_CODE_OAUTH_TOKEN` or
+  `.credentials.json` in that directory, never from the default Keychain entry. On macOS
+  such a session usually shows `…` instead of numbers.
 
 ## Version
 

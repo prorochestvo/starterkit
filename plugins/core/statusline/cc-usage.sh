@@ -1,5 +1,5 @@
 #!/bin/bash
-# statusline-version: 1
+# statusline-version: 2
 # 5-hour or weekly usage segment for the ccstatusline custom-command widget
 # (preserveColors:true). $1 selects which window:
 #   d -> "5H: <5h>%  / <time to 5h reset>"
@@ -18,6 +18,12 @@
 # confident identity to another user's numbers.
 cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 state="/tmp/claude-usage-$(id -u)"
+# A custom configuration directory can sign in to another account: give it its
+# own cache, lock and snapshot. The default path stays the same for readers of
+# the snapshot.
+if [ -n "$CLAUDE_CONFIG_DIR" ]; then
+    state="$state-$(printf '%s' "$CLAUDE_CONFIG_DIR" | cksum | cut -d' ' -f1)"
+fi
 mkdir -p "$state" 2>/dev/null
 # /tmp is shared: another user can create this path first. Use the directory
 # only if it is ours and not a symlink.
@@ -34,7 +40,7 @@ ttl=${CC_USAGE_TTL:-1800}   # 30 min — usage moves slowly, don't hammer the AP
 # One-time migration: adopt the old shared cache only if it is ours. Another
 # user's file is ignored, never read.
 legacy=/tmp/claude-usage.json
-if [ ! -f "$cache" ] && [ -f "$legacy" ] && [ -O "$legacy" ]; then
+if [ -z "$CLAUDE_CONFIG_DIR" ] && [ ! -f "$cache" ] && [ -f "$legacy" ] && [ -O "$legacy" ]; then
     mv -f "$legacy" "$cache" 2>/dev/null
 fi
 GRAY=$'\033[38;2;142;142;142m'
@@ -111,7 +117,10 @@ if [ "$stale" = 1 ]; then
         : > "$lock"
         (
             token="$CLAUDE_CODE_OAUTH_TOKEN"
-            if [ -z "$token" ] && command -v security >/dev/null 2>&1; then
+            # The default Keychain entry belongs to the default configuration
+            # directory. A custom one uses only its own .credentials.json: no
+            # numbers are better than the numbers of another account.
+            if [ -z "$token" ] && [ -z "$CLAUDE_CONFIG_DIR" ] && command -v security >/dev/null 2>&1; then
                 token=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null \
                             | jq -r '.claudeAiOauth.accessToken // empty')
             fi
