@@ -4,7 +4,7 @@ description: >
   Auditor of the user's personal, cross-project code standards — the R# rule set
   held by the `core:engineering` contract leaves and the `core:dev-flow`
   verification reference. Spawn it as the **standards
-  audit** — the second step of a review, run on its own once the parallel
+  audit** — the second step of a review, run on its own once the code
   reviewers' blockers are fixed (see the `core:dev-flow` leaf review.md), and only
   when the diff has code or instruction files. Also invoke on demand when the
   user asks to check code against their rules ("audit against my standards", "проверь по моим
