@@ -1,4 +1,4 @@
-Leaf of `core:agents` (was skill `ai-codex`). Covers: Ask Codex (OpenAI's `codex` CLI, GPT models) a question or an alternative take on a plan, code fragment, or decision. Use only when the user asks for Codex by name ("спроси у codex", "уточни у codex", "что думает codex/gpt", "ask codex"), asks for a `review` or a `second-opinion`, a review blocker is contested, a `pipeline:working-agreement` stage names Codex (the external plan review, a blocking decision), or a skill's procedure names a Codex model for one of its steps. Never call Codex on your own initiative.
+Leaf of `core:agents` (was skill `ai-codex`). Covers: Ask Codex (OpenAI's `codex` CLI, GPT models) a question or an alternative take on a plan, code fragment, or decision. Use only when the user asks for Codex by name ("спроси у codex", "уточни у codex", "что думает codex/gpt", "ask codex"), asks for a `review` or a `second-opinion`, a review blocker is contested, a `pipeline:working-agreement` stage names Codex (the external plan review, the code review, a blocking decision), a work-type route that the Codex gate of the global AGENTS.md permits names Codex, or a skill's procedure names a Codex model for one of its steps. Never call Codex on your own initiative.
 
 # Ask Codex
 
@@ -12,9 +12,11 @@ Call Codex only in these cases:
 - the owner asks for Codex by name;
 - the owner asks for a `review` or a `second-opinion`;
 - a review blocker is contested;
-- a `pipeline:working-agreement` stage names Codex (the external plan review, a blocking
-  decision);
-- the procedure of a skill names a Codex model for one of its steps.
+- a `pipeline:working-agreement` stage names Codex (the external plan review, the code review, a
+  blocking decision);
+- the procedure of a skill names a Codex model for one of its steps;
+- a work-type route that the Codex gate of the global `AGENTS.md` permits names Codex for
+  the work.
 
 In all other cases, do not call Codex (AGENTS.md, external reviewers).
 
@@ -45,6 +47,11 @@ Set a Bash timeout of 300000 ms or more.
 - `-C /path/to/repo` lets Codex read a repository. The read-only sandbox runs read
   commands without approval. Keep `-s read-only`. Never use
   `--dangerously-bypass-approvals-and-sandbox`.
+- `codex exec` waits for standard input when stdin is open. If all input is in the arguments,
+  close standard input with `< /dev/null`. If you pipe context, use a command that finishes
+  and closes the pipe.
+- `-s workspace-write` cannot write under `.agents/`. For plan text, run `-s read-only`,
+  ask for the full text as the final message, and write the file from the calling session.
 - Never pipe the stdout of codex into `head` or another command that closes the pipe
   early. Codex stops on SIGPIPE and does not write the `-o` file.
 

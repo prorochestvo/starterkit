@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `pipeline:working-agreement`). Covers: The canonical plan-first pipeline - plan with its own review cycle (parallel reviewers, then codex), implement, gate, staged review (parallel reviewers, standards audit, external reviewers), one-commit completion with cleanup - plus per-role model/effort assignments, and the decision log. Load before planning, implementing, reviewing, or completing non-trivial work in a repo whose AGENTS.md carries a "Working agreement" block - writing or reading a .agents/plans/YYMMDD.NNNN.slug.md, recording or triaging a side-question in .agents/plans/backlog/ (the plan and backlog rules themselves live in `references/plans.md` and `references/backlog.md`), creating or completing a plan (`references/plan-commands.md`), launching architect / engineer / reviewer / testdoctor agents, running the project gate before review, or deciding how many parallel reviewers to run.
+Leaf of `core:dev-flow` (was skill `pipeline:working-agreement`). Covers: The canonical plan-first pipeline - plan with its own review cycle (parallel reviewers, then codex), implement, gate, staged review (code reviewers, standards audit), one-commit completion with cleanup - plus per-role model/effort assignments, and the decision log. Load before planning, implementing, reviewing, or completing non-trivial work in a repo whose AGENTS.md carries a "Working agreement" block - writing or reading a .agents/plans/YYMMDD.NNNN.slug.md, recording or triaging a side-question in .agents/plans/backlog/ (the plan and backlog rules themselves live in `references/plans.md` and `references/backlog.md`), creating or completing a plan (`references/plan-commands.md`), launching architect / engineer / reviewer / testdoctor agents, running the project gate before review, or deciding how many parallel reviewers to run.
 
 # Working agreement
 
@@ -38,19 +38,15 @@ on the `PATH`). If they are absent, install core@starterkit.
    to the `testdoctor` agent only when the cause is unclear. If the project has no gate,
    proceed and report it. Record a deviation from the plan in the plan. Chain gate and
    commit with `&&`, never `;`.
-3. **Review** — three phases, in this order. `references/review.md` holds the
+3. **Review** — two phases, in this order. `references/review.md` holds the
    review procedure:
-   - **Parallel reviewers** — start the `reviewer` agents in parallel in ONE
-     message. Each prompt names its focus and the changed files (standard: correctness
-     and tests, security and operations, architecture and performance). **Fix P0
-     findings immediately, without a question.** Then one reviewer alone checks the
-     changed lines again. A reviewer does not re-run the linter or the tests: the gate
-     did.
+   - **Code reviewers** — in one round, start one `reviewer` agent with no focus and one
+     `code-review-external` reviewer, with the same brief. **Fix P0 findings immediately,
+     without a question.** Then one reviewer alone checks the changed lines again. A
+     reviewer does not re-run the linter or the tests: the gate did.
    - **Standards audit** — the `core:code-standards-auditor` agent checks the
      change against the owner's R# rule set as a separate sequential pass. The start
      condition is in `references/review.md`. Do not ask whether to run it.
-   - **External review** — follow `references/review.md` for the
-     `code-review-external` role and escalation.
    At each phase, route a finding as `references/review.md` says. Do not stop the cycle for it.
 4. **Commit** — commit before each reviewer. At completion, squash the intermediate
    commits into one commit per plan, with a linear history. Use a different shape only
@@ -60,9 +56,9 @@ on the `PATH`). If they are absent, install core@starterkit.
 
 ## Background execution & context hygiene
 
-Pipeline work never uses the foreground. Start each stage (architect, engineer,
-parallel reviewers, standards audit, external reviewers) as a background subagent, so
-that the main thread stays free for the owner. Report each completion as it occurs.
+Pipeline work never uses the foreground. Start each stage (architect, engineer, code
+reviewers, standards audit) as a background subagent, so that the main thread stays
+free for the owner. Report each completion as it occurs.
 
 A stage waits in its turn only for local work that it started (a gate, a build,
 Codex). Wait for the process to exit, not for text in a log. Set one deadline for the
@@ -129,8 +125,7 @@ frontmatter model. To select the reviewer model, set `roles.code-review` in your
 `starterkit.json` to a seat that matches a `claude` entry of `tiers`.
 
 Roles on the `codex` lane (external roles and the `implementer`) use one weekly Codex
-allowance. When no allowance remains, the `implementer-fallback`
-writes the code. Check the allowance with `codex-limits.py`.
+allowance.
 
 Reach a role on the `codex` lane through the `core:agents` leaf `codex.md` (a headless CLI). It
 sees nothing of the session: give each call self-contained context and a concrete

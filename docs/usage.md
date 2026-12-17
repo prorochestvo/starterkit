@@ -75,8 +75,8 @@ Rules:
 - A role that needs a lane you do not have (`codex`, `openrouter`) resolves to `none`.
   The pipeline skips that step and records it. Nothing fails.
 - The `engineer` agent sends the code to the `implementer` role only when the role's
-  lane is `codex`. On any other lane, when the role is `none`, or when Codex has no
-  allowance left, the engineer writes the code itself (`implementer-fallback`).
+  lane is `codex`. On any other lane, when the role is `none`, or when a Codex run fails
+  (quota or rate limit, auth, no binary), the engineer writes the code itself (`implementer-fallback`).
 
 ## Model profiles
 
@@ -150,11 +150,12 @@ Keep the `env` block of Profile A for sonnet subagents.
 | Main session | your account default (set it with `/model`) |
 | All subagents | sonnet |
 | `implementer` role (writes the code) | luna (Codex) |
-| Code written when Codex has no allowance left | sonnet |
+| Code written when a Codex run fails (quota or rate limit, auth, no binary) | sonnet |
 | External code review, second opinion | sol (Codex) |
 
-Check the Codex allowance with `codex-limits.py`. When it is empty, the engineer writes
-the code with the `implementer-fallback` model.
+`codex-limits.py` shows the remaining Codex allowance; dispatch does not use it. When a
+Codex run fails with a quota, rate-limit or auth error, or the `codex` binary is missing,
+the engineer writes the code with the `implementer-fallback` model.
 
 ### Add-on: an Anthropic API key
 

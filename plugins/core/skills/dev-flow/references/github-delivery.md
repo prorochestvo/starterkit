@@ -2,7 +2,7 @@ Leaf of `core:dev-flow` (was skill `core:cli-github`). Covers: Delivering work t
 
 # GitHub issue delivery
 
-Use only when the work is tracked as GitHub issues under the configured delivery workflow. If the `github-account` skill is available, use it for this workflow and before any `gh` write to a repository it gates.
+Use only when the work is tracked as GitHub issues under the configured delivery workflow. If the Claude configuration directory has `skills-local/dev-flow/INDEX.md`, read it for this workflow and before any `gh` write to a repository it gates.
 
 - Repository: current project's `origin`.
 - Owner/assignee: the configured owner account.

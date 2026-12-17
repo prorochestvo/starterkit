@@ -118,7 +118,7 @@ the path exists. Never assume the full set or stop the run for one missing path.
   The bullets hold only the real delta: the gate command with its caveats, focus
   overrides, and the branching model with its consequences. When the delta is standard,
   keep the block: it shows that the repository uses the pipeline. For an older pipeline
-  (a different number of parallel reviewers, single-reviewer flows, Blocker/Major scales): ⚠️ recommend the standard block. Keep
+  (three focused parallel code reviewers, a code review without the `code-review-external` reviewer, Blocker/Major scales): ⚠️ recommend the standard block. Keep
   deliberate project overrides (for example a domain-specific reviewer focus) as named
   overrides.
 - The build, test and lint gates are documented and **pass**: run them. A failed gate
