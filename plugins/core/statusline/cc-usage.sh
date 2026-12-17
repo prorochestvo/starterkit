@@ -20,6 +20,12 @@ cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 state="/tmp/claude-usage-$(id -u)"
 mkdir -p "$state" 2>/dev/null
 chmod 700 "$state" 2>/dev/null    # mkdir alone is subject to umask
+# /tmp is shared: another user can create this path first. Use the directory
+# only if it is ours and not a symlink.
+if [ -L "$state" ] || [ ! -d "$state" ] || [ ! -O "$state" ]; then
+    printf '…'
+    exit 0
+fi
 cache="$state/cache.json"
 lock="$state/lock"
 snapshot="$state/snapshot.json"
@@ -126,8 +132,10 @@ if [ "$stale" = 1 ]; then
                     } end' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null || echo null
                 }
                 before=$(scope_of)
-                resp=$(curl -s --max-time 5 \
-                           -H "Authorization: Bearer $token" \
+                # The header goes through stdin: in the arguments, other users
+                # of the host can read the token in the process list.
+                resp=$(printf 'Authorization: Bearer %s\n' "$token" | curl -s --max-time 5 \
+                           -H @- \
                            -H "anthropic-beta: oauth-2025-04-20" \
                            -H "User-Agent: claude-code/2.1.34" \
                            "https://api.anthropic.com/api/oauth/usage")
