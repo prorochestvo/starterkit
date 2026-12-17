@@ -85,8 +85,9 @@ role.
 
 Before hand-writing settings parsing, logging plumbing, or a third-party
 API client, prefer the user's existing libraries and mainstream
-libraries. If the `go-libraries` skill is available, check its preferences
-before judging R8.
+libraries. If the Claude configuration directory has
+`skills-local/engineering/INDEX.md`, check the library preferences it
+lists before judging R8.
 
 Do not silently swap libraries when behavior or dependencies change;
 surface that as a design decision.

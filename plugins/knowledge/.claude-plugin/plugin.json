@@ -1,7 +1,7 @@
 {
   "name": "knowledge",
   "description": "Engineering doctrine from foundational books, as on-demand skills. Subjects: DDD (strategic, tactical), SQL antipatterns, PostgreSQL performance, testing doctrine, data systems, software design, forecasting. MongoDB modeling and production stability moved to core:engineering.",
-  "version": "2026.002",
+  "version": "2026.003",
   "author": {
     "name": "Seilbek"
   }
