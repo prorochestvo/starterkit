@@ -1,6 +1,6 @@
 ---
 name: agents
-description: "Route work on AI agents - calls to other models and writing or tuning agent instructions. Codex only on request, a named stage or a work-type route that AGENTS.md permits (\"спроси у codex\", \"уточни у codex\", \"что думает codex/gpt\", \"ask codex\", `review`, `second-opinion`). Fresh headless Claude, claude-call (\"спроси свежего клода\", \"прогони через haiku\"). OpenRouter models, model choice, quota fallback; Gemini only by name (\"спроси у gemini\", \"уточни у gemini\", \"что думает gemini\", \"ask gemini\"). TypeSafe System One decision-model probabilities. Remote task hand-off (\"запусти удалённо\", \"remote task\", \"continue <task-id>\"). Write or compress AGENTS.md, CLAUDE.md, SKILL.md, agent specs (\"пиши фактами\", \"это не инструкция, а теория\"). Skill remarks `~wtf`, `~wft`, `~ok` (\"поправь скил по этому замечанию\", \"учти это в скиле\"). Skill incubator: a workflow repeats, trial procedures, candidate reviews. Project onboarding and permission sync."
+description: "Route work on AI agents - calls to other models and writing or tuning agent instructions. Codex only on request, a named stage or a work-type route that AGENTS.md permits (\"спроси у codex\", \"уточни у codex\", \"что думает codex/gpt\", \"ask codex\", `review`, `second-opinion`). Fresh headless Claude, claude-call (\"спроси свежего клода\", \"прогони через haiku\"). OpenRouter models, model choice, quota fallback; Gemini only by name (\"спроси у gemini\", \"уточни у gemini\", \"что думает gemini\", \"ask gemini\"). TypeSafe System One decision-model probabilities. Remote task hand-off (\"запусти удалённо\", \"remote task\", \"continue <task-id>\"). Write or compress AGENTS.md, CLAUDE.md, SKILL.md, agent specs (\"пиши фактами\", \"это не инструкция, а теория\"). Skill remarks `~wtf`, `~wft`, `~ok` (\"поправь скил по этому замечанию\", \"учти это в скиле\"). Skill incubator: a workflow repeats, trial procedures, candidate reviews. Project onboarding and permission sync. Statusline install, version (\"проверь версию статусбара\")."
 ---
 Read only the rows that match the task; read every matching row; do not read other files in this folder. `${CLAUDE_SKILL_DIR}` is the directory that holds this `SKILL.md`.
 
@@ -23,6 +23,7 @@ Read only the rows that match the task; read every matching row; do not read oth
 |---|---|
 | wire a project into the starterkit, migrate a project, onboard | `plugins/marketplaces/starterkit/plugins/pipeline/skills/onboard/references/procedure.md` in the Claude configuration directory |
 | merge starterkit permissions into .claude/settings.json, permission drift | `plugins/marketplaces/starterkit/plugins/pipeline/skills/sync-permissions/references/procedure.md` in the Claude configuration directory |
+| statusline install or update, "проверь версию статусбара", statusline version | ${CLAUDE_SKILL_DIR}/../../statusline/README.md |
 
 ## Always
 - Codex, Gemini and OpenRouter run only on the triggers in AGENTS.md. Never on your own initiative.
