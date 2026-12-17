@@ -1,13 +1,13 @@
 ---
 name: agents
-description: "Route work on AI agents - calls to other models and writing or tuning agent instructions. Codex only on request or a named stage (\"спроси у codex\", \"уточни у codex\", \"что думает codex/gpt\", \"ask codex\", `review`, `second-opinion`). Fresh headless Claude, claude-call (\"спроси свежего клода\", \"прогони через haiku\"). OpenRouter models, model choice, quota fallback; Gemini only by name (\"спроси у gemini\", \"уточни у gemini\", \"что думает gemini\", \"ask gemini\"). TypeSafe System One decision-model probabilities. Remote task hand-off (\"запусти удалённо\", \"remote task\", \"continue <task-id>\"). Write or compress AGENTS.md, CLAUDE.md, SKILL.md, agent specs (\"пиши фактами\", \"это не инструкция, а теория\"). Skill remarks `~wtf`, `~wft`, `~ok` (\"поправь скил по этому замечанию\", \"учти это в скиле\"). Skill incubator: a workflow repeats, trial procedures, candidate reviews. Project onboarding and permission sync."
+description: "Route work on AI agents - calls to other models and writing or tuning agent instructions. Codex only on request, a named stage or a work-type route that AGENTS.md permits (\"спроси у codex\", \"уточни у codex\", \"что думает codex/gpt\", \"ask codex\", `review`, `second-opinion`). Fresh headless Claude, claude-call (\"спроси свежего клода\", \"прогони через haiku\"). OpenRouter models, model choice, quota fallback; Gemini only by name (\"спроси у gemini\", \"уточни у gemini\", \"что думает gemini\", \"ask gemini\"). TypeSafe System One decision-model probabilities. Remote task hand-off (\"запусти удалённо\", \"remote task\", \"continue <task-id>\"). Write or compress AGENTS.md, CLAUDE.md, SKILL.md, agent specs (\"пиши фактами\", \"это не инструкция, а теория\"). Skill remarks `~wtf`, `~wft`, `~ok` (\"поправь скил по этому замечанию\", \"учти это в скиле\"). Skill incubator: a workflow repeats, trial procedures, candidate reviews. Project onboarding and permission sync."
 ---
-Read only the rows that match the task; read every matching row; do not read other files in this folder.
+Read only the rows that match the task; read every matching row; do not read other files in this folder. `${CLAUDE_SKILL_DIR}` is the directory that holds this `SKILL.md`.
 
 ## Ask another model
 | Task signal | Leaf |
 |---|---|
-| Codex by name, `review`, `second-opinion`, contested blocker, "спроси у codex" | ${CLAUDE_SKILL_DIR}/references/codex.md |
+| Codex by name, `review`, `second-opinion`, contested blocker, work-type route to Codex, "спроси у codex" | ${CLAUDE_SKILL_DIR}/references/codex.md |
 | fresh headless Claude, claude-call, "спроси свежего клода", "прогони через haiku" | ${CLAUDE_SKILL_DIR}/references/claude.md |
 | OpenRouter, other-vendor model, model choice, quota fallback, Gemini by name | ${CLAUDE_SKILL_DIR}/references/openrouter.md |
 
