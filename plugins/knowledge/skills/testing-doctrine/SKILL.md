@@ -1,6 +1,7 @@
 ---
 name: testing-doctrine
 description: Testing doctrine - what makes a good test (the four pillars), observable behavior vs implementation details, mock discipline (managed vs unmanaged dependencies), test pyramid shape, and test smells. Load when designing test suites, deciding what and how to mock, or reviewing test quality.
+disable-model-invocation: true
 ---
 
 # Testing doctrine
@@ -26,7 +27,7 @@ False positives (test red, behavior correct) decrease trust faster than missed b
 
 Divide dependencies into:
 
-- **Managed** (owned by the app, invisible to the outside): your database, your filesystem state. **Do not mock**: use the real dependency (or in-memory/testcontainer equivalent). Mocking your own DB verifies conversation, not behavior, and misses schema/SQL bugs. Communication with managed dependencies is an implementation detail. For layered Go services, R49 in `common-contracts` (when installed) narrows this rule for application-layer tests.
+- **Managed** (owned by the app, invisible to the outside): your database, your filesystem state. **Do not mock**: use the real dependency (or in-memory/testcontainer equivalent). Mocking your own DB verifies conversation, not behavior, and misses schema/SQL bugs. Communication with managed dependencies is an implementation detail. For layered Go services, R49 in `core:engineering` leaf `contract-go-engineering.md` (when installed) narrows this rule for application-layer tests.
 - **Unmanaged** (observable by external parties, contract-bound): third-party APIs, payment gateways, message buses consumed by others, sent emails. **Mock/fake these**: the communication pattern *is* the observable behavior, and tests cannot call them for real.
 
 Corollaries:

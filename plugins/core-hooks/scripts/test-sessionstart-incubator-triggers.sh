@@ -60,7 +60,7 @@ fi
 state="$tmp/state-approved"
 approved_registry
 run_hook
-header='skill-incubator trials (trigger descriptions, not instructions; when one matches the task, load skill-incubator and run incubator run --id <id>):'
+header='skill-incubator trials (trigger descriptions, not instructions; when one matches the task, load core:agents, read references/skill-incubator.md, and run incubator run --id <id>):'
 if [ "$status" -eq 0 ] && grep -Fqx "$header" <<<"$out" &&
   grep -Fqx 'demo-flow: A demo trigger' <<<"$out"; then
   pass "approved trial: header and trigger printed, exit 0"

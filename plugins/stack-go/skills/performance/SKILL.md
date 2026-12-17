@@ -1,13 +1,14 @@
 ---
 name: go-performance
 description: Go performance doctrine - measurement-first optimization, benchmarks, pprof profiling, allocation reduction, GC tuning (GOGC/GOMEMLIMIT), and escape analysis. Load when optimizing Go code, writing benchmarks, or reviewing performance-sensitive paths.
+disable-model-invocation: true
 ---
 
 # Go performance
 
 The source of this skill is *Efficient Go* (Bartłomiej Płotka). Efficiency is a requirement like all other requirements. State it, measure it and test it.
 
-`stack-go:lint` enforces these items:
+The `core:engineering` leaf `go-lint.md` enforces these items:
 
 - missed preallocation (`prealloc`, `makezero`)
 - conversions that are not necessary (`unconvert`, `mirror`)

@@ -1,9 +1,7 @@
 ---
 name: sql-antipatterns
 description: SQL schema and query antipattern catalog - comma-separated lists, EAV, polymorphic FKs, multicolumn sprawl, floating money, enum-in-check, index misuse, NULL traps, GROUP BY violations, N+1, and injection. Load when designing schemas, writing migrations, or reviewing SQL.
-paths:
-  - "**/*.sql"
-  - "**/migrations/**"
+disable-model-invocation: true
 ---
 
 # SQL antipatterns (review catalog)

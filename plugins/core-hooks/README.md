@@ -13,10 +13,10 @@ model calls with `perl`; without `perl`, only the hook timeout bounds them.
 
 | Hook | Event | Function |
 |------|-------|----------|
-| `sessionstart-incubator-triggers.sh` | `SessionStart` (timeout 5 s) | Prints the approved skill-incubator trials, one line per trial, and nothing if there are none. Sends nothing outside the session. |
+| `sessionstart-incubator-triggers.sh` | `SessionStart` (timeout 5 s) | Prints the approved trials of `core:agents` leaf `skill-incubator.md`, one line per trial, and nothing if there are none. Sends nothing outside the session. |
 | `review-commit-msg.sh` | `PreToolUse` `Bash`, on `git commit` (timeout 150 s) | Reviews the commit message against the commit conventions if the commit goes to a branch that `starterkit-role --branches` names (default, protected or integration). A rejected message blocks the commit, and the agent gets the reasons. If the reviewers fail, the commit continues. Commits on other branches are not reviewed. The reviewers are the role `commit-msg-review`. |
 | `question-quorum.py` | `PreToolUse` `AskUserQuestion` (timeout 180 s) | Before you see a multiple-choice question, a panel of models answers it (the roles `quorum-voter`, `quorum-stand-in` and `quorum-escalation`). If fewer than two models are available, the hook calls no model and shows a note. If the panel agrees on every question of the call, the hook does not show the questions. It applies the agreed answers and does not ask you. If the panel disagrees or cannot answer a question, you see all questions of the call unchanged. |
-| `userprompt-remark-marker.py` | `UserPromptSubmit` (timeout 5 s) | If a prompt starts with `~wtf` or `~ok`, adds an instruction to load the `skill-tuner` skill. Sends nothing outside the session. |
+| `userprompt-remark-marker.py` | `UserPromptSubmit` (timeout 5 s) | If a prompt starts with `~wtf` or `~ok`, adds an instruction to load `core:agents` leaf `skill-tuner.md`. Sends nothing outside the session. |
 
 ## Data sent to external services
 

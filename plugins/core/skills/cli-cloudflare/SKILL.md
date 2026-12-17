@@ -6,6 +6,7 @@ description: >-
   Use for `cf`, `cloudflare`, `cloudflare.com`, or `wrangler`
   account inspection and resource operations. Not for tunnels, `cloudflared`, or
   tunnel hostnames; not for DNS records, which wrangler has no command for.
+disable-model-invocation: true
 ---
 
 # Cloudflare CLI
@@ -25,7 +26,7 @@ into the agents).
 - By default wrangler acts through the owner's OAuth login. `wrangler login`,
   reauthentication, logout, `wrangler auth` profile changes, and account
   switching are owner-only: when `wrangler whoami` shows no valid login, hand
-  off per `common-contracts` `references/operator-actions.md`.
+  off per the `core:engineering` leaf `contract-operator-actions.md`.
 - Never run `wrangler auth token` or read wrangler's OAuth config file.
 - An authenticated session is not authorization to change anything.
 - `wrangler whoami` output (email, account names, account IDs) is private: use it
@@ -60,7 +61,7 @@ commands (`whoami`, `--help`, `list`, `get`, `info`, `tail`) need none.
 
 Never put tokens or secrets in command arguments or output. `wrangler secret put`
 reads the value from stdin: pipe it from a file or let the owner type it at the
-prompt, never `echo` it. Secrets rules: `common-contracts` `references/security.md`
+prompt, never `echo` it. Secrets rules: the `core:engineering` leaf `contract-security.md`
 (R15, R22).
 
 ## Cloudflare's agent-setup prompt

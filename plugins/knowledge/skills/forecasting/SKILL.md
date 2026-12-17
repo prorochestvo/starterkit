@@ -1,6 +1,7 @@
 ---
 name: forecasting
 description: Time-series forecasting doctrine - baseline-first discipline, data profiling (stationarity, ACF/PACF), model escalation ladder, walk-forward backtesting, metrics (MAE/RMSE/MAPE/MASE/directional accuracy), leakage traps, and Go ecosystem guidance. Load when building, evaluating, or reviewing forecasting or prediction code.
+disable-model-invocation: true
 ---
 
 # Time-series forecasting

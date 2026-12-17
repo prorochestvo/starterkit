@@ -1,6 +1,7 @@
 ---
 name: ddd-strategic
 description: Strategic domain-driven design - subdomain classification (core/supporting/generic), bounded contexts, ubiquitous language, and context mapping. Load when carving a system into modules or services, deciding build-vs-buy, naming domain concepts, or drawing boundaries between teams/components.
+disable-model-invocation: true
 ---
 
 # Strategic DDD

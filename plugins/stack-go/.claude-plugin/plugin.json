@@ -1,7 +1,7 @@
 {
   "name": "stack-go",
-  "description": "Go stack: project conventions (style, declaration order, test structure, error contract, code organization) and Go knowledge (common mistakes, concurrency, performance).",
-  "version": "2026.001",
+  "description": "Go stack: performance doctrine. Go conventions, mistakes, concurrency and lint rules moved to core:engineering; the old skill names are stubs for one release.",
+  "version": "2026.002",
   "author": {
     "name": "Seilbek"
   }

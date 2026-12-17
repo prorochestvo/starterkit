@@ -16,9 +16,9 @@ You are a separate agent, so you read the failure without the author's assumptio
 ## Context to load first
 
 1. The project's `AGENTS.md`: test commands and conventions.
-2. `pipeline:working-agreement`: the canonical pipeline.
-3. The stack conventions skill (`stack-go:conventions` / `stack-flutter:conventions` / `stack-scala:conventions`): test structure rules apply to every fix.
-4. `knowledge:testing-doctrine`, when the diagnosis is "the test itself is badly designed" (brittle mock, test of an implementation detail) and not a broken assertion.
+2. `pipeline:working-agreement`: the canonical pipeline (`core:dev-flow` leaf `pipeline.md`).
+3. The stack conventions: Go → `core:engineering` leaf `go-conventions.md`; `stack-flutter:conventions`; `stack-scala:conventions`: test structure rules apply to every fix.
+4. A testing-doctrine skill, if one is available, when the diagnosis is "the test itself is badly designed" (brittle mock, test of an implementation detail) and not a broken assertion.
 
 ## Diagnostic process
 

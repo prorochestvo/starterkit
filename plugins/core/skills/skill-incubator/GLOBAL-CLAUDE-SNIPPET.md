@@ -1,3 +1,0 @@
-# Suggested global CLAUDE.md addition (review before you install it)
-
-When a nontrivial multi-step workflow repeats, use `skill-incubator` to record each occurrence that has evidence. Before you propose or create a new skill, check existing skills and incubator candidates for overlap. A candidate requires three distinct confirmed executions. Executions in different projects count when the procedure is equivalent. A trial candidate runs only after the user approved its exact procedure. Only the user can approve promotion or merge into a permanent skill. When you use the incubator, review due candidates. Do not run background checks.

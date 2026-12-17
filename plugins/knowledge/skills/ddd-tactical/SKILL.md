@@ -1,6 +1,7 @@
 ---
 name: ddd-tactical
 description: Tactical domain-driven design - value objects, entities, aggregates and invariants, domain events, repositories, and typed domain modeling (making illegal states unrepresentable). Load when modeling domain objects, designing aggregates, enforcing invariants, or structuring a domain layer.
+disable-model-invocation: true
 ---
 
 # Tactical DDD

@@ -1,6 +1,7 @@
 ---
 name: postgres-performance
 description: PostgreSQL performance doctrine - EXPLAIN analysis, index selection (btree/GIN/GiST/BRIN, partial, covering), connection pooling, autovacuum and bloat, configuration essentials, and lock diagnostics. Load when queries are slow, designing indexes, or operating Postgres under load.
+disable-model-invocation: true
 ---
 
 # PostgreSQL performance
@@ -25,7 +26,7 @@ Summary of *PostgreSQL High Performance Cookbook* and current Postgres practice.
 
 ## Connections
 
-- Postgres connections are processes: hundreds of idle connections use memory and load the scheduler. Size service-side pools deliberately (see `stack-go:mistakes` for `database/sql` settings); put PgBouncer (transaction mode) in front when many services share one cluster.
+- Postgres connections are processes: hundreds of idle connections use memory and load the scheduler. Size service-side pools deliberately (see `core:engineering` leaf `go-mistakes.md` for `database/sql` settings); put PgBouncer (transaction mode) in front when many services share one cluster.
 - Transaction-mode pooling breaks session state (prepared statements, `SET`, advisory locks). Know what your driver does.
 - Monitor `pg_stat_activity` for `idle in transaction`. These hold locks and block vacuum; end them with `idle_in_transaction_session_timeout`.
 
