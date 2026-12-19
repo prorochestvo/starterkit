@@ -40,6 +40,7 @@ Say the task in plain words. The skill loads when the task matches its descripti
 | Pull requests, issues | "open a PR" | `core:dev-flow` leaves `github-*.md` |
 | Correct how a skill works | start the message with `~wtf` (wrong) or `~ok` (right) | `core:agents` leaf `skill-tuner.md` changes the skill |
 | Make a repeated procedure a skill | "this repeats" | `core:agents` leaf `skill-incubator.md` records it and proposes a skill |
+| Draft a message, comment or report | "draft a reply", "fix my text", "write a report" | `core:messages-style` keeps messages, comments and reports short |
 | Write agent instructions | "edit AGENTS.md", "write a skill" | `core:agents` leaf `writing-instructions.md` |
 | Engineering rules (config, health checks, releases, docs) | applies by itself | `core:engineering` contract leaves |
 | Update permissions after a kit update | `/pipeline:sync-permissions` | merges the kit allow and deny lists into `.claude/settings.json` |

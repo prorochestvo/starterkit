@@ -12,7 +12,7 @@
     {
       "name": "core",
       "source": "./plugins/core",
-      "description": "Shared agent tooling in three skill groups: dev-flow (plans, backlog, workflow, git and GitHub rules), engineering (contracts, Go rules, production stability, MongoDB modeling), agents (external-model clients, instruction writing, skill maintenance), and the code-standards-auditor agent. Required by pipeline and core-hooks.",
+      "description": "Shared agent tooling in three skill groups: dev-flow (plans, backlog, workflow, git and GitHub rules), engineering (contracts, Go rules, production stability, MongoDB modeling), agents (external-model clients, instruction writing, skill maintenance), plus the messages-style skill and the code-standards-auditor agent. Required by pipeline and core-hooks.",
       "category": "workflow"
     },
     {
