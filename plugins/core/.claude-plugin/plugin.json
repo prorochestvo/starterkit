@@ -1,8 +1,8 @@
 {
   "name": "core",
-  "description": "Shared agent tools in three skill groups: dev-flow (plans, backlog, workflow, git and GitHub rules, status brief), engineering (contracts, Go rules, production stability, MongoDB), agents (Codex, Claude and OpenRouter clients, instruction writing, skill tuning and incubation). Also the Cloudflare client and the code-standards-auditor agent.",
+  "description": "Shared agent tools in three skill groups: dev-flow (plans, backlog, workflow, git and GitHub rules, status brief), engineering (contracts, Go rules, production stability, MongoDB), agents (Codex, Claude and OpenRouter clients, instruction writing, skill tuning and incubation). Also the messages-style skill, the Cloudflare client and the code-standards-auditor agent.",
   "author": {
     "name": "Seilbek"
   },
-  "version": "2026.052"
+  "version": "2026.053"
 }
