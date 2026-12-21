@@ -1,5 +1,5 @@
 {
-  "description": "Hooks: a commit-message review on shared branches, an advisory question quorum, the skill-tuner remark marker, and the skill-incubator trial list at session start. scripts/with-core.sh runs each hook with the bin/ of the core plugin on PATH.",
+  "description": "Hooks: a commit-message review on shared branches, a check of pull request text for AI attribution lines, an advisory question quorum, the skill-tuner remark marker, and the skill-incubator trial list at session start. scripts/with-core.sh runs each hook with the bin/ of the core plugin on PATH.",
   "hooks": {
     "SessionStart": [
       {
@@ -29,6 +29,34 @@
             "if": "Bash(gh pr merge *)",
             "timeout": 150,
             "statusMessage": "Reviewing squash message..."
+          },
+          {
+            "type": "command",
+            "command": "COMMIT_MSG_REVIEW_PR_ONLY=1 \"${CLAUDE_PLUGIN_ROOT}/scripts/with-core.sh\" review-commit-msg.sh",
+            "if": "Bash(gh pr create *)",
+            "timeout": 10,
+            "statusMessage": "Checking pull request text..."
+          },
+          {
+            "type": "command",
+            "command": "COMMIT_MSG_REVIEW_PR_ONLY=1 \"${CLAUDE_PLUGIN_ROOT}/scripts/with-core.sh\" review-commit-msg.sh",
+            "if": "Bash(gh pr edit *)",
+            "timeout": 10,
+            "statusMessage": "Checking pull request text..."
+          },
+          {
+            "type": "command",
+            "command": "COMMIT_MSG_REVIEW_PR_ONLY=1 \"${CLAUDE_PLUGIN_ROOT}/scripts/with-core.sh\" review-commit-msg.sh",
+            "if": "Bash(gh pr comment *)",
+            "timeout": 10,
+            "statusMessage": "Checking pull request text..."
+          },
+          {
+            "type": "command",
+            "command": "COMMIT_MSG_REVIEW_PR_ONLY=1 \"${CLAUDE_PLUGIN_ROOT}/scripts/with-core.sh\" review-commit-msg.sh",
+            "if": "Bash(gh pr review *)",
+            "timeout": 10,
+            "statusMessage": "Checking pull request text..."
           }
         ]
       },
