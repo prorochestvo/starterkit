@@ -1,5 +1,5 @@
 #!/bin/bash
-# statusline-version: 2
+# statusline-version: 3
 # Formats one statusline field from the ccstatusline JSON (piped on stdin) for a
 # custom-command widget. Fields marked "colored" bake 256-color ANSI into the
 # output and require the widget to have preserveColors:true.
