@@ -162,7 +162,7 @@ class ClaudeCallTest(unittest.TestCase):
     def test_no_effort_leaves_the_model_default(self):
         self.run_call(["-m", "opus"], key_command="echo " + KEY, response=answer("ok"))
         body = json.loads(self.requests[0].data)
-        self.assertEqual(body["model"], "claude-opus-5-5")
+        self.assertEqual(body["model"], "claude-opus-5-6")
         self.assertNotIn("output_config", body)
 
 

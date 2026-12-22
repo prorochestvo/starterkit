@@ -1,5 +1,5 @@
 #!/bin/bash
-# statusline-version: 2
+# statusline-version: 3
 # 5-hour or weekly usage segment for the ccstatusline custom-command widget
 # (preserveColors:true). $1 selects which window:
 #   d -> "5H: <5h>%  / <time to 5h reset>"
@@ -11,6 +11,10 @@
 # never blocks. A lock keeps the two calls (d and w) from fetching twice.
 # Countdowns are recomputed every render from the cached reset timestamps, so
 # they stay accurate while the cached percentages are stale.
+# CC_USAGE_FEED names an optional file with the same response that another local
+# job keeps fresh. While that file is ours and younger than
+# CC_USAGE_FEED_MAX_AGE seconds (default 720), the segment reads it and does not
+# call the API; when it is missing or old, the script fetches as above.
 # One host can run sessions as several users. A
 # fixed /tmp path meant whoever wrote first owned the file and the other read a
 # stranger's quota with no sign it was wrong. The cache, the lock AND the
@@ -87,13 +91,22 @@ now=$(date +%s)
 age=99999
 [ -f "$cache" ] && age=$(( now - $(mtime "$cache") ))
 
+# The feed replaces the cache while it is fresh. The lock then keeps the refresh
+# cadence for the Codex snapshot, because the cache file no longer ages.
+src=$cache
+feed=${CC_USAGE_FEED:-}
+if [ -n "$feed" ] && [ -f "$feed" ] && [ ! -L "$feed" ] && [ -O "$feed" ] \
+   && [ "$(( now - $(mtime "$feed") ))" -le "${CC_USAGE_FEED_MAX_AGE:-720}" ]; then
+    src=$feed
+fi
+
 case "$1" in
     w) label=W;  key=seven_day ;;
     *) label=5H; key=five_hour ;;
 esac
 
 data=
-if [ -f "$cache" ]; then
+if [ -f "$src" ]; then
     data=$(jq -r --arg key "$key" '
         def reset_epoch:
             try (.resets_at // "" | sub("\\.[0-9]+"; "") |
@@ -102,7 +115,7 @@ if [ -f "$cache" ]; then
         [(.five_hour | reset_epoch),
          ($window | if . == null or . == false then "" else .utilization // 0 end),
          ($window | reset_epoch)] | join("|")
-    ' "$cache" 2>/dev/null)
+    ' "$src" 2>/dev/null)
 fi
 IFS='|' read -r fr pct epoch <<< "$data"
 
@@ -110,15 +123,19 @@ IFS='|' read -r fr pct epoch <<< "$data"
 # has already passed (the window rolled over) — a definitive staleness signal
 # that should not wait out the full TTL.
 stale=0
-[ "$age" -gt "$ttl" ] && stale=1
-[ -n "$fr" ] && [ "$fr" -le "$now" ] && stale=1
+if [ "$src" = "$feed" ]; then
+    [ -f "$lock" ] && [ "$(( now - $(mtime "$lock") ))" -le "$ttl" ] || stale=1
+else
+    [ "$age" -gt "$ttl" ] && stale=1
+    [ -n "$fr" ] && [ "$fr" -le "$now" ] && stale=1
+fi
 
 if [ "$stale" = 1 ]; then
     lockage=99999
     [ -f "$lock" ] && lockage=$(( now - $(mtime "$lock") ))
     if [ "$lockage" -gt 15 ]; then   # only one of the d/w calls actually fetches
         : > "$lock"
-        (
+        [ "$src" = "$feed" ] || (
             token="$CLAUDE_CODE_OAUTH_TOKEN"
             # The default Keychain entry belongs to the default configuration
             # directory. A custom one uses only its own .credentials.json: no
