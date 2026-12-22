@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for hooks/review-commit-msg.sh with starterkit-role: the branch rules, the
-# engines, the notes for skipped engines and the AI-trailer rule.
+# engines, the notes for skipped engines, the AI-trailer rule and the AI attribution
+# check of pull request text.
 #
 # Usage: plugins/core-hooks/scripts/test-review-commit-msg.sh
 # The test runs in a temporary HOME and CLAUDE_CONFIG_DIR. claude and codex are stubs
@@ -51,9 +52,27 @@ run() {
   rm -f "$tmp/log"
   set +e
   out="$(printf '%s' "$payload" | env -u CODEX_HOME -u CODEX_API_KEY -u AI_OPENROUTER_KEY \
-    -u AI_OPENROUTER_KEY_COMMAND -u CLAUDE_PROJECT_DIR -u COMMIT_MSG_REVIEW_ACTIVE \
+    -u AI_OPENROUTER_KEY_COMMAND -u CLAUDE_PROJECT_DIR -u COMMIT_MSG_REVIEW_ACTIVE -u COMMIT_MSG_REVIEW_PR_ONLY \
     -u STARTERKIT_ANTHROPIC_KEY_COMMAND \
     HOME="$tmp/home" CLAUDE_CONFIG_DIR="$tmp/config" XDG_CONFIG_HOME="$tmp/xdg" STUB_LOG="$tmp/log" \
+    PATH="$tmp/stubs:$core_bin:/usr/bin:/bin" "$hook" 2>"$tmp/err")"
+  status=$?
+  set -e
+  err="$(cat "$tmp/err")"
+  calls="$(cat "$tmp/log" 2>/dev/null || true)"
+}
+# run_cmd <command>: like run, but the argument is the whole shell command. With
+# pr_only=1 in the environment of the call, it sets COMMIT_MSG_REVIEW_PR_ONLY=1.
+run_cmd() {
+  local payload
+  payload="$(python3 -c 'import json,sys; print(json.dumps({"cwd": sys.argv[1],
+    "tool_input": {"command": sys.argv[2]}}))' "$repo" "$1")"
+  rm -f "$tmp/log"
+  set +e
+  out="$(printf '%s' "$payload" | env -u CODEX_HOME -u CODEX_API_KEY -u AI_OPENROUTER_KEY \
+    -u AI_OPENROUTER_KEY_COMMAND -u CLAUDE_PROJECT_DIR -u COMMIT_MSG_REVIEW_ACTIVE -u COMMIT_MSG_REVIEW_PR_ONLY \
+    -u STARTERKIT_ANTHROPIC_KEY_COMMAND \
+    ${pr_only:+COMMIT_MSG_REVIEW_PR_ONLY=1} HOME="$tmp/home" CLAUDE_CONFIG_DIR="$tmp/config" XDG_CONFIG_HOME="$tmp/xdg" STUB_LOG="$tmp/log" \
     PATH="$tmp/stubs:$core_bin:/usr/bin:/bin" "$hook" 2>"$tmp/err")"
   status=$?
   set -e
@@ -153,6 +172,114 @@ if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'AI collaboration trailer
   pass "AI trailer: rejected when attribution.commit is empty, without a model call"
 else
   fail trailer-off "status=$status err='$err' calls='$calls'"
+fi
+rm "$tmp/config/settings.json"
+
+# 8-13. AI attribution in pull request text: rejected only if attribution.pr is empty.
+gen='🤖 Generated with [Claude Code](https://claude.com/claude-code)'
+pr_create="gh pr create --title t --body \"Fix the bug
+
+$gen\""
+run_cmd "$pr_create"
+if [ "$status" -eq 0 ] && [ -z "$calls$out" ]; then
+  pass "PR text: allowed when attribution.pr is not set"
+else
+  fail pr-default "status=$status calls='$calls' out='$out' err='$err'"
+fi
+printf '{"attribution": {"pr": ""}}' >"$tmp/config/settings.json"
+run_cmd "$pr_create"
+if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'AI attribution line' && [ -z "$calls" ]; then
+  pass "PR text: gh pr create is rejected when attribution.pr is empty, without a model call"
+else
+  fail pr-create "status=$status err='$err' calls='$calls'"
+fi
+printf 'Fix the bug\n\n%s\n' "$gen" >"$tmp/body.md"
+run_cmd "gh pr edit 5 --body-file $(printf '%q' "$tmp/body.md")"
+if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'AI attribution line'; then
+  pass "PR text: gh pr edit --body-file is rejected"
+else
+  fail pr-edit-file "status=$status err='$err'"
+fi
+run_cmd "gh pr comment 5 --body \"\$(cat <<'EOF'
+Fix the bug
+
+$gen
+EOF
+)\""
+if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'AI attribution line'; then
+  pass "PR text: gh pr comment with a heredoc body is rejected"
+else
+  fail pr-comment-heredoc "status=$status err='$err'"
+fi
+run_cmd 'gh pr create --title t --body "Fix the bug"'
+if [ "$status" -eq 0 ] && [ -z "$calls$out$err" ]; then
+  pass "PR text: a clean body is allowed"
+else
+  fail pr-clean "status=$status calls='$calls' out='$out' err='$err'"
+fi
+run_cmd "echo \"gh pr create --body '$gen'\""
+if [ "$status" -eq 0 ] && [ -z "$calls$out$err" ]; then
+  pass "PR text: the words gh pr create in an echo argument are ignored"
+else
+  fail pr-echo "status=$status calls='$calls' out='$out' err='$err'"
+fi
+run_cmd "git commit -m '$good' && gh pr create --title t --body clean"
+if [ "$status" -eq 0 ] && printf '%s' "$calls" | grep -q '^codex '; then
+  pass "PR text: a clean gh pr create chained after git commit does not skip the commit review"
+else
+  fail pr-chained-commit "status=$status calls='$calls' out='$out' err='$err'"
+fi
+pr_only=1 run_cmd "git commit -m '$good' && gh pr create --title t --body clean"
+if [ "$status" -eq 0 ] && [ -z "$calls$out$err" ]; then
+  pass "PR text: a PR handler (COMMIT_MSG_REVIEW_PR_ONLY=1) skips the commit review"
+else
+  fail pr-only "status=$status calls='$calls' out='$out' err='$err'"
+fi
+run_cmd "cd . 
+gh pr comment 5 --body '$gen'"
+if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'AI attribution line'; then
+  pass "PR text: a gh pr call on a new line is checked"
+else
+  fail pr-newline "status=$status err='$err'"
+fi
+run_cmd "gh pr create --title t --body-file=$(printf '%q' "$tmp/body.md")"
+if [ "$status" -eq 2 ]; then
+  pass "PR text: --body-file=PATH is read"
+else
+  fail pr-body-file-eq "status=$status err='$err'"
+fi
+run_cmd "gh pr create --title t -F - <<'EOF'
+Fix the bug
+
+$gen
+EOF"
+if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'AI attribution line'; then
+  pass "PR text: -F - with a heredoc is checked"
+else
+  fail pr-stdin-heredoc "status=$status err='$err'"
+fi
+run_cmd "gh pr edit 5 --title 'Remove the Generated with Claude Code footer'"
+if [ "$status" -eq 0 ] && [ -z "$calls$out$err" ]; then
+  pass "PR text: the phrase inside a sentence is allowed"
+else
+  fail pr-phrase "status=$status calls='$calls' out='$out' err='$err'"
+fi
+
+# 14. A "Generated with Claude Code" line in a commit message is rejected like the trailer.
+printf '{"attribution": {"commit": ""}}' >"$tmp/config/settings.json"
+run "$good
+
+$gen"
+if [ "$status" -eq 2 ] && printf '%s' "$err" | grep -q 'attribution line' && [ -z "$calls" ]; then
+  pass "commit: a Generated with line is rejected when attribution.commit is empty"
+else
+  fail commit-generated "status=$status err='$err' calls='$calls'"
+fi
+run "docs(readme): explain the Generated with Claude Code footer"
+if [ "$status" -eq 0 ] && ! printf '%s' "$err" | grep -q 'format check'; then
+  pass "commit: the phrase inside a subject is not an attribution line"
+else
+  fail commit-phrase "status=$status err='$err' calls='$calls'"
 fi
 rm "$tmp/config/settings.json"
 

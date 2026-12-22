@@ -13,6 +13,11 @@ line; the branch and the session folder on the second line.
 Claude Code or API change. If `bin/codex-usage.py` exists in the Claude configuration
 directory and is executable, `cc-usage.sh` also runs it on the same refresh cadence.
 
+If another local job already polls the same endpoint, set `CC_USAGE_FEED` to the file it
+writes (the same JSON response). While that file belongs to the user and is younger than
+`CC_USAGE_FEED_MAX_AGE` seconds (default 720), `cc-usage.sh` reads it and does not call the
+API. Set the variable in the `env` block of `settings.json`.
+
 ## Requirements
 
 - `ccstatusline` (npm, global): `npm install -g ccstatusline`.
