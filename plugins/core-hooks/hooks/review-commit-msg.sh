@@ -17,6 +17,12 @@
 # so that an API outage does not block commits.
 # The user sees a note (systemMessage) for each skipped engine and for a review
 # that no engine gave.
+#
+# The hook also checks the text of `gh pr create|edit|comment|review`. If the
+# Claude Code setting attribution.pr is empty, a line of AI attribution in the
+# title or body (for example "Generated with Claude Code") blocks the command.
+# This check calls no model. The PR handlers set COMMIT_MSG_REVIEW_PR_ONLY=1, so
+# they run this check only and skip the commit review.
 set -u
 
 # Recursion guard: if a review is active, exit.
@@ -46,6 +52,115 @@ finish() {
     python3 -c 'import json,sys; print(json.dumps({"systemMessage": sys.stdin.read()}))'
   exit 0
 }
+
+# AI attribution pattern (Python regex, used with re.I | re.M): a "Generated with
+# Claude Code" line on its own (the phrase inside a sentence does not match), a Co-Authored-By trailer that names an AI, or a Claude-Session
+# line. The PR text check and the commit format check share it.
+ATTR_RE='^\W*Generated with\s*\[?Claude Code\]?(\(https?://[^)]*\))?\s*$|^\s*co-authored-by:.*\b(claude|anthropic|gpt|openai|gemini|copilot)\b.*$|^\s*claude-session:.*$'
+
+# AI attribution: forbidden if the Claude Code settings of the user disable it for
+# KEY, `commit` or `pr` (attribution.<key> ""). For `commit`, includeCoAuthoredBy
+# false also disables it. It is allowed if Claude Code adds it, which is the
+# default. The order is local, project, then user settings: the first file that
+# sets the key decides.
+read -r -d '' ATTRIBUTION <<'PY' || true
+import json, os, sys
+project, home, key = sys.argv[1], sys.argv[2], sys.argv[3]
+for path in (os.path.join(project, ".claude", "settings.local.json"),
+             os.path.join(project, ".claude", "settings.json"),
+             os.path.join(home, "settings.json")):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        continue
+    if not isinstance(data, dict):
+        continue
+    attribution = data.get("attribution")
+    value = attribution.get(key) if isinstance(attribution, dict) else None
+    if value is not None:
+        print(1 if value == "" else 0)
+        sys.exit(0)
+    if key == "commit" and "includeCoAuthoredBy" in data:
+        print(1 if data["includeCoAuthoredBy"] is False else 0)
+        sys.exit(0)
+print(0)
+PY
+# attribution_off KEY: prints 1 if the settings disable the attribution for KEY.
+attribution_off() {
+  python3 -c "$ATTRIBUTION" "${CLAUDE_PROJECT_DIR:-$repo}" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$1" 2>/dev/null || echo 0
+}
+
+# gh pr create|edit|comment|review: the hook collects the title and body text. If
+# the settings disable the pull request attribution (attribution.pr), a line of
+# AI attribution in that text blocks the command. No model reviews this text.
+read -r -d '' GH_PR_TEXT <<'PY' || true
+import os, re, shlex, sys
+cmd = sys.stdin.read()
+cmd = re.sub(r"\"\$\(cat\s*<<-?[ \t]*(['\"]?)(\w+)\1[ \t]*\n(.*?)\n[ \t]*\2[ \t]*\n\s*\)\"",
+             lambda h: shlex.quote(h.group(3)), cmd, flags=re.S)
+# `-F -` or `--body-file -` reads a heredoc: take its text out of the command.
+stdin_text = ""
+if re.search(r"(?:^|\s)(?:-F|--body-file)(?:=|\s+)-(?:\s|$)", cmd):
+    hd = re.search(r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|$)", cmd, re.S)
+    if hd:
+        stdin_text = hd.group(3)
+        cmd = cmd[:hd.start()] + cmd[hd.end():]
+lexer = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()")
+lexer.whitespace_split = True
+try:
+    tokens = list(lexer)
+except ValueError:
+    sys.exit(1)
+seps = set(";&|()")
+texts, found = [], False
+for k in range(len(tokens) - 2):
+    if not (tokens[k] == "gh" and tokens[k + 1] == "pr"
+            and tokens[k + 2] in ("create", "edit", "comment", "review")):
+        continue
+    found = True
+    args = []
+    for t in tokens[k + 3:]:
+        if set(t) <= seps:
+            break
+        args.append(t)
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--title", "-t", "--body", "-b") and i + 1 < len(args):
+            texts.append(args[i + 1]); i += 1
+        elif a.startswith(("--title=", "--body=")):
+            texts.append(a.split("=", 1)[1])
+        elif a in ("--body-file", "-F") or a.startswith("--body-file="):
+            if a.startswith("--body-file="):
+                path = a.split("=", 1)[1]
+            elif i + 1 < len(args):
+                path = args[i + 1]; i += 1
+            else:
+                path = "-"
+            if path == "-":
+                texts.append(stdin_text)
+            elif os.path.isfile(path):
+                texts.append(open(path, encoding="utf-8").read())
+        i += 1
+if not found:
+    sys.exit(1)
+print("CALL")
+sys.stdout.write("\n".join(texts))
+PY
+pr_text=$(printf '%s' "$cmd" | python3 -c "$GH_PR_TEXT" 2>/dev/null) || pr_text=""
+if [ -n "$pr_text" ] && [ "$(attribution_off pr)" = 1 ]; then
+  hit=$(printf '%s' "$pr_text" | python3 -c 'import re, sys
+m = re.search(sys.argv[1], sys.stdin.read(), re.I | re.M)
+print(m.group(0).strip() if m else "", end="")' "$ATTR_RE" 2>/dev/null) || hit=""
+  if [ -n "$hit" ]; then
+    echo "Pull request text rejected: it contains an AI attribution line ($hit). The Claude Code setting attribution.pr is empty, so remove the line and run the command again." >&2
+    exit 2
+  fi
+fi
+# The PR handlers of hooks.json set COMMIT_MSG_REVIEW_PR_ONLY=1. The commit handler
+# of the same command reviews the commit, so a PR handler stops here.
+[ "${COMMIT_MSG_REVIEW_PR_ONLY:-}" = "1" ] && exit 0
 
 # gh pr merge --squash: its subject and body become the commit on the base
 # branch, so the hook reviews them fully. Without --subject, GitHub records
@@ -257,38 +372,12 @@ if len(lines) > 1 and lines[1].strip():
 for number, line in enumerate(lines[1:], 2):
     if len(line) > 72 and not re.search(r"https?://", line):
         problems.append("line %d is %d characters; wrap the body at 72" % (number, len(line)))
-if sys.argv[1] == "1" and re.search(r"(?im)^(co-authored-by:.*\b(claude|anthropic|gpt|openai|gemini|copilot)\b|claude-session:)", msg):
-    problems.append("AI collaboration trailer")
+if sys.argv[1] == "1" and re.search(sys.argv[2], msg, re.I | re.M):
+    problems.append("AI collaboration trailer or attribution line")
 print("\n".join("- " + p for p in problems))
 PY
 
-# AI attribution: forbidden if the Claude Code settings of the user disable commit
-# attribution (attribution.commit "" or includeCoAuthoredBy false). It is allowed if
-# Claude Code adds it, which is the default. The order is local, project, then user
-# settings: the first file that sets one of the two keys decides.
-read -r -d '' ATTRIBUTION <<'PY' || true
-import json, os, sys
-project, home = sys.argv[1], sys.argv[2]
-for path in (os.path.join(project, ".claude", "settings.local.json"),
-             os.path.join(project, ".claude", "settings.json"),
-             os.path.join(home, "settings.json")):
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        continue
-    if not isinstance(data, dict):
-        continue
-    commit = (data.get("attribution") or {}).get("commit") if isinstance(data.get("attribution"), dict) else None
-    if commit is not None:
-        print(1 if commit == "" else 0)
-        sys.exit(0)
-    if "includeCoAuthoredBy" in data:
-        print(1 if data["includeCoAuthoredBy"] is False else 0)
-        sys.exit(0)
-print(0)
-PY
-no_ai_trailer=$(python3 -c "$ATTRIBUTION" "${CLAUDE_PROJECT_DIR:-$repo}" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" 2>/dev/null) || no_ai_trailer=0
+no_ai_trailer=$(attribution_off commit)
 if [ "$no_ai_trailer" = 1 ]; then
   rule4="4. Mentions of AI collaboration (e.g., Claude-Session, Co-Authored-By AI) are strictly forbidden."
 else
@@ -308,7 +397,7 @@ else
   msg=$(printf '%s' "$cmd" | python3 -c "$EXTRACT" 2>/dev/null) || msg=""
 fi
 if [ -n "$msg" ]; then
-  format=$(printf '%s' "$msg" | python3 -c "$FORMAT" "$no_ai_trailer" 2>/dev/null) || format=""
+  format=$(printf '%s' "$msg" | python3 -c "$FORMAT" "$no_ai_trailer" "$ATTR_RE" 2>/dev/null) || format=""
   if [ -n "$format" ]; then
     {
       echo "Commit message rejected by the format check (measured, not model-judged):"
