@@ -2,7 +2,7 @@
 
 A [Claude Code](https://claude.ai/code) plugin marketplace that gives every new
 project the same engineering machinery without copy-pasting it: a plan-first agent
-pipeline, per-stack conventions, and distilled book knowledge — all delivered as
+pipeline and per-stack conventions — all delivered as
 plugins that update centrally.
 
 ## How it works
@@ -17,14 +17,11 @@ starterkit` instead of re-copying files.
 | `core` | Shared agent tooling the other plugins build on, in three skill groups: `core:dev-flow` (plans, backlog, workflow, git and GitHub rules), `core:engineering` (contracts, Go rules, production stability, MongoDB modeling), and `core:agents` (external-model clients, instruction writing, skill maintenance), plus `core:messages-style` (the owner's one writing style for messages, comments and reports) and the `code-standards-auditor` agent. `openrouter-cli` sends prompts to external models through OpenRouter; see [its README](./plugins/core/README.md) for what is sent where and where keys are looked up |
 | `core-hooks` | **Opt-in**, never enabled by `install.sh` or the templates. A commit-message review on integration branches and an advisory quorum that answers multiple-choice questions before they reach you, both sending that text to OpenAI, Anthropic and OpenRouter; answers the quorum agrees on are applied without asking. See [its README](./plugins/core-hooks/README.md), including how to disable it |
 | `pipeline` | Four stack-agnostic agents — `architect` (planning), `engineer` (implementation), `reviewer` (three parallel reviewers, one focus each), `testdoctor` (red-test triage) — plus the plan-lifecycle, handshake, permission-sync, and onboarding skills |
-| `stack-go` | Go performance doctrine from *Efficient Go*. The Go conventions, mistakes, concurrency and lint rules moved to `core:engineering` (`go-*.md` leaves) |
 | `stack-flutter` | Flutter/Dart conventions: forbidden constructs, state-management discipline, test structure, error contract |
-| `stack-scala` | Scala/ZIO conventions: expression style, call and constructor form, declarations, duplication and hygiene |
-| `knowledge` | Cross-stack doctrine: DDD (strategic/tactical), SQL antipatterns, PostgreSQL performance, testing, data systems, software design, and forecasting. MongoDB modeling and production stability moved to `core:engineering`. |
 
 `pipeline` and `core-hooks` declare `core` as a dependency, so installing either installs `core` too.
 
-Agents carry only their role doctrine; stack conventions and book knowledge live in
+Agents carry only their role doctrine; stack conventions live in
 skills that load on demand (path-scoped or description-matched), so they cost no
 context until they are relevant.
 
@@ -80,11 +77,11 @@ script prints the difference. To remove a default, delete its key from `settings
 
 ```bash
 claude plugin marketplace add prorochestvo/starterkit
-for p in core pipeline knowledge; do claude plugin install "$p@starterkit"; done
+for p in core pipeline; do claude plugin install "$p@starterkit"; done
 ```
 
-Add the stack plugin of your project: `stack-go`, `stack-flutter` or `stack-scala`, for
-example `claude plugin install stack-go@starterkit`.
+Add the stack plugin of your project: `stack-flutter`, for
+example `claude plugin install stack-flutter@starterkit`.
 
 `core-hooks` is opt-in. It sends commit messages and multiple-choice questions to the
 configured models (see step 6):
@@ -176,7 +173,7 @@ the command `starterkit-role --list` is on the `PATH` of the Bash tool.
 
 ```bash
 claude plugin marketplace update starterkit
-for p in core pipeline knowledge; do claude plugin update "$p@starterkit"; done
+for p in core pipeline; do claude plugin update "$p@starterkit"; done
 cd ~/starterkit && git pull && ./install-user.sh
 ```
 

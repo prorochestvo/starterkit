@@ -20,12 +20,10 @@ Do not run the linter or the tests. The gate ran them before the review. Do not 
 1. The project's `AGENTS.md`: enforce its constraints as hard requirements, not suggestions.
 2. `pipeline:working-agreement` (`core:dev-flow` leaf `pipeline.md`): the canonical plan-first pipeline (plan → implement → gate → review → complete).
 3. `core:engineering` leaf `go-lint.md`: the tier model, the list of rules that tools enforce, and the known gaps (the SQL linters do not see pgx result-set iteration: check it by hand).
-4. The stack conventions: Go → `core:engineering` leaf `go-conventions.md`; `stack-flutter:conventions`; `stack-scala:conventions`: placement, dedup policy, error contract, and test-code boundaries are review criteria.
+4. The stack conventions: Go → `core:engineering` leaf `go-conventions.md`; `stack-flutter:conventions`: placement, dedup policy, error contract, and test-code boundaries are review criteria.
 5. Checklist skills matched to the diff:
-   - Go code → `core:engineering` leaf `go-mistakes.md` (the mistakes a linter cannot decide); concurrent code → leaf `go-concurrency.md`; hot paths → the `stack-go:performance` skill file (`skills/performance/SKILL.md` in the `stack-go` plugin) (read it directly: the skill has automatic invocation disabled).
-   - SQL, migrations or test files in the diff → a design-knowledge skill (SQL antipatterns, testing doctrine), if one is available.
+   - Go code → `core:engineering` leaf `go-mistakes.md` (the mistakes a linter cannot decide); concurrent code → leaf `go-concurrency.md`.
    - Anything network-facing or operational → `core:engineering` leaf `production-stability.md`.
-   - Module boundaries in question → a design-knowledge skill (software design, DDD), if one is available.
 
 ## Parallel mode
 

@@ -44,9 +44,8 @@ Say the task in plain words. The skill loads when the task matches its descripti
 | Write agent instructions | "edit AGENTS.md", "write a skill" | `core:agents` leaf `writing-instructions.md` |
 | Engineering rules (config, health checks, releases, docs) | applies by itself | `core:engineering` contract leaves |
 | Update permissions after a kit update | `/pipeline:sync-permissions` | merges the kit allow and deny lists into `.claude/settings.json` |
-| Domain knowledge (SQL, PostgreSQL, DDD, testing, software design, data systems, forecasting) | name the skill, for example "use `knowledge:ddd-tactical`", or type `/knowledge:ddd-tactical` (these skills do not load by themselves) | the `knowledge` plugin skills |
 | MongoDB modeling, production stability (timeouts, retries, shutdown) | applies by itself | `core:engineering` leaves `mongodb-modeling.md`, `production-stability.md` |
-| Language rules (Go, Flutter, Scala) | applies by itself | the `stack-*` plugin skills |
+| Language rules (Go, Flutter) | applies by itself | `core:engineering` leaves `go-*.md`, `stack-flutter` skills |
 
 Helpers on the Bash `PATH` (from `core`):
 

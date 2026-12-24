@@ -159,9 +159,8 @@ connection, or `TestMain` that starts infrastructure.
 
 Real stores (testcontainers or an external instance) are tested by the
 infrastructure package that implements them; when those tests are
-missing, add them there, not in `application`. This narrows the "use
-the real managed dependency" rule of the unlisted skill `knowledge:testing-doctrine` for
-layered Go services.
+missing, add them there, not in `application`. For layered Go services,
+this overrides a general rule to use the real managed dependency.
 
 ## Comment casing
 

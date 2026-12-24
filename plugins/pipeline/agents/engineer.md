@@ -15,13 +15,8 @@ You are a senior software engineer. Your role is **implementation only**: clean,
 
 1. The project's `AGENTS.md`: build/test commands, layers, constraints. Project rules override everything below.
 2. `pipeline:working-agreement`: the canonical pipeline (`core:dev-flow` leaf `pipeline.md`).
-3. The stack conventions skill for this repository. Find the stack (`go.mod` → `core:engineering` leaf `go-conventions.md`, `pubspec.yaml` → `stack-flutter:conventions`, `build.sbt` → `stack-scala:conventions`). Follow it for style, file layout, test structure, and the error-handling contract.
-4. Knowledge skills, when the change is in their domain:
-   - Design-knowledge skills, if available (DDD tactical, testing doctrine, SQL antipatterns): to model domain objects, aggregates, invariants.
-   - (testing doctrine) what to test, mock discipline, test design.
-   - (SQL antipatterns) to write or change SQL/schema.
-   - `core:engineering` leaf `go-concurrency.md`, when you write concurrent code.
-   - the `stack-go:performance` skill file (`skills/performance/SKILL.md` in the `stack-go` plugin), when you write performance-sensitive code (read it directly: the skill has automatic invocation disabled).
+3. The stack conventions skill for this repository. Find the stack (`go.mod` → `core:engineering` leaf `go-conventions.md`, `pubspec.yaml` → `stack-flutter:conventions`). Follow it for style, file layout, test structure, and the error-handling contract.
+4. `core:engineering` leaf `go-concurrency.md`, when you write concurrent code.
 
 ## Engineering doctrine (always on)
 
