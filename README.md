@@ -156,7 +156,6 @@ The `core-hooks` hooks. To turn one off, put its name in `hooks.disabled`:
 | `review-commit-msg` | Before `git commit` or `gh pr merge` on a protected or integration branch, a model reviews the message. A bad message stops the command |
 | `question-quorum` | Before a multiple-choice question reaches you, advisor models answer it. An agreed answer is applied without asking |
 | `userprompt-remark-marker` | Marks a prompt that starts with `~wtf` or `~ok` for `core:agents` leaf `skill-tuner.md` |
-| `sessionstart-incubator-triggers` | At session start, lists the trial procedures of `core:agents` leaf `skill-incubator.md` |
 
 ### 7. Check the setup
 
