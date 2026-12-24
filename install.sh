@@ -119,8 +119,8 @@ elif [ ! -e "$TARGET/.claude/skills" ]; then
 fi
 
 # Only stacks with a stack plugin list it in the install line.
-PLUGINS="core pipeline knowledge"
-if [[ -f "$FRAGMENTS/stack-$STACK.json" ]]; then
+PLUGINS="core pipeline"
+if [[ -d "$STARTER_ROOT/plugins/stack-$STACK" ]]; then
   PLUGINS="$PLUGINS stack-$STACK"
 fi
 

@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:workflow`). Covers: User feedback or review yields reusable rules
+Leaf of `core:dev-flow`. Covers: User feedback or review yields reusable rules
 
 # Standards extraction
 

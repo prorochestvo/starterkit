@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:cli-github`). Covers: Connecting, checking identity, or accessing GitHub; Performing writes, publishing, merging, or other sensitive operations
+Leaf of `core:dev-flow`. Covers: Connecting, checking identity, or accessing GitHub; Performing writes, publishing, merging, or other sensitive operations
 
 # GitHub CLI access
 

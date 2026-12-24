@@ -1,4 +1,4 @@
-Leaf of `core:agents` (was skill `cli-openrouter`). Covers: Access OpenRouter models via one CLI for explicitly requested models, independent code and architecture reviews, model comparisons, primary-model quota fallback, and cost-conscious text analysis, and choose which OpenRouter model fits a task from the curated catalog `models.toml`. Claude Code remains the execution agent.
+Leaf of `core:agents`. Covers: Access OpenRouter models via one CLI for explicitly requested models, independent code and architecture reviews, model comparisons, primary-model quota fallback, and cost-conscious text analysis, and choose which OpenRouter model fits a task from the curated catalog `models.toml`. Claude Code remains the execution agent.
 
 # OpenRouter CLI
 

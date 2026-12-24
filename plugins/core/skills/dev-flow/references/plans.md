@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:task-management`). Covers: the `.agents/plans/` tree, plan names and the fixed plan id, the plan template, review and agreement before implementation, completion, abandonment, and the legacy filename shapes. Load it when you create, agree, complete, abandon, cite or name a plan.
+Leaf of `core:dev-flow`. Covers: the `.agents/plans/` tree, plan names and the fixed plan id, the plan template, review and agreement before implementation, completion, abandonment, and the legacy filename shapes. Load it when you create, agree, complete, abandon, cite or name a plan.
 
 # Plans
 

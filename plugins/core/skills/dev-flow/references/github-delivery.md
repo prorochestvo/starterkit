@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:cli-github`). Covers: Delivering work tracked as GitHub issues; Working with the defined Projects v2 board; Creating, updating, reviewing, or handing off PRs
+Leaf of `core:dev-flow`. Covers: Delivering work tracked as GitHub issues; Working with the defined Projects v2 board; Creating, updating, reviewing, or handing off PRs
 
 # GitHub issue delivery
 

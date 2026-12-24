@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:workflow`). Covers: Implementing or verifying code changes
+Leaf of `core:dev-flow`. Covers: Implementing or verifying code changes
 
 # Verification
 
