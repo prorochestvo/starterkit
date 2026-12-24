@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:cli-git`). Covers: Creating, amending, or reviewing commits
+Leaf of `core:dev-flow`. Covers: Creating, amending, or reviewing commits
 
 # Git commits
 

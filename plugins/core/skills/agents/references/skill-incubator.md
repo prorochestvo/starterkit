@@ -1,4 +1,4 @@
-Leaf of `core:agents` (was skill `skill-incubator`). Covers: Detect and validate recurring multi-step workflows across projects, record three evidenced repetitions, incubate reusable procedures, propose them to the user for approval as trials, and review candidates before user-approved promotion. Use when a workflow repeats, an agent is about to create a skill, a trial procedure matches the task, or candidate reviews are due.
+Leaf of `core:agents`. Covers: Detect and validate recurring multi-step workflows across projects, record three evidenced repetitions, incubate reusable procedures, propose them to the user for approval as trials, and review candidates before user-approved promotion. Use when a workflow repeats, an agent is about to create a skill, a trial procedure matches the task, or candidate reviews are due.
 
 # Skill Incubator
 

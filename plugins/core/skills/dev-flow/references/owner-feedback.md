@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:task-management`). Covers: immutable `owner-feedback-YYYYMMDD.md` files that the owner writes (earlier `review-YYYYMMDD.*`), completion of all items, the new-task gate, progress records, and the archive step. Load it before you select or start new work, and when owner feedback is present.
+Leaf of `core:dev-flow`. Covers: immutable `owner-feedback-YYYYMMDD.md` files that the owner writes (earlier `review-YYYYMMDD.*`), completion of all items, the new-task gate, progress records, and the archive step. Load it before you select or start new work, and when owner feedback is present.
 
 # Owner feedback
 

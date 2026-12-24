@@ -1,4 +1,4 @@
-Leaf of `core:engineering` (was skill `stack-go:lint`). Covers: This skill holds the Go review rules that tools enforce. It contains the canonical .golangci.yml, the ruleguard rules for conventions that no upstream linter implements, and the text checks for comments and test scaffolding. Load when adopting linting in a Go repo, when adding or changing a review rule, or when deciding whether a new rule belongs in a linter or in a review skill.
+Leaf of `core:engineering`. Covers: This skill holds the Go review rules that tools enforce. It contains the canonical .golangci.yml, the ruleguard rules for conventions that no upstream linter implements, and the text checks for comments and test scaffolding. Load when adopting linting in a Go repo, when adding or changing a review rule, or when deciding whether a new rule belongs in a linter or in a review skill.
 
 # Go linting
 

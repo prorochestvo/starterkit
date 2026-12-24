@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:cli-git`). Covers: Pushing or rewriting remote history; creating, moving, deleting, or pushing a tag; committing to a protected branch; opening, merging, or closing a pull request into a protected branch
+Leaf of `core:dev-flow`. Covers: Pushing or rewriting remote history; creating, moving, deleting, or pushing a tag; committing to a protected branch; opening, merging, or closing a pull request into a protected branch
 
 # Push and history safety
 

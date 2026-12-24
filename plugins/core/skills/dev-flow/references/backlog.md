@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:task-management`). Covers: the list of open entries; capture of side-questions, ideas, deferred concerns and deferred review findings; priorities; the filename and its origin-plan prefix; triage; the accepted and dropped endings. Load it when something that is not the task comes up during a task, when a review finding is deferred, or when the backlog is triaged.
+Leaf of `core:dev-flow`. Covers: the list of open entries; capture of side-questions, ideas, deferred concerns and deferred review findings; priorities; the filename and its origin-plan prefix; triage; the accepted and dropped endings. Load it when something that is not the task comes up during a task, when a review finding is deferred, or when the backlog is triaged.
 
 # The backlog — `.agents/plans/backlog/`
 
