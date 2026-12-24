@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:workflow`). Covers: Development workflow for repository and host changes - the implement/gate/commit/review/push sequence, the gate and its fallback, preflight before touching a repository or host, read-only status reports and multi-repo sweeps, the review cycle, and extraction of reusable standards.
+Leaf of `core:dev-flow`. Covers: Development workflow for repository and host changes - the implement/gate/commit/review/push sequence, the gate and its fallback, preflight before touching a repository or host, read-only status reports and multi-repo sweeps, the review cycle, and extraction of reusable standards.
 
 # Development workflow
 

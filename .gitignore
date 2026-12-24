@@ -13,7 +13,7 @@
 # Logs
 *.log
 
-# Books are local raw material for the knowledge skills — never committed
+# Books are local raw material — never committed
 books/**
 
 # Python bytecode

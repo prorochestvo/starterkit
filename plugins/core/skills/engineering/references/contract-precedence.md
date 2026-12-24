@@ -1,4 +1,4 @@
-Leaf of `core:engineering` (was skill `common-contracts`, its main file). Covers: contract naming, contract selection, precedence between rules, working principle.
+Leaf of `core:engineering`. Covers: contract naming, contract selection, precedence between rules, working principle.
 
 # Common contracts
 

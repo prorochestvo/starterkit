@@ -5,7 +5,7 @@
     "email": "seilbekskindirov@gmail.com"
   },
   "metadata": {
-    "description": "Personal engineering starterkit: a stack-agnostic plan/implement/review pipeline, per-stack conventions, and distilled book knowledge as on-demand skills.",
+    "description": "Personal engineering starterkit: a stack-agnostic plan/implement/review pipeline and per-stack conventions as on-demand skills.",
     "version": "1.0.0"
   },
   "plugins": [
@@ -24,32 +24,14 @@
     {
       "name": "pipeline",
       "source": "./plugins/pipeline",
-      "description": "Stack-agnostic engineering pipeline: architect, engineer, reviewer (three parallel reviewers), testdoctor agents plus plan lifecycle, handoff, permission sync, and onboarding skills.",
+      "description": "Stack-agnostic engineering pipeline: architect, engineer, reviewer (three parallel reviewers) agents plus plan lifecycle, handoff, permission sync, and onboarding skills.",
       "category": "workflow"
-    },
-    {
-      "name": "stack-go",
-      "source": "./plugins/stack-go",
-      "description": "Go performance doctrine. Go conventions, mistakes, concurrency and lint rules moved to core:engineering; the old skill names are stubs for one release.",
-      "category": "stack"
     },
     {
       "name": "stack-flutter",
       "source": "./plugins/stack-flutter",
       "description": "Flutter/Dart conventions: state management discipline, forbidden constructs, test structure, error contract.",
       "category": "stack"
-    },
-    {
-      "name": "stack-scala",
-      "source": "./plugins/stack-scala",
-      "description": "Scala/ZIO conventions: expression style, call and constructor form, declarations, duplication and hygiene.",
-      "category": "stack"
-    },
-    {
-      "name": "knowledge",
-      "source": "./plugins/knowledge",
-      "description": "Distilled engineering doctrine from foundational books: DDD, SQL antipatterns, PostgreSQL performance, testing, data systems, software design, forecasting. MongoDB modeling and production stability moved to core:engineering.",
-      "category": "knowledge"
     }
   ]
 }

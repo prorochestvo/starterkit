@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:cli-git`). Covers: Creating, naming, switching, or deleting branches, landing a branch as a squash commit, rebasing branches after one, removing worktrees, promoting an integration branch into the default branch, or checking commit permissions
+Leaf of `core:dev-flow`. Covers: Creating, naming, switching, or deleting branches, landing a branch as a squash commit, rebasing branches after one, removing worktrees, promoting an integration branch into the default branch, or checking commit permissions
 
 # Branches
 

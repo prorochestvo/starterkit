@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:task-management`). Covers: the list of open entries; capture of side-questions, ideas, deferred concerns and deferred review findings; priorities; the filename and its origin-plan prefix; triage; the accepted and dropped endings. Load it when something that is not the task comes up during a task, when a review finding is deferred, or when the backlog is triaged.
+Leaf of `core:dev-flow`. Covers: the list of open entries; capture of side-questions, ideas, deferred concerns and deferred review findings; priorities; the filename and its origin-plan prefix; triage; the accepted and dropped endings. Load it when something that is not the task comes up during a task, when a review finding is deferred, or when the backlog is triaged.
 
 # The backlog — `.agents/plans/backlog/`
 
@@ -17,6 +17,10 @@ each open entry, with name and title. Open an entry only to work on it or triage
 Do not put a critical finding into the backlog. A critical finding is a security exposure,
 a data-loss risk, broken production or stage, or a failing gate that the current work
 depends on. Fix it in the current work immediately.
+
+Record in the backlog only a bug fix, a potential vulnerability, or work deferred from a
+plan. Do not record an idea that is over-engineering: a simpler mechanism or a smaller
+scope gives the same result.
 
 Run `backlog-triage.sh --list` first. If an open entry covers the question, add a dated
 note to it. If not, write a new entry.

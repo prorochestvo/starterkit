@@ -115,7 +115,7 @@ skip the rule. R33 is shell-bound, not Go-bound: it applies where a script sets 
 In a repository that is not Go (for example a Flutter client or a Scala service), apply
 the rules that apply in all languages. List the Go-bound rules under `## Clean` as
 **N/A — Go-bound**. Do not audit the style of that language: its stack skill
-(`stack-flutter:conventions`, `stack-scala:conventions`) controls it. A report that a Go
+(`stack-flutter:conventions`) controls it. A report that a Go
 idiom is absent from Dart or Scala is a false positive. An audit that gives false
 positives is not used.
 

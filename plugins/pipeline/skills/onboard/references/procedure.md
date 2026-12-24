@@ -26,9 +26,9 @@ the path exists. Never assume the full set or stop the run for one missing path.
 
 - `.claude/settings.json` exists and is committed (check that the project's
   `.gitignore` permits it) and contains `extraKnownMarketplaces.starterkit` and
-  `enabledPlugins` for `pipeline@starterkit`, `knowledge@starterkit` and the stack
-  plugin of the repository (`go.mod` → `stack-go`, `pubspec.yaml` → `stack-flutter`,
-  `build.sbt` → `stack-scala`).
+  `enabledPlugins` for `pipeline@starterkit` and, for a Flutter repository
+  (`pubspec.yaml`), `stack-flutter@starterkit`. Go has no stack plugin: its rules are in
+  `core:engineering`.
 - If the file is absent, tell the owner to run `install.sh <stack> .` from the
   starterkit repository (do not build it by hand). `install.sh` has no Scala stack.
   For a Scala repository, put the missing file in the open-items list. If keys are
@@ -52,16 +52,16 @@ the path exists. Never assume the full set or stop the run for one missing path.
 - **Keep the useful content before you delete.** Read each legacy agent and section,
   and sort its content three ways. A *project fact* goes into a CLAUDE.md section:
   ALL roles see it there, not only one agent. A *general rule* for every project:
-  propose it for the starterkit canon (stack conventions or a knowledge skill).
+  propose it for the starterkit canon (stack conventions).
   Delete the rest. Example: a rule for the location of test-only code went into
   `core:engineering` leaf `go-conventions.md`.
 - If `.claude/agents/*.md` files duplicate pipeline roles
-  (architect/engineer/reviewer/testdoctor under any name, such as `gocode-*`,
+  (architect/engineer/reviewer under any name, such as `gocode-*`,
   `site-*`, `flutter-*`): ⚠️ recommend deletion after you keep the useful content.
   The plugin supplies the roles.
 - For specialist agents of the project: ⚠️ recommend this: project facts go into a
-  CLAUDE.md section, and the method and the principles go into an existing knowledge
-  skill (or a new skill that you propose for the starterkit). Keep an agent only if it
+  CLAUDE.md section, and the method and the principles go into an existing skill
+  (or a new skill that you propose for the starterkit). Keep an agent only if it
   is a really different *role*, not knowledge plus facts.
 - If `.claude/commands/new-plan.md` or `complete-plan.md` exists, recommend deletion:
   the pipeline skills replace them.
@@ -148,8 +148,8 @@ the path exists. Never assume the full set or stop the run for one missing path.
 ## 6. Agent memory (mechanical + judgment)
 
 - Rename `.claude/agent-memory/<old-agent-name>/` directories of renamed agents to the
-  pipeline names (`architect`, `engineer`, `reviewer`, `testdoctor`), so that the
-  memory is kept. An agent of the fixer or doctor type becomes `testdoctor`.
+  pipeline names (`architect`, `engineer`, `reviewer`), so that the
+  memory is kept. An agent of the fixer or doctor type becomes `engineer`.
 - Read the memory files. Keep `feedback_*` files with live rules (verify their claims
   against the code, not from memory). For `project_*` files about completed or
   abandoned work: ⚠️ recommend deletion. Update each `MEMORY.md` index after a change.
@@ -180,7 +180,7 @@ repository:
 
 ## 9. Final verification
 
-- Make sure that the session sees the pipeline agents and the stack and knowledge
+- Make sure that the session sees the pipeline agents and the stack
   skills. A new shell can need one interactive `claude` start, in which the owner
   accepts the trust dialog and the marketplace install prompt. Until then, headless
   runs skip permissions.

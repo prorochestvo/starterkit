@@ -13,7 +13,7 @@ Steps:
 
 1. Read the project's `.claude/settings.json`. If it is absent, stop and tell the owner
    to scaffold first (install.sh): this skill merges, it does not create the file.
-2. Find the active stacks in `enabledPlugins` (`stack-go@...`, `stack-flutter@...`).
+2. Find the active stacks: `go.mod` in the repository (Go), `stack-flutter@...` in `enabledPlugins` (Flutter).
 3. Read `core.json` and the fragment of each active stack.
 4. **Merge by addition only.** Add the `allow` and `deny` entries of the fragments to
    the existing arrays. Never remove or change an existing entry. Never change other

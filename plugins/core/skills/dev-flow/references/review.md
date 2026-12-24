@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:workflow`). Covers: Running the mandatory review cycle or a requested review
+Leaf of `core:dev-flow`. Covers: Running the mandatory review cycle or a requested review
 
 # Review
 

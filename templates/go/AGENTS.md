@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 > **Template note.** Replace every `<...>` placeholder with real project values, then
 > delete this note. Conventions (style, test structure, error contract, code
-> organization) come from the `stack-go` plugin skills — this file holds only what is
+> organization) come from the `core:engineering` leaves `go-*.md` — this file holds only what is
 > specific to THIS project.
 
 ## What this service is
