@@ -21,24 +21,9 @@ Do not write production code.
 Move the active plan that `$ARGUMENTS` identifies from `.agents/plans/` to
 `.agents/plans/completed/`.
 
-Follow `references/plans.md`, section "Completing a plan":
-cleanup, gates, the unchanged plan id, legacy shapes. If you cannot load it, stop and
-report: install core@starterkit.
-
-Steps:
-
-0. If a root `plans/` directory exists, stop and run `pipeline:onboard` first.
-1. Resolve `$ARGUMENTS` (plan id, number, slug, or filename) to exactly one file in
-   `.agents/plans/`. If no file or more than one file matches, ask the owner to choose.
-2. Do the cleanup and the gates of "Completing a plan". If a gate fails, stop and report;
-   do not move the file.
-3. Verify that the plan is true, as `plans.md` says.
-4. Show the plan's `## Decision log` to the owner. Move the file only after the owner
-   has seen it.
-5. `git mv .agents/plans/<file> .agents/plans/completed/<file>` unchanged. If the
-   destination exists, stop and ask.
-6. Update each link with the old directory path to `completed/`.
-7. Report as in `plans.md`.
+Follow `references/plans.md`, section "Completing a plan". It holds every step: resolve the
+plan, clean up, run the gates, verify the plan, show the decision log, move the file, update
+links, report. If you cannot load it, stop and report: install core@starterkit.
 
 Write what the plan leaves open (deferred work, refuted findings, decisions for the
 owner) into the plan **before** you run this skill. Do not change the plan during the move.
