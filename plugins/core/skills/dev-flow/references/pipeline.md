@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow`. Covers: The canonical plan-first pipeline - plan with its own review cycle (parallel reviewers, then codex), implement, gate, staged review (code reviewers, standards audit), one-commit completion with cleanup - plus per-role model/effort assignments, and the decision log. Load before planning, implementing, reviewing, or completing non-trivial work in a repo whose AGENTS.md carries a "Working agreement" block - writing or reading a .agents/plans/YYMMDD.NNNN.slug.md, recording or triaging a side-question in .agents/plans/backlog/ (the plan and backlog rules themselves live in `references/plans.md` and `references/backlog.md`), creating or completing a plan (`references/plan-commands.md`), launching architect / engineer / reviewer / testdoctor agents, running the project gate before review, or deciding how many parallel reviewers to run.
+Leaf of `core:dev-flow`. Covers: The canonical plan-first pipeline - plan with its own review cycle (parallel reviewers, then codex), implement, gate, staged review (code reviewers, standards audit), one-commit completion with cleanup - plus per-role model/effort assignments, and the decision log. Load before planning, implementing, reviewing, or completing non-trivial work in a repo whose AGENTS.md carries a "Working agreement" block - writing or reading a .agents/plans/YYMMDD.NNNN.slug.md, recording or triaging a side-question in .agents/plans/backlog/ (the plan and backlog rules themselves live in `references/plans.md` and `references/backlog.md`), creating or completing a plan (`references/plan-commands.md`), launching architect / engineer / reviewer agents, running the project gate before review, or deciding how many parallel reviewers to run.
 
 # Working agreement
 
@@ -34,8 +34,8 @@ on the `PATH`). If they are absent, install core@starterkit.
    Put side tasks and details that do not block the work in
    `.agents/plans/backlog/`, one file each, and continue the cycle. Resolve a real
    blocker with the rule in **Decisions**; do not stop for the owner. The project gate
-   must pass before review. The stage that sees a gate failure fixes it; give the work
-   to the `testdoctor` agent only when the cause is unclear. If the project has no gate,
+   must pass before review. The stage that sees a gate failure fixes it; use the
+   `engineer` agent test triage only when the cause is unclear. If the project has no gate,
    proceed and report it. Record a deviation from the plan in the plan. Chain gate and
    commit with `&&`, never `;`.
 3. **Review** — two phases, in this order. `references/review.md` holds the
@@ -108,10 +108,9 @@ active tasks are done, never mid-stage. Background subagents keep their own cont
 | architect / plan review | medium | `plan-review-external` + high |
 | engineer | medium (drives the `implementer`; writes only as the fallback) | `implementer` + medium (writes the code); `implementer-fallback` |
 | reviewer | medium | `code-review-external` + high |
-| testdoctor | medium | — |
 
 The default Claude model of each agent is the `model:` in its frontmatter: `opus` for
-the architect and the reviewers, `sonnet` for the engineer and the testdoctor. Medium is
+the architect and the reviewers, `sonnet` for the engineer. Medium is
 the default effort. Raise one role in its agent frontmatter when a project needs it.
 The `implementer-fallback` writes only when the `implementer` cannot run.
 Each `reviewer` agent, in plan review and in code review, has the `code-review` role.

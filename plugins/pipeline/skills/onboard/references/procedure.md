@@ -56,7 +56,7 @@ the path exists. Never assume the full set or stop the run for one missing path.
   Delete the rest. Example: a rule for the location of test-only code went into
   `core:engineering` leaf `go-conventions.md`.
 - If `.claude/agents/*.md` files duplicate pipeline roles
-  (architect/engineer/reviewer/testdoctor under any name, such as `gocode-*`,
+  (architect/engineer/reviewer under any name, such as `gocode-*`,
   `site-*`, `flutter-*`): ⚠️ recommend deletion after you keep the useful content.
   The plugin supplies the roles.
 - For specialist agents of the project: ⚠️ recommend this: project facts go into a
@@ -148,8 +148,8 @@ the path exists. Never assume the full set or stop the run for one missing path.
 ## 6. Agent memory (mechanical + judgment)
 
 - Rename `.claude/agent-memory/<old-agent-name>/` directories of renamed agents to the
-  pipeline names (`architect`, `engineer`, `reviewer`, `testdoctor`), so that the
-  memory is kept. An agent of the fixer or doctor type becomes `testdoctor`.
+  pipeline names (`architect`, `engineer`, `reviewer`), so that the
+  memory is kept. An agent of the fixer or doctor type becomes `engineer`.
 - Read the memory files. Keep `feedback_*` files with live rules (verify their claims
   against the code, not from memory). For `project_*` files about completed or
   abandoned work: ⚠️ recommend deletion. Update each `MEMORY.md` index after a change.

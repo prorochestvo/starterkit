@@ -29,7 +29,7 @@ Say the task in plain words. The skill loads when the task matches its descripti
 | Set up a new or existing project | `/pipeline:onboard` | `pipeline:onboard` checks the wiring, permissions, `AGENTS.md` and the plans layout |
 | Start a non-trivial change | "make a plan for X" | `pipeline:new-plan` writes `.agents/plans/YYMMDD.NNNN.slug.md`; the `architect` agent plans; reviewers check the plan |
 | Do the plan | "implement the plan" | `pipeline:working-agreement`: the `engineer` agent implements, the gate runs (`make verify`), then the review |
-| Fix failing tests | paste the failure | the `testdoctor` agent finds the cause and fixes it |
+| Fix failing tests | paste the failure | the `engineer` agent finds the cause and fixes it |
 | Review a change | "review" | three `reviewer` agents in parallel, then the `code-standards-auditor` agent |
 | Get an independent opinion | "ask codex", "second opinion" | `core:agents` leaf `codex.md` (needs the `codex` CLI) |
 | Finish a plan | "complete the plan" | `pipeline:complete-plan` checks the gates and moves the plan to `plans/completed/` |
@@ -65,7 +65,7 @@ Three settings control the models. Each one controls a different part of the wor
 | Part | Set in | Default |
 |---|---|---|
 | Main session: talks to you, coordinates the agents | `/model` or `"model"` in `settings.json` | your account default |
-| Subagents: `architect`, `engineer`, `reviewer`, `testdoctor`, `code-standards-auditor` | the agent's `model:` frontmatter; `CLAUDE_CODE_SUBAGENT_MODEL` in `settings.json` `env` | `architect`, `reviewer`, `testdoctor`: opus; `engineer`: sonnet; auditor: the main model |
+| Subagents: `architect`, `engineer`, `reviewer`, `code-standards-auditor` | the agent's `model:` frontmatter; `CLAUDE_CODE_SUBAGENT_MODEL` in `settings.json` `env` | `architect`, `reviewer`: opus; `engineer`: sonnet; auditor: the main model |
 | Roles: headless calls to a CLI (the implementer that writes code, external reviewers, hook calls) | `~/.claude/starterkit.json` | see `starterkit-role --list` |
 
 Rules:
