@@ -9,8 +9,7 @@
     }
   },
   "enabledPlugins": {
-    "pipeline@starterkit": true,
-    "knowledge@starterkit": true
+    "pipeline@starterkit": true
   },
   "permissions": {
     "allow": [

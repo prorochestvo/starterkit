@@ -1,4 +1,4 @@
-Leaf of `core:dev-flow` (was skill `core:status-brief`). Covers: Build an HTML status brief of a project - environments, InProgress, InBlock, TODO, Done, Backlog - from a brief.json with the bundled build_brief.py, and open it in the browser. Use when the operator asks for the brief ("бриф", "html бриф", "обнови бриф", "что у нас происходит", "план на неделю", "где я нужен", "status brief"), or after a state change worth showing.
+Leaf of `core:dev-flow`. Covers: Build an HTML status brief of a project - environments, InProgress, InBlock, TODO, Done, Backlog - from a brief.json with the bundled build_brief.py, and open it in the browser. Use when the operator asks for the brief ("бриф", "html бриф", "обнови бриф", "что у нас происходит", "план на неделю", "где я нужен", "status brief"), or after a state change worth showing.
 
 # Status brief
 

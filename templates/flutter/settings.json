@@ -10,7 +10,6 @@
   },
   "enabledPlugins": {
     "pipeline@starterkit": true,
-    "stack-flutter@starterkit": true,
-    "knowledge@starterkit": true
+    "stack-flutter@starterkit": true
   }
 }

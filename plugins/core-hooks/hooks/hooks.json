@@ -1,17 +1,6 @@
 {
-  "description": "Hooks: a commit-message review on shared branches, a check of pull request text for AI attribution lines, an advisory question quorum, the skill-tuner remark marker, and the skill-incubator trial list at session start. scripts/with-core.sh runs each hook with the bin/ of the core plugin on PATH.",
+  "description": "Hooks: a commit-message review on shared branches, a check of pull request text for AI attribution lines, an advisory question quorum, and the skill-tuner remark marker. scripts/with-core.sh runs each hook with the bin/ of the core plugin on PATH.",
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/with-core.sh\" sessionstart-incubator-triggers.sh",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

@@ -1,4 +1,4 @@
-Leaf of `core:engineering` (was skill `stack-go:conventions`). Covers: Go project conventions that need judgment - code placement, deduplication policy, the error-handling contract, test-code boundaries, and build hygiene. Load before writing, placing, or reviewing any Go code. The conventions that a linter enforces are in `go-lint.md`.
+Leaf of `core:engineering`. Covers: Go project conventions that need judgment - code placement, deduplication policy, the error-handling contract, test-code boundaries, and build hygiene. Load before writing, placing, or reviewing any Go code. The conventions that a linter enforces are in `go-lint.md`.
 
 # Go conventions
 

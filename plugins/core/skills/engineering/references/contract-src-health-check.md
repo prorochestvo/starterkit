@@ -70,3 +70,10 @@ redaction contract.
 
 Expose detailed readiness only where it is operationally appropriate. If
 the report shows internal topology, protect it. Keep liveness simple.
+
+## Tests
+
+For each dependency, add a test that makes only that dependency fail.
+The test checks that the endpoint still answers within its timeout, that
+the failed component is unhealthy, and that the other components are
+`ok`.

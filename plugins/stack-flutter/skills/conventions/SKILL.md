@@ -50,7 +50,7 @@ Interface rules:
 - External technologies include HTTP, storage, platform channels, URL launch, TTS, media, clock, UUID and third-party SDKs.
 - Register adapters only at the composition root. A change of technology then changes only the adapter and its registration.
 - Keep each of these interfaces, also when it has only one implementation. Do not inline it.
-- For Flutter, this rule overrides the "interfaces are the cost" and "not speculation" rules in `knowledge:software-design`. The interface lets you replace a technology with a change to only the adapter and its registration.
+- For Flutter, this rule overrides any general rule that prefers fewer interfaces or warns against speculative interfaces. The interface lets you replace a technology with a change to only the adapter and its registration.
 
 Coverage rules:
 
@@ -60,7 +60,7 @@ Coverage rules:
 - For all files in the UI directories together, line coverage must be at least 50%.
 - Count a file that is not in `lcov.info` as 0%. `flutter test --coverage` omits a file that no test imports.
 - Exclude only generated files: `*.g.dart`, `*.freezed.dart`, and each other file that the build or `flutter gen-l10n` writes.
-- For Flutter business logic, these targets override "never make a number the goal" in `knowledge:testing-doctrine`. The ban in that skill on tests that only add coverage still applies.
+- For Flutter business logic, these targets override any general rule that says not to make a number the goal. The ban on tests that only add coverage still applies.
 
 ## Widget and async rules
 
