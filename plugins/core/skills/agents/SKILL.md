@@ -9,7 +9,8 @@ Read only the rows that match the task; read every matching row; do not read oth
 |---|---|
 | Codex by name, `review`, `second-opinion`, contested blocker, work-type route to Codex, "спроси у codex" | ${CLAUDE_SKILL_DIR}/references/codex.md |
 | fresh headless Claude, claude-call, "спроси свежего клода", "прогони через haiku" | ${CLAUDE_SKILL_DIR}/references/claude.md |
-| OpenRouter, other-vendor model, model choice, quota fallback, Gemini by name | ${CLAUDE_SKILL_DIR}/references/openrouter.md |
+| OpenRouter call | ${CLAUDE_SKILL_DIR}/references/openrouter.md |
+| OpenRouter model choice (`-m`), other-vendor model, when to use OpenRouter, quota fallback, a failed call, Gemini by name | ${CLAUDE_SKILL_DIR}/references/openrouter-guide.md |
 
 ## Instructions and skills
 | Task signal | Leaf |
