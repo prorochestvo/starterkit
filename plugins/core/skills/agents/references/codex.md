@@ -24,7 +24,7 @@ If a role applies, the model comes from `starterkit-role <role>`: pass the first
 the `codex` line to `-m`. `core:dev-flow` leaf `review.md` names the roles.
 
 Other entry points, all leaves of `core:agents`: `claude.md` (the `claude` lane),
-`openrouter.md` (the `openrouter` lane, and its section "Gemini by name").
+`openrouter.md` (the `openrouter` lane); `openrouter-guide.md` (section "Gemini by name").
 
 ## Canonical invocation
 

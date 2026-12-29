@@ -11,6 +11,8 @@
 # preliminary opinion, not a benchmark: entries with score_n below 3 are weakly supported,
 # and entries without score were rated by none.
 #
+# The CLI task tiers (-t summary|draft|review) hold the picks in use; the list below is
+# the survey behind them.
 # Preliminary picks by task (models with an id, cheapest adequate first):
 #   mechanical, quick-check: deepseek_flash, qwen36_flash (or the CLI's free tier)
 #   code-review, alternative-review: deepseek_v32, kimi_k25

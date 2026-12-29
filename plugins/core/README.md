@@ -92,7 +92,7 @@ Exit status:
 - The `agents` leaves `claude.md` and `codex.md` call the `claude` and `codex` CLIs, which send
   their prompts to Anthropic and OpenAI. `claude-call` sends its prompt to the Anthropic
   Messages API when `STARTERKIT_ANTHROPIC_KEY_COMMAND` is set, and otherwise to `claude -p`.
-- Gemini requests (the Gemini section of `openrouter.md`) go through `openrouter-cli`
+- Gemini requests (the Gemini section of `openrouter-guide.md`) go through `openrouter-cli`
   (OpenRouter).
 - Each of these runs only when a skill or a command calls it. The installation sends no
   data.
