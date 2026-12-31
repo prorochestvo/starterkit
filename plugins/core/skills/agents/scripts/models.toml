@@ -14,7 +14,7 @@
 # The CLI task tiers (-t summary|draft|review) hold the picks in use; the list below is
 # the survey behind them.
 # Preliminary picks by task (models with an id, cheapest adequate first):
-#   mechanical, quick-check: deepseek_flash, qwen36_flash (or the CLI's free tier)
+#   mechanical, quick-check: deepseek_flash (or the CLI's free tier)
 #   code-review, alternative-review: deepseek_v32, kimi_k25
 #   architecture, reasoning: deepseek_v4_pro; stronger: qwen38_max
 #   large-context: kimi_k25
@@ -110,14 +110,6 @@ cost_tier = "cheap"
 name = "Reflection Beam 1.0"
 id = "reflection/beam-1.0-501b-a23b"
 destination = ["reasoning", "code-review"]
-cost_tier = "cheap"
-
-[models.chn.alibaba.qwen36_flash]
-name = "Qwen3.6 Flash"
-id = "qwen/qwen3.6-flash"
-destination = ["quick-check", "mechanical"]
-score = 6
-score_n = 1
 cost_tier = "cheap"
 
 [models.chn.deepseek.deepseek_flash]

@@ -5,8 +5,8 @@ When AI_OPENROUTER_KEY_COMMAND is set (in the environment or a .env below), the 
 what that shell command prints, and a failing command stops the run with its exit code.
 Otherwise AI_OPENROUTER_KEY is read from the environment, then from
 ${XDG_CONFIG_HOME:-$HOME/.config}/cli-openrouter/.env, then from the .env in this
-skill's directory. Sends one chat
-completion, prints the answer on stdout and a cost line on stderr.
+skill's directory. AI_OPENROUTER_TIER sets the default tier (free when unset); it is
+read from the same places, in the same order. Sends one chat completion, prints the answer on stdout and a cost line on stderr.
 
 Usage:
   or [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think] [--caller NAME] [PROMPT]
@@ -36,6 +36,7 @@ ENV_FILES = (
 )
 KEY_VAR = "AI_OPENROUTER_KEY"
 KEY_COMMAND_VAR = "AI_OPENROUTER_KEY_COMMAND"
+TIER_VAR = "AI_OPENROUTER_TIER"
 # Sent as X-Title: OpenRouter groups spend by it. Scripts set it with --caller.
 caller = "claude-code"
 
@@ -334,10 +335,14 @@ def main():
     if argv and argv[0] == "models":
         return cmd_models(argv[1] if len(argv) > 1 else None)
 
+    tier = os.environ.get(TIER_VAR) or env_files_value(TIER_VAR) or "free"
+    if tier not in TIERS:
+        die("%s=%s is not a tier (%s)" % (TIER_VAR, tier, ", ".join(sorted(TIERS))))
     ap = argparse.ArgumentParser(prog="or", add_help=True)
     ap.add_argument("prompt", nargs="?", default="")
-    ap.add_argument("-t", "--tier", choices=sorted(TIERS), default="free",
-                    help="task type: free (default), summary, draft, review; or cost tier cheap, luna")
+    ap.add_argument("-t", "--tier", choices=sorted(TIERS), default=tier,
+                    help="task type: summary, draft, review, free; or cost tier cheap, luna"
+                         " (default: %(default)s, set by " + TIER_VAR + ")")
     ap.add_argument("-m", "--model", help="OpenRouter provider/model ID or models.toml alias; overrides --tier")
     ap.add_argument("-s", "--system", default="")
     ap.add_argument("-n", "--max-tokens", type=int)
