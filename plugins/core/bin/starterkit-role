@@ -249,13 +249,14 @@ def lane_problem(lane, cache):
 
 
 def model_ids():
-    """The alias table of model-id: alias -> (id, OpenRouter vendor prefix)."""
+    """The alias table of model-id: alias -> (id, OpenRouter id or None)."""
     path = BIN / "model-id"
     try:
         loader = importlib.machinery.SourceFileLoader("model_id", str(path))
         module = importlib.util.module_from_spec(importlib.util.spec_from_loader("model_id", loader))
         loader.exec_module(module)
-        return module.load()
+        return {alias: (model, None if vendor is None else module.openrouter_id(alias, model, vendor))
+                for alias, (model, vendor) in module.load().items()}
     except (OSError, ImportError, SyntaxError):
         return {}
 
@@ -263,8 +264,8 @@ def model_ids():
 def lane_model(alias, lane, ids):
     if lane == "claude" or alias not in ids or ids[alias][1] is None:
         return alias
-    model, vendor = ids[alias]
-    return vendor + model if lane == "openrouter" else model
+    model, openrouter = ids[alias]
+    return openrouter if lane == "openrouter" else model
 
 
 # Resolution ---------------------------------------------------------------------------
