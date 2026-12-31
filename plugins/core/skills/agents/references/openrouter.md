@@ -12,7 +12,7 @@ openrouter-cli [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think
 
 | Tier | Use |
 |---|---|
-| `free` | Default for mechanical work that is easy to check; $0. |
+| `free` | Default for mechanical work that is easy to check; $0. `AI_OPENROUTER_TIER` in the environment or the key `.env` sets another default. |
 | `summary` | Summarize, translate, classify or extract supplied text; use for large input. |
 | `draft` | Write text or code that the caller checks and edits. |
 | `review` | Independently review a focused diff, design or plan; medium reasoning by default. |
