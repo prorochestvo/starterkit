@@ -2,7 +2,7 @@
 """model-id - resolve a model alias to the exact model id.
 
     model-id ALIAS               luna -> gpt-6-luna, g-pro -> gemini-4-argon
-    model-id --openrouter ALIAS  luna -> openai/gpt-6-luna
+    model-id --openrouter ALIAS  luna -> ~openai/gpt-luna-latest
     model-id --list              every alias and its id
 
 Each lane keeps its exact ids in one file under skills/agents/models/. codex.json has
@@ -14,7 +14,8 @@ ids for claude-call. They have no OpenRouter id:
 
 All other files (hooks, scripts, skills, agents) name a model by its alias and resolve
 it here. Thus a model upgrade changes one line in one file. The OpenRouter id of a GPT
-model comes from the same entry (openai/<id>) and is not kept separately. An unknown
+model is the OpenRouter router id of its family (~openai/gpt-<alias>-latest), because
+OpenRouter lists a new GPT version later than codex gets it. An unknown
 alias gives exit status 2 and an empty stdout, so a caller can continue without the id.
 """
 import json
@@ -23,7 +24,8 @@ import sys
 
 MODELS = os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir, "skills", "agents", "models")
 # The vendor prefix makes the OpenRouter id. None: the model has no OpenRouter id.
-SOURCES = (("codex", "openai/"), ("gemini", "google/"), ("openrouter", ""), ("claude", None))
+# "family": the OpenRouter id is ~openai/gpt-<alias>-latest, not the vendor prefix plus the id.
+SOURCES = (("codex", "family"), ("gemini", "google/"), ("openrouter", ""), ("claude", None))
 
 
 def load():
@@ -37,6 +39,13 @@ def load():
         except (OSError, ValueError) as error:
             sys.stderr.write("model-id: cannot read %s: %s\n" % (path, error))
     return table
+
+
+def openrouter_id(alias, model, vendor):
+    """The OpenRouter id of an alias whose vendor is not None."""
+    if vendor == "family":
+        return "~openai/gpt-%s-latest" % alias
+    return vendor + model
 
 
 def main(argv):
@@ -57,7 +66,7 @@ def main(argv):
     if openrouter and vendor is None:
         sys.stderr.write("model-id: %r has no OpenRouter id\n" % alias)
         return 2
-    print(vendor + model if openrouter else model)
+    print(openrouter_id(alias, model, vendor) if openrouter else model)
     return 0
 
 

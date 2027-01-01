@@ -11,8 +11,10 @@
 # preliminary opinion, not a benchmark: entries with score_n below 3 are weakly supported,
 # and entries without score were rated by none.
 #
+# The CLI task tiers (-t summary|draft|review) hold the picks in use; the list below is
+# the survey behind them.
 # Preliminary picks by task (models with an id, cheapest adequate first):
-#   mechanical, quick-check: deepseek_flash, qwen36_flash (or the CLI's free tier)
+#   mechanical, quick-check: deepseek_flash (or the CLI's free tier)
 #   code-review, alternative-review: deepseek_v32, kimi_k25
 #   architecture, reasoning: deepseek_v4_pro; stronger: qwen38_max
 #   large-context: kimi_k25
@@ -39,15 +41,6 @@ cost_tier = "moderate"
 name = "OpenAI Lumi"
 id = ""
 destination = ["development", "code-review", "reasoning"]
-
-[models.usa.google.gemini_pro]
-name = "Gemini 2.5 Pro"
-id = "google/gemini-2.5-pro"
-destination = ["large-context", "code-review", "alternative-review"]
-score = 7.4
-score_n = 5
-cost_tier = "moderate"
-explicit_only = true
 
 [models.chn.alibaba.qwen38_max]
 name = "Qwen3.8 Max"
@@ -108,14 +101,6 @@ cost_tier = "cheap"
 name = "Reflection Beam 1.0"
 id = "reflection/beam-1.0-501b-a23b"
 destination = ["reasoning", "code-review"]
-cost_tier = "cheap"
-
-[models.chn.alibaba.qwen36_flash]
-name = "Qwen3.6 Flash"
-id = "qwen/qwen3.6-flash"
-destination = ["quick-check", "mechanical"]
-score = 6
-score_n = 1
 cost_tier = "cheap"
 
 [models.chn.deepseek.deepseek_flash]
