@@ -42,15 +42,6 @@ name = "OpenAI Lumi"
 id = ""
 destination = ["development", "code-review", "reasoning"]
 
-[models.usa.google.gemini_pro]
-name = "Gemini 2.5 Pro"
-id = "google/gemini-2.5-pro"
-destination = ["large-context", "code-review", "alternative-review"]
-score = 7.4
-score_n = 5
-cost_tier = "moderate"
-explicit_only = true
-
 [models.chn.alibaba.qwen38_max]
 name = "Qwen3.8 Max"
 id = "qwen/qwen3.8-max-0902"
