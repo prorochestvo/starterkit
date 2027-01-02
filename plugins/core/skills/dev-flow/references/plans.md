@@ -14,8 +14,8 @@ Each project keeps its material for agents below one root, `.agents/`:
 | Path | Holds |
 |---|---|
 | `.agents/plans/` | active plans, `YYMMDD.NNNN.slug.md` |
-| `.agents/plans/completed/` | shipped plans, moved here unchanged |
-| `.agents/plans/history/` | abandoned or superseded plans, moved here unchanged |
+| `.agents/plans/completed/` | shipped plans, moved here under the same name |
+| `.agents/plans/history/` | abandoned or superseded plans, moved here under the same name |
 | `.agents/plans/backlog/` | open and dropped side-questions (see [backlog.md](backlog.md)) |
 | `.agents/specs/` | specs for agents: contracts, conventions, runbooks that an agent follows |
 | `.agents/scripts/` | scripts written for or by agents: owner-action handoffs, one-off migrations, probes |
@@ -26,8 +26,9 @@ root; `CLAUDE.md` is a symlink to it. `pipeline:onboard` migrates a project that
 `plans/` tree. While a root `plans/` exists, do not write to `.agents/plans/`: two trees
 with independent numbers would collide. `plan-name.sh` refuses to run in that state.
 
-Write one plan for each concern. A plan without the `state` field (old format) has no
-reliable status: verify its completion against the code, not the header.
+Write one plan for each concern. The boxes of a plan are its recorded progress. A plan
+without the `state` field (old format) has no reliable status. Verify completion against
+the code before you report a plan as done.
 
 ## Naming and the plan id
 
@@ -108,13 +109,14 @@ plan-name.sh -t '<title>'
 ```
 
    The lines below the title are the plan state (see "Plan state"). Add
-   `- waits: <what it waits for, from whom>` there when the state is `blocked-owner`.
+   `- waits: <who>; <what>` there when the state is `blocked-owner`.
 3. If the plan comes from a `.agents/plans/backlog/` entry, move the entry's content into
    the plan. Fill the `backlog:` header line, and `origin plan:` if the entry's filename has
    a plan-id prefix. **Delete the backlog file**: accepted work is tracked as a plan, not in
    both places. Stage the deletion with the new plan, so that one commit holds the
    handover. The plan header cites the entry by its name at acceptance.
-4. Report the created path, the plan id, and the backlog entry that the plan took in, if
+4. Run `plan-check.sh` and fix each finding for this plan.
+5. Report the created path, the plan id, and the backlog entry that the plan took in, if
    any.
 
 Do not write production code when you create the plan file.
@@ -122,14 +124,14 @@ Do not write production code when you create the plan file.
 ## Plan state
 
 The list lines directly under the H1 title hold the state. Tick boxes and change fields in
-the commit that causes the change.
+the commit that causes the change, and run `plan-check.sh` before that commit.
 
 | Line | Value |
 |---|---|
 | `- state:` | `draft` (not agreed), `agreed`, `active` (work runs), `blocked-owner` |
-| `- waits:` | one line: what the plan waits for, from whom. Required for `blocked-owner` |
+| `- waits:` | `<who>; <what>` on one line, for example `owner; approve the scope`. Required for `blocked-owner`. For a wait on anything else, keep the state and add this line |
 | `- prio:` | `high`, `medium`, `low` |
-| `- days:` | estimate of the remaining work, in days |
+| `- days:` | estimate of the remaining work in days, a number only: `0.5` |
 
 - Each task heading carries a box: `### [ ] Task 1: Title` or `### [x] Task 1: Title`.
   A partly done or unverified task stays `[ ]`. A dropped task is `[-]` with the reason in
@@ -138,14 +140,12 @@ the commit that causes the change.
   too.
 - Progress is "N of M" boxes, never a percent. Dropped tasks do not count.
 - A plan with these fields has no `**Status:**` line. Put dated facts in the decision log.
-- The commit that completes a task ticks its box. The commit where `state` or `waits`
-  changes edits them.
+  When you convert an old plan, rename that line to `**History:**`.
 - A plan with no `[ ]` box is completed in the same work cycle.
 - Old plans without these fields stay valid. Do not convert them in bulk.
 - `plan-check.sh` checks the active plans. It exits 1 on a missing or invalid field,
-  `blocked-owner` without `waits`, a `**Status:**` line, no task boxes, or no open box
-  outside `completed/`.
-  It reports a plan with no field and no box as "old format" and does not fail on it.
+  `blocked-owner` without `waits`, a `**Status:**` line, a task heading without a valid
+  box, no task boxes, or no open box. It reports a plan with no field and no box as "old format" and does not fail on it.
 
 ## Content
 
@@ -162,7 +162,8 @@ including a chat statement that covers the plan's scope. Quote it in the plan. W
 open implementation questions, run its review cycle. The pipeline defines the reviewers,
 rounds and models: `references/pipeline.md`, or `references/workflow.md` where that
 pipeline does not apply. Put the findings into the plan until it is approved. Record a
-rejected recommendation in the plan with the reason.
+rejected recommendation in the plan with the reason. Set `state: agreed` when the plan is
+agreed.
 
 ## During execution
 
@@ -182,9 +183,8 @@ step of execution.
 ## Completing a plan
 
 Complete a plan when all its acceptance criteria are met and no `[ ]` box is left
-(see "Plan state"). Remove the state lines: the location in `completed/` is the state.
-In the pipeline this is the end of the cycle, after the commit and the cleanup of each temporary object (scratch files,
-work branches, tags, worktrees). `/pipeline:complete-plan` runs this procedure:
+(see "Plan state"). In the pipeline this is the end of the cycle, after the commit and the
+cleanup of each temporary object (scratch files, work branches, tags, worktrees). `/pipeline:complete-plan` runs this procedure:
 
 1. If a root `plans/` directory exists, stop: the project is not migrated. Run
    `pipeline:onboard` first.
@@ -210,26 +210,27 @@ work branches, tags, worktrees). `/pipeline:complete-plan` runs this procedure:
    plan only after the owner has seen it.
 6. **Verify that the plan is true.** Compare the plan's acceptance criteria with the
    implementation. If the implementation differs, record the deviation in the plan, then continue.
-7. Stage the plan first: `git add .agents/plans/<file>`. `git mv` does not stage
-   working-tree edits. Then move the file **unchanged**, to keep its history:
+7. Remove the `state`, `waits`, `prio` and `days` lines: the directory is the state now.
+   Stage the plan: `git add .agents/plans/<file>`. `git mv` does not stage
+   working-tree edits. Then move the file with no other change, to keep its history:
    `git mv .agents/plans/<file> .agents/plans/completed/<file>`. If the destination already
    exists, stop and ask. Two plans cannot have the same number, so a collision means that
    the plan was already completed or a number was used again.
 8. **Update path links.** A link with the directory path (`.agents/plans/<file>` in a
    README index, another plan, a decision record) must point at `completed/`. Search the
    repository for the filename and update each link, and each text that describes the plan
-   as active (an index row, another plan's status line). Run
-   `plan-check.sh`, and the project's check for dangling plan references if it has one.
+   as active (an index row, another plan's `waits` line). If the project has a check
+   for dangling plan references, run it.
 9. Report the move, the new path, the removed and remaining items with their sizes, and
    the space freed.
 
-Do not refactor or change the plan's content during the move.
+Except the state lines, do not change the plan's content during the move.
 
 ## Abandoning or superseding a plan
 
 A plan that will not be executed, or that another plan replaces, moves to
-`.agents/plans/history/` in the same way: `git mv` under its unchanged name. First add a
-line to the plan that records why it was abandoned and, if it is superseded, the id of the
+`.agents/plans/history/` in the same way: `git mv` under its unchanged name. First remove the
+state lines and add a line that records why it was abandoned and, if it is superseded, the id of the
 plan that replaces it. Update path links as in step 8.
 
 ## Legacy shapes — never rename history

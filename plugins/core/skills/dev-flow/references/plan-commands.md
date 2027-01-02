@@ -25,6 +25,6 @@ Follow `references/plans.md`, section "Completing a plan". It holds every step: 
 plan, clean up, run the gates, verify the plan, show the decision log, move the file, update
 links, report. If you cannot load it, stop and report: install core@starterkit.
 
-Tick the plan's last box in the commit that finishes its last task.
 Write what the plan leaves open (deferred work, refuted findings, decisions for the
-owner) into the plan **before** you run this skill. Do not change the plan during the move.
+owner) into the plan **before** you run this skill. Except the state lines, do not change
+the plan during the move.

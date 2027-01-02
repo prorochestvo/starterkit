@@ -6,8 +6,8 @@
 # Checks each active plan (PLANS_DIR/*.md; owner-feedback-*, review-* and README.md are
 # skipped). Findings, one per line "file: text", exit 1:
 #   a missing or invalid field: state, prio, days; blocked-owner without waits;
-#   a **Status:** line next to the fields; no task boxes; no open box while the plan
-#   is not in completed/.
+#   a **Status:** line next to the fields; a task heading without a valid box;
+#   no task boxes; no open box (the plan belongs in completed/).
 # A plan with none of the fields and no boxes is an old-format plan: one line
 # "file: old format, not checked", and it does not fail the run.
 # Exit 0 when clean, 1 with findings, 2 for a usage error.
@@ -37,10 +37,15 @@ for name in sorted(os.listdir(root)):
     if (not name.endswith(".md") or not os.path.isfile(path) or name == "README.md"
             or name.startswith(("owner-feedback-", "review-"))):
         continue
-    fields, boxes, in_header, seen_h1, status = {}, [], False, False, False
-    with open(path, encoding="utf-8") as f:
+    fields, boxes, bad = {}, [], 0
+    in_header = seen_h1 = status = fenced = False
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n")
+            if line.lstrip().startswith(("```", "~~~")):
+                fenced = not fenced
+            if fenced:
+                continue
             if not seen_h1 and line.startswith("# "):
                 seen_h1 = in_header = True
                 continue
@@ -54,6 +59,8 @@ for name in sorted(os.listdir(root)):
             m = re.match(r"^### \[([ xX-])\] ", line)
             if m:
                 boxes.append(m.group(1) != " ")
+            elif re.match(r"^### (Task \d+:|\[)", line):
+                bad += 1
     if not fields and not boxes:
         print("%s: old format, not checked" % name)
         continue
@@ -66,12 +73,13 @@ for name in sorted(os.listdir(root)):
     elif prio not in PRIOS: out.append("invalid prio: %r" % prio)
     days = fields.get("days")
     if days is None: out.append("missing field: days")
-    elif not re.fullmatch(r"\d+(\.\d+)?(\s.*)?", days): out.append("invalid days: %r" % days)
+    elif not re.fullmatch(r"\d+(\.\d+)?", days): out.append("invalid days: %r" % days)
     if state == "blocked-owner" and not fields.get("waits"):
         out.append("blocked-owner without waits")
     if status: out.append("**Status:** line next to the state fields")
+    if bad: out.append("%d task heading(s) without a valid box" % bad)
     if not boxes: out.append("no task boxes")
-    elif all(boxes): out.append("no open box: move the plan to completed/")
+    elif all(boxes) and not bad: out.append("no open box: move the plan to completed/")
     findings += ["%s: %s" % (name, t) for t in out]
 for t in findings:
     print(t)

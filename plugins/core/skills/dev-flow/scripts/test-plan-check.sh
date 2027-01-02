@@ -34,13 +34,14 @@ plan "$C" completed/261001.0003.done.md active low 1 x
 printf '# Index\n' > "$C/README.md"
 printf '# Feedback\n' > "$C/owner-feedback-261001.md"
 printf '# Review\n' > "$C/review-261001.md"
-WAITS='the owner: approve the scope' plan "$C" 261001.0002.ok2.md blocked-owner low 0.5 ' '
+WAITS='owner; approve the scope' plan "$C" 261001.0002.ok2.md blocked-owner low 0.5 ' '
 out="$(run "$C")"; rc=$?
 check 'clean: no output, exit 0' '0|' "$rc|$out"
 
 # Old format: one line, exit 0.
 O="$TMP/old"; mkdir -p "$O"
 printf '# Task Breakdown\n\n## Tasks\n\n### Task 1: A\n' > "$O/261001.0001.old.md"
+printf '```\n### [ ] Task 1: quoted\n```\n' >> "$O/261001.0001.old.md"
 out="$(run "$O")"; rc=$?
 check 'old format: one note, exit 0' '0|261001.0001.old.md: old format, not checked' "$rc|$out"
 
@@ -55,6 +56,9 @@ plan "$F" 261001.0006.nowaits.md blocked-owner high 1 ' '
 plan "$F" 261001.0007.noboxes.md active high 1
 plan "$F" 261001.0008.allticked.md active high 0 x X -
 printf '# T\n\n- state: active\n- prio: high\n- days: 1\n\n**Status:** agreed\n\n## Tasks\n\n### [ ] Task 1: T\n' > "$F/261001.0009.status.md"
+plan "$F" 261001.0010.badbox.md active high 1 x '~'
+printf '### Task 3: T\n' >> "$F/261001.0010.badbox.md"
+plan "$F" 261001.0011.prosedays.md active high '2 to 90' ' '
 expected="$(printf '%s\n' \
   '261001.0001.nostate.md: missing field: state' \
   "261001.0002.badstate.md: invalid state: 'doing'" \
@@ -64,7 +68,9 @@ expected="$(printf '%s\n' \
   '261001.0006.nowaits.md: blocked-owner without waits' \
   '261001.0007.noboxes.md: no task boxes' \
   '261001.0008.allticked.md: no open box: move the plan to completed/' \
-  '261001.0009.status.md: **Status:** line next to the state fields')"
+  '261001.0009.status.md: **Status:** line next to the state fields' \
+  '261001.0010.badbox.md: 2 task heading(s) without a valid box' \
+  "261001.0011.prosedays.md: invalid days: '2 to 90'")"
 out="$(run "$F")"; rc=$?
 check 'findings: text' "$expected" "$out"
 check 'findings: exit 1' 1 "$rc"
