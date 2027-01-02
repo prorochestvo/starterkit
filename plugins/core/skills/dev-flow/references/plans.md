@@ -143,9 +143,10 @@ the commit that causes the change, and run `plan-check.sh` before that commit.
   When you convert an old plan, rename that line to `**History:**`.
 - A plan with no `[ ]` box is completed in the same work cycle.
 - Old plans without these fields stay valid. Do not convert them in bulk.
-- `plan-check.sh` checks the active plans. It exits 1 on a missing, repeated or invalid field,
-  `blocked-owner` without `waits`, a `**Status:**` line, a task heading without a valid
-  box, or no task boxes. It reminds you of a plan with no open box. It reports a plan with no field and no box as "old format" and does not fail on it.
+- `plan-check.sh` checks the active plans. It exits 1 on a missing, repeated or
+  invalid field, `blocked-owner` without `waits`, a `**Status:**` line, a task heading
+  without a valid box, or no task boxes. It reports a plan with no open box, and a plan
+  with no field and no box ("old format"), but does not fail on them.
 
 ## Content
 

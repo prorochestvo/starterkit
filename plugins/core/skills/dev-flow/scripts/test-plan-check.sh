@@ -75,7 +75,7 @@ expected="$(printf '%s\n' \
   '261001.0004.nodays.md: missing field: days' \
   "261001.0005.baddays.md: invalid days: 'soon'" \
   '261001.0006.nowaits.md: blocked-owner without waits' \
-  '261001.0007.noboxes.md: no task boxes' \
+  '261001.0007.noboxes.md: no task boxes in "## Tasks"' \
   "261001.0008.badwaits.md: invalid waits, expected '<who>; <what>': 'approve the scope'" \
   '261001.0009.status.md: **Status:** line next to the state fields' \
   '261001.0010.badbox.md: 2 task heading(s) without a valid box' \

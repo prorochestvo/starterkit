@@ -88,7 +88,7 @@ for name in sorted(os.listdir(root)):
     for field in repeated: out.append("repeated field: %s" % field)
     if status: out.append("**Status:** line next to the state fields")
     if bad: out.append("%d task heading(s) without a valid box" % bad)
-    if not boxes: out.append("no task boxes")
+    if not boxes: out.append("no task boxes in \"## Tasks\"")
     elif all(boxes) and not bad: print("%s: no open box, complete the plan after its review" % name)
     findings += ["%s: %s" % (name, t) for t in out]
 for t in findings:
