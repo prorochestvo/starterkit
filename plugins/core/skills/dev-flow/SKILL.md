@@ -34,7 +34,7 @@ Read only the rows that match the task; read every matching row; do not read oth
 | brief, "бриф", status brief | ${CLAUDE_SKILL_DIR}/references/status-brief.md |
 
 ## Always
-- Never name a plan or backlog file by hand: use plan-name.sh and backlog-triage.sh --name.
+- Never name a plan or backlog file by hand: use plan-name.sh and backlog-triage.sh --name. A plan carries the state lines and task boxes of plans.md, section "Plan state".
 - Commit before every reviewer. Never push to a protected branch without approval (git-push.md).
 
 If the Claude configuration directory has `skills-local/dev-flow/INDEX.md`, read it too.

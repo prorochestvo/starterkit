@@ -49,7 +49,7 @@ State in the report which engine wrote the code: `codex <alias>` (the printed `A
 1. Read the existing code before you change it.
 2. Identify the minimal set of files to change. They go into `$TASK`.
 3. Have the change implemented **with tests**: tests are in the same unit of work, in the structure of the stack conventions skill.
-4. Run the project's test and lint gates (from `CLAUDE.md`). Do not hand over a red tree.
+4. Run the project's test and lint gates (from `CLAUDE.md`). Do not hand over a red tree. When the gate passes, tick the task's box in the plan, unless the caller edits the plan.
 5. For each change, explain in 2–4 sentences: **what** was wrong, **why** it failed, **how** the fix corrects it. Add no filler.
 
 ## Test triage
