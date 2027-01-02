@@ -132,14 +132,19 @@ the commit that causes the change.
 | `- days:` | estimate of the remaining work, in days |
 
 - Each task heading carries a box: `### [ ] Task 1: Title` or `### [x] Task 1: Title`.
-  A partly done task stays `[ ]`. A dropped task is `[x]` with the reason in the task.
-- Progress is "N of M" boxes, never a percent.
+  A partly done or unverified task stays `[ ]`. A dropped task is `[-]` with the reason in
+  the task.
+- Each step that the plan needs is a task with a box: owner steps, rollout and live checks
+  too.
+- Progress is "N of M" boxes, never a percent. Dropped tasks do not count.
+- A plan with these fields has no `**Status:**` line. Put dated facts in the decision log.
 - The commit that completes a task ticks its box. The commit where `state` or `waits`
   changes edits them.
-- A plan where every box is ticked is completed in the same work cycle.
+- A plan with no `[ ]` box is completed in the same work cycle.
 - Old plans without these fields stay valid. Do not convert them in bulk.
 - `plan-check.sh` checks the active plans. It exits 1 on a missing or invalid field,
-  `blocked-owner` without `waits`, no task boxes, or all boxes ticked outside `completed/`.
+  `blocked-owner` without `waits`, a `**Status:**` line, no task boxes, or no open box
+  outside `completed/`.
   It reports a plan with no field and no box as "old format" and does not fail on it.
 
 ## Content
@@ -176,9 +181,9 @@ step of execution.
 
 ## Completing a plan
 
-Complete a plan when all its acceptance criteria are met and all its boxes are ticked
-(see "Plan state"). In the pipeline this is the end
-of the cycle, after the commit and the cleanup of each temporary object (scratch files,
+Complete a plan when all its acceptance criteria are met and no `[ ]` box is left
+(see "Plan state"). Remove the state lines: the location in `completed/` is the state.
+In the pipeline this is the end of the cycle, after the commit and the cleanup of each temporary object (scratch files,
 work branches, tags, worktrees). `/pipeline:complete-plan` runs this procedure:
 
 1. If a root `plans/` directory exists, stop: the project is not migrated. Run

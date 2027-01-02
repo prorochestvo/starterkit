@@ -29,7 +29,7 @@ run() { "$SCRIPT" -d "$1" 2>&1; }
 
 # Clean directory; skipped files; old-format plan.
 C="$TMP/clean"; mkdir -p "$C/completed"
-plan "$C" 261001.0001.ok.md active high 2 ' ' x
+plan "$C" 261001.0001.ok.md active high 2 ' ' x -
 plan "$C" completed/261001.0003.done.md active low 1 x
 printf '# Index\n' > "$C/README.md"
 printf '# Feedback\n' > "$C/owner-feedback-261001.md"
@@ -53,7 +53,8 @@ plan "$F" 261001.0004.nodays.md active high - ' '
 plan "$F" 261001.0005.baddays.md active high soon ' '
 plan "$F" 261001.0006.nowaits.md blocked-owner high 1 ' '
 plan "$F" 261001.0007.noboxes.md active high 1
-plan "$F" 261001.0008.allticked.md active high 0 x X
+plan "$F" 261001.0008.allticked.md active high 0 x X -
+printf '# T\n\n- state: active\n- prio: high\n- days: 1\n\n**Status:** agreed\n\n## Tasks\n\n### [ ] Task 1: T\n' > "$F/261001.0009.status.md"
 expected="$(printf '%s\n' \
   '261001.0001.nostate.md: missing field: state' \
   "261001.0002.badstate.md: invalid state: 'doing'" \
@@ -62,7 +63,8 @@ expected="$(printf '%s\n' \
   "261001.0005.baddays.md: invalid days: 'soon'" \
   '261001.0006.nowaits.md: blocked-owner without waits' \
   '261001.0007.noboxes.md: no task boxes' \
-  '261001.0008.allticked.md: all boxes ticked: move the plan to completed/')"
+  '261001.0008.allticked.md: no open box: move the plan to completed/' \
+  '261001.0009.status.md: **Status:** line next to the state fields')"
 out="$(run "$F")"; rc=$?
 check 'findings: text' "$expected" "$out"
 check 'findings: exit 1' 1 "$rc"

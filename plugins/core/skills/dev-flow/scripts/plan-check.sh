@@ -6,7 +6,8 @@
 # Checks each active plan (PLANS_DIR/*.md; owner-feedback-*, review-* and README.md are
 # skipped). Findings, one per line "file: text", exit 1:
 #   a missing or invalid field: state, prio, days; blocked-owner without waits;
-#   no task boxes; every box ticked while the plan is not in completed/.
+#   a **Status:** line next to the fields; no task boxes; no open box while the plan
+#   is not in completed/.
 # A plan with none of the fields and no boxes is an old-format plan: one line
 # "file: old format, not checked", and it does not fail the run.
 # Exit 0 when clean, 1 with findings, 2 for a usage error.
@@ -18,7 +19,7 @@ while [ $# -gt 0 ]; do
     -d|--dir)
       [ $# -ge 2 ] || { printf 'missing value for %s\n' "$1" >&2; exit 2; }
       DIR="$2"; shift 2 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
@@ -36,7 +37,7 @@ for name in sorted(os.listdir(root)):
     if (not name.endswith(".md") or not os.path.isfile(path) or name == "README.md"
             or name.startswith(("owner-feedback-", "review-"))):
         continue
-    fields, boxes, in_header, seen_h1 = {}, [], False, False
+    fields, boxes, in_header, seen_h1, status = {}, [], False, False, False
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.rstrip("\n")
@@ -45,10 +46,12 @@ for name in sorted(os.listdir(root)):
                 continue
             if line.startswith("## "):
                 in_header = False
+            if in_header and line.startswith("**Status:**"):
+                status = True
             m = re.match(r"^- (state|waits|prio|days):[ \t]*(.*?)[ \t]*$", line)
             if in_header and m:
                 fields.setdefault(m.group(1), m.group(2))
-            m = re.match(r"^### \[([ xX])\] ", line)
+            m = re.match(r"^### \[([ xX-])\] ", line)
             if m:
                 boxes.append(m.group(1) != " ")
     if not fields and not boxes:
@@ -66,8 +69,9 @@ for name in sorted(os.listdir(root)):
     elif not re.fullmatch(r"\d+(\.\d+)?(\s.*)?", days): out.append("invalid days: %r" % days)
     if state == "blocked-owner" and not fields.get("waits"):
         out.append("blocked-owner without waits")
+    if status: out.append("**Status:** line next to the state fields")
     if not boxes: out.append("no task boxes")
-    elif all(boxes): out.append("all boxes ticked: move the plan to completed/")
+    elif all(boxes): out.append("no open box: move the plan to completed/")
     findings += ["%s: %s" % (name, t) for t in out]
 for t in findings:
     print(t)
