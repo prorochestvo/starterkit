@@ -26,8 +26,8 @@ root; `CLAUDE.md` is a symlink to it. `pipeline:onboard` migrates a project that
 `plans/` tree. While a root `plans/` exists, do not write to `.agents/plans/`: two trees
 with independent numbers would collide. `plan-name.sh` refuses to run in that state.
 
-Write one plan for each concern. A plan's Status line and its position in `.agents/plans/`
-are not reliable: verify completion against the code, not the header.
+Write one plan for each concern. A plan without the `state` field (old format) has no
+reliable status: verify its completion against the code, not the header.
 
 ## Naming and the plan id
 
@@ -65,6 +65,9 @@ plan-name.sh -t '<title>'
 ```markdown
 # Task Breakdown
 
+- state: draft
+- prio: medium
+- days: <estimate of the remaining work, in days>
 <!-- only when this plan comes from a backlog entry: -->
 - backlog: <entry filename without .md> (raised <YYYY-MM-DD>)
 <!-- and, when that entry was itself raised from a plan: -->
@@ -80,7 +83,7 @@ plan-name.sh -t '<title>'
 
 ## Tasks
 
-### Task 1: <Title>
+### [ ] Task 1: <Title>
 - Description: <what needs to be done>
 - Acceptance Criteria:
   - <criterion>
@@ -104,6 +107,8 @@ plan-name.sh -t '<title>'
 <!-- one line per agent decision on a contested finding: finding, decision, reason -->
 ```
 
+   The lines below the title are the plan state (see "Plan state"). Add
+   `- waits: <what it waits for, from whom>` there when the state is `blocked-owner`.
 3. If the plan comes from a `.agents/plans/backlog/` entry, move the entry's content into
    the plan. Fill the `backlog:` header line, and `origin plan:` if the entry's filename has
    a plan-id prefix. **Delete the backlog file**: accepted work is tracked as a plan, not in
@@ -113,6 +118,29 @@ plan-name.sh -t '<title>'
    any.
 
 Do not write production code when you create the plan file.
+
+## Plan state
+
+The list lines directly under the H1 title hold the state. Tick boxes and change fields in
+the commit that causes the change.
+
+| Line | Value |
+|---|---|
+| `- state:` | `draft` (not agreed), `agreed`, `active` (work runs), `blocked-owner` |
+| `- waits:` | one line: what the plan waits for, from whom. Required for `blocked-owner` |
+| `- prio:` | `high`, `medium`, `low` |
+| `- days:` | estimate of the remaining work, in days |
+
+- Each task heading carries a box: `### [ ] Task 1: Title` or `### [x] Task 1: Title`.
+  A partly done task stays `[ ]`. A dropped task is `[x]` with the reason in the task.
+- Progress is "N of M" boxes, never a percent.
+- The commit that completes a task ticks its box. The commit where `state` or `waits`
+  changes edits them.
+- A plan where every box is ticked is completed in the same work cycle.
+- Old plans without these fields stay valid. Do not convert them in bulk.
+- `plan-check.sh` checks the active plans. It exits 1 on a missing or invalid field,
+  `blocked-owner` without `waits`, no task boxes, or all boxes ticked outside `completed/`.
+  It reports a plan with no field and no box as "old format" and does not fail on it.
 
 ## Content
 
@@ -133,6 +161,8 @@ rejected recommendation in the plan with the reason.
 
 ## During execution
 
+Set `state: active` when the work starts. Follow "Plan state" for boxes and fields.
+
 Side tasks and details that do not block the work go to the backlog: one file each, with
 this plan's id as prefix (see [backlog.md](backlog.md)). Then continue the work. Record
 each decision made during the plan in the plan, with its reason and reversal path.
@@ -146,7 +176,8 @@ step of execution.
 
 ## Completing a plan
 
-Complete a plan when all its acceptance criteria are met. In the pipeline this is the end
+Complete a plan when all its acceptance criteria are met and all its boxes are ticked
+(see "Plan state"). In the pipeline this is the end
 of the cycle, after the commit and the cleanup of each temporary object (scratch files,
 work branches, tags, worktrees). `/pipeline:complete-plan` runs this procedure:
 
@@ -182,8 +213,8 @@ work branches, tags, worktrees). `/pipeline:complete-plan` runs this procedure:
 8. **Update path links.** A link with the directory path (`.agents/plans/<file>` in a
    README index, another plan, a decision record) must point at `completed/`. Search the
    repository for the filename and update each link, and each text that describes the plan
-   as active (an index row, another plan's status line). If the project has a check for
-   dangling plan references, run it.
+   as active (an index row, another plan's status line). Run
+   `plan-check.sh`, and the project's check for dangling plan references if it has one.
 9. Report the move, the new path, the removed and remaining items with their sizes, and
    the space freed.
 
