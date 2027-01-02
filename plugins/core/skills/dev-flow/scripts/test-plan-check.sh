@@ -5,7 +5,7 @@ set -uo pipefail
 
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 SCRIPT="$HERE/plan-check.sh"
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d)" || exit 1
 FAILS=0
 
 check() { # NAME EXPECTED ACTUAL
@@ -45,6 +45,12 @@ printf '```\n### [ ] Task 1: quoted\n```\n' >> "$O/261001.0001.old.md"
 out="$(run "$O")"; rc=$?
 check 'old format: one note, exit 0' '0|261001.0001.old.md: old format, not checked' "$rc|$out"
 
+# Every box closed: a reminder, exit 0 (the last commit before the review).
+N="$TMP/closed"; mkdir -p "$N"
+plan "$N" 261001.0001.closed.md active high 0 x X -
+out="$(run "$N")"; rc=$?
+check 'no open box: reminder, exit 0' '0|261001.0001.closed.md: no open box, complete the plan after its review' "$rc|$out"
+
 # Findings.
 F="$TMP/bad"; mkdir -p "$F"
 plan "$F" 261001.0001.nostate.md - high 1 ' '
@@ -54,11 +60,14 @@ plan "$F" 261001.0004.nodays.md active high - ' '
 plan "$F" 261001.0005.baddays.md active high soon ' '
 plan "$F" 261001.0006.nowaits.md blocked-owner high 1 ' '
 plan "$F" 261001.0007.noboxes.md active high 1
-plan "$F" 261001.0008.allticked.md active high 0 x X -
+WAITS='approve the scope' plan "$F" 261001.0008.badwaits.md active high 1 ' '
 printf '# T\n\n- state: active\n- prio: high\n- days: 1\n\n**Status:** agreed\n\n## Tasks\n\n### [ ] Task 1: T\n' > "$F/261001.0009.status.md"
 plan "$F" 261001.0010.badbox.md active high 1 x '~'
-printf '### Task 3: T\n' >> "$F/261001.0010.badbox.md"
+printf '### Roll out\n\n## Risks\n\n### [ ] Not a task\n' >> "$F/261001.0010.badbox.md"
 plan "$F" 261001.0011.prosedays.md active high '2 to 90' ' '
+plan "$F" 261001.0012.twice.md active high 1 ' '
+printf '# T\n\n- state: draft\n' | cat - "$F/261001.0012.twice.md" > "$F/261001.0012.twice.tmp"
+mv "$F/261001.0012.twice.tmp" "$F/261001.0012.twice.md"
 expected="$(printf '%s\n' \
   '261001.0001.nostate.md: missing field: state' \
   "261001.0002.badstate.md: invalid state: 'doing'" \
@@ -67,10 +76,11 @@ expected="$(printf '%s\n' \
   "261001.0005.baddays.md: invalid days: 'soon'" \
   '261001.0006.nowaits.md: blocked-owner without waits' \
   '261001.0007.noboxes.md: no task boxes' \
-  '261001.0008.allticked.md: no open box: move the plan to completed/' \
+  "261001.0008.badwaits.md: invalid waits, expected '<who>; <what>': 'approve the scope'" \
   '261001.0009.status.md: **Status:** line next to the state fields' \
   '261001.0010.badbox.md: 2 task heading(s) without a valid box' \
-  "261001.0011.prosedays.md: invalid days: '2 to 90'")"
+  "261001.0011.prosedays.md: invalid days: '2 to 90'" \
+  '261001.0012.twice.md: repeated field: state')"
 out="$(run "$F")"; rc=$?
 check 'findings: text' "$expected" "$out"
 check 'findings: exit 1' 1 "$rc"

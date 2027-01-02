@@ -136,16 +136,16 @@ the commit that causes the change, and run `plan-check.sh` before that commit.
 - Each task heading carries a box: `### [ ] Task 1: Title` or `### [x] Task 1: Title`.
   A partly done or unverified task stays `[ ]`. A dropped task is `[-]` with the reason in
   the task.
-- Each step that the plan needs is a task with a box: owner steps, rollout and live checks
-  too.
+- Tasks are the `###` headings in `## Tasks`; each has a box. Each step that the plan
+  needs is a task: owner steps, rollout and live checks too.
 - Progress is "N of M" boxes, never a percent. Dropped tasks do not count.
 - A plan with these fields has no `**Status:**` line. Put dated facts in the decision log.
   When you convert an old plan, rename that line to `**History:**`.
 - A plan with no `[ ]` box is completed in the same work cycle.
 - Old plans without these fields stay valid. Do not convert them in bulk.
-- `plan-check.sh` checks the active plans. It exits 1 on a missing or invalid field,
+- `plan-check.sh` checks the active plans. It exits 1 on a missing, repeated or invalid field,
   `blocked-owner` without `waits`, a `**Status:**` line, a task heading without a valid
-  box, no task boxes, or no open box. It reports a plan with no field and no box as "old format" and does not fail on it.
+  box, or no task boxes. It reminds you of a plan with no open box. It reports a plan with no field and no box as "old format" and does not fail on it.
 
 ## Content
 
@@ -163,11 +163,11 @@ open implementation questions, run its review cycle. The pipeline defines the re
 rounds and models: `references/pipeline.md`, or `references/workflow.md` where that
 pipeline does not apply. Put the findings into the plan until it is approved. Record a
 rejected recommendation in the plan with the reason. Set `state: agreed` when the plan is
-agreed.
+agreed, except in an old-format plan.
 
 ## During execution
 
-Set `state: active` when the work starts. Follow "Plan state" for boxes and fields.
+Set `state: active` when the work starts, except in an old-format plan. Follow "Plan state" for boxes and fields.
 
 Side tasks and details that do not block the work go to the backlog: one file each, with
 this plan's id as prefix (see [backlog.md](backlog.md)). Then continue the work. Record

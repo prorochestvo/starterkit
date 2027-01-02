@@ -5,9 +5,10 @@
 #
 # Checks each active plan (PLANS_DIR/*.md; owner-feedback-*, review-* and README.md are
 # skipped). Findings, one per line "file: text", exit 1:
-#   a missing or invalid field: state, prio, days; blocked-owner without waits;
-#   a **Status:** line next to the fields; a task heading without a valid box;
-#   no task boxes; no open box (the plan belongs in completed/).
+#   a missing, repeated or invalid field: state, prio, days, waits; blocked-owner without
+#   waits; a **Status:** line next to the fields; a "###" heading in "## Tasks" without a
+#   valid box; no task boxes.
+# A plan with no open box gets a reminder to complete it; it does not fail the run.
 # A plan with none of the fields and no boxes is an old-format plan: one line
 # "file: old format, not checked", and it does not fail the run.
 # Exit 0 when clean, 1 with findings, 2 for a usage error.
@@ -19,7 +20,7 @@ while [ $# -gt 0 ]; do
     -d|--dir)
       [ $# -ge 2 ] || { printf 'missing value for %s\n' "$1" >&2; exit 2; }
       DIR="$2"; shift 2 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
@@ -37,8 +38,8 @@ for name in sorted(os.listdir(root)):
     if (not name.endswith(".md") or not os.path.isfile(path) or name == "README.md"
             or name.startswith(("owner-feedback-", "review-"))):
         continue
-    fields, boxes, bad = {}, [], 0
-    in_header = seen_h1 = status = fenced = False
+    fields, boxes, bad, repeated = {}, [], 0, []
+    in_header = in_tasks = seen_h1 = status = fenced = False
     with open(path, encoding="utf-8-sig", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n")
@@ -51,15 +52,20 @@ for name in sorted(os.listdir(root)):
                 continue
             if line.startswith("## "):
                 in_header = False
+                in_tasks = line.strip() == "## Tasks"
             if in_header and line.startswith("**Status:**"):
                 status = True
             m = re.match(r"^- (state|waits|prio|days):[ \t]*(.*?)[ \t]*$", line)
             if in_header and m:
-                fields.setdefault(m.group(1), m.group(2))
+                if m.group(1) in fields:
+                    repeated.append(m.group(1))
+                fields[m.group(1)] = m.group(2)
+            if not in_tasks or not line.startswith("### "):
+                continue
             m = re.match(r"^### \[([ xX-])\] ", line)
             if m:
                 boxes.append(m.group(1) != " ")
-            elif re.match(r"^### (Task \d+:|\[)", line):
+            else:
                 bad += 1
     if not fields and not boxes:
         print("%s: old format, not checked" % name)
@@ -74,12 +80,16 @@ for name in sorted(os.listdir(root)):
     days = fields.get("days")
     if days is None: out.append("missing field: days")
     elif not re.fullmatch(r"\d+(\.\d+)?", days): out.append("invalid days: %r" % days)
-    if state == "blocked-owner" and not fields.get("waits"):
+    waits = fields.get("waits")
+    if waits is not None and not re.fullmatch(r"[^;]*[^;\s][^;]*;\s*\S.*", waits):
+        out.append("invalid waits, expected '<who>; <what>': %r" % waits)
+    if state == "blocked-owner" and waits is None:
         out.append("blocked-owner without waits")
+    for field in repeated: out.append("repeated field: %s" % field)
     if status: out.append("**Status:** line next to the state fields")
     if bad: out.append("%d task heading(s) without a valid box" % bad)
     if not boxes: out.append("no task boxes")
-    elif all(boxes) and not bad: out.append("no open box: move the plan to completed/")
+    elif all(boxes) and not bad: print("%s: no open box, complete the plan after its review" % name)
     findings += ["%s: %s" % (name, t) for t in out]
 for t in findings:
     print(t)
