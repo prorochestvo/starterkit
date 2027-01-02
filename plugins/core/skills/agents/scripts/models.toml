@@ -22,8 +22,8 @@
 #   as a fallback when that lane is down.
 
 [models.usa.anthropic.opus]
-name = "Claude Opus 4.6"
-id = "anthropic/claude-opus-4.6"
+name = "Claude Opus"
+id = "~anthropic/claude-opus-latest"
 destination = ["development", "architecture", "code-review", "reasoning", "alternative-review"]
 score = 9
 score_n = 5
