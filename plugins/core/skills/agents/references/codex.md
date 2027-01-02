@@ -24,7 +24,7 @@ If a role applies, the model comes from `starterkit-role <role>`: pass the first
 the `codex` line to `-m`. `core:dev-flow` leaf `review.md` names the roles.
 
 Other entry points, all leaves of `core:agents`: `claude.md` (the `claude` lane),
-`openrouter.md` (the `openrouter` lane, and its section "Gemini by name").
+`openrouter.md` (the `openrouter` lane); `openrouter-guide.md` (section "Gemini by name").
 
 ## Canonical invocation
 
@@ -59,7 +59,7 @@ Set a Bash timeout of 300000 ms or more.
 
 An alias names each model. The exact ids are only in `${CLAUDE_SKILL_DIR}/models/codex.json`.
 `model-id <alias>` (a command on `PATH`) prints one id, and `model-id --openrouter luna`
-prints the OpenRouter id of the same model. To upgrade a model, change one line in that
+prints the OpenRouter router id of the same model family (`~openai/gpt-luna-latest`). To upgrade a model, change one line in that
 file and no other file. Always pass `-m`: the account default in `~/.codex/config.toml`
 is for manual use. To raise the effort, put `-c model_reasoning_effort="high"` before
 the prompt.

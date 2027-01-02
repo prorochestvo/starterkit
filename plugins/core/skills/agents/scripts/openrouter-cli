@@ -5,8 +5,8 @@ When AI_OPENROUTER_KEY_COMMAND is set (in the environment or a .env below), the 
 what that shell command prints, and a failing command stops the run with its exit code.
 Otherwise AI_OPENROUTER_KEY is read from the environment, then from
 ${XDG_CONFIG_HOME:-$HOME/.config}/cli-openrouter/.env, then from the .env in this
-skill's directory. Sends one chat
-completion, prints the answer on stdout and a cost line on stderr.
+skill's directory. AI_OPENROUTER_TIER sets the default tier (free when unset); it is
+read from the same places, in the same order. Sends one chat completion, prints the answer on stdout and a cost line on stderr.
 
 Usage:
   or [-t TIER|-m MODEL] [-s SYSTEM] [-n MAX_TOKENS] [-T TEMP] [--think] [--caller NAME] [PROMPT]
@@ -15,6 +15,7 @@ Usage:
 
 With no PROMPT argument stdin becomes the prompt; with both, stdin is
 appended as a <context> block.
+TIER is a task type (free, summary, draft, review) or a cost tier (cheap, luna).
 """
 import argparse
 import json
@@ -35,6 +36,7 @@ ENV_FILES = (
 )
 KEY_VAR = "AI_OPENROUTER_KEY"
 KEY_COMMAND_VAR = "AI_OPENROUTER_KEY_COMMAND"
+TIER_VAR = "AI_OPENROUTER_TIER"
 # Sent as X-Title: OpenRouter groups spend by it. Scripts set it with --caller.
 caller = "claude-code"
 
@@ -50,22 +52,37 @@ def model_id(alias):
     return out or None
 
 
+_LUNA = model_id("luna")
+# Tiers are the curated choice per task; models.toml holds the catalog for -m ALIAS.
 # Each tier is a primary model plus fallbacks. OpenRouter tries the next model
 # in the list when a provider answers 429.
 TIERS = {
-    "free": [
-        "openrouter/free",
-        "nvidia/nemotron-3.5-lightning:free",
-        "google/gemma-4-31b-it:free",
-    ],
+    # openrouter/free routes to a free model itself. The listed :free models need reasoning,
+    # which this tier keeps off, so they are not fallbacks.
+    "free": ["openrouter/free"],
     "cheap": [
-        "qwen/qwen3.7-flash",
+        "~deepseek/deepseek-flash-latest",
         "openai/gpt-4.1-nano",
         "mistralai/ministral-8b-2512",
     ],
     # luna follows the codex skill's id (bin/model-id); gpt-5-mini is the fallback.
-    "luna": [m for m in (model_id("luna"), "openai/gpt-5-mini") if m],
+    "luna": [m for m in (_LUNA, "openai/gpt-5-mini") if m],
+    # Summarize, translate, classify or extract from supplied text, including large input.
+    "summary": [
+        "~deepseek/deepseek-flash-latest",
+        "deepseek/deepseek-v4-flash",
+        "openai/gpt-4.1-nano",
+    ],
+    # Write text or code that the caller checks and edits.
+    "draft": [m for m in (_LUNA, "deepseek/deepseek-v3.2") if m],
+    # Independently review a focused diff, design or plan.
+    "review": [
+        "deepseek/deepseek-v4-pro",
+        "moonshotai/kimi-k2.5",
+        "deepseek/deepseek-v3.2",
+    ],
 }
+TIER_THINK = {"review": "medium"}
 
 
 def catalog_entry(alias):
@@ -283,7 +300,10 @@ def cmd_ask(args):
         payload["max_tokens"] = args.max_tokens
     # Rewrite and classify work does not need reasoning. On hybrid models,
     # reasoning multiplies the billed tokens by approximately ten.
-    payload["reasoning"] = {"effort": args.think} if args.think else {"enabled": False}
+    think = args.think
+    if not args.model and think is None:
+        think = TIER_THINK.get(args.tier)
+    payload["reasoning"] = {"effort": think} if think else {"enabled": False}
 
     for attempt in range(3):
         result = request("/chat/completions", payload, timeout=args.timeout)
@@ -315,9 +335,14 @@ def main():
     if argv and argv[0] == "models":
         return cmd_models(argv[1] if len(argv) > 1 else None)
 
+    tier = os.environ.get(TIER_VAR) or env_files_value(TIER_VAR) or "free"
+    if tier not in TIERS:
+        die("%s=%s is not a tier (%s)" % (TIER_VAR, tier, ", ".join(sorted(TIERS))))
     ap = argparse.ArgumentParser(prog="or", add_help=True)
     ap.add_argument("prompt", nargs="?", default="")
-    ap.add_argument("-t", "--tier", choices=sorted(TIERS), default="free")
+    ap.add_argument("-t", "--tier", choices=sorted(TIERS), default=tier,
+                    help="task type: summary, draft, review, free; or cost tier cheap, luna"
+                         " (default: %(default)s, set by " + TIER_VAR + ")")
     ap.add_argument("-m", "--model", help="OpenRouter provider/model ID or models.toml alias; overrides --tier")
     ap.add_argument("-s", "--system", default="")
     ap.add_argument("-n", "--max-tokens", type=int)
